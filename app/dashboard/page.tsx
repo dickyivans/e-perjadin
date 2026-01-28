@@ -2,7 +2,6 @@ import { prisma } from "@/lib/prisma";
 import { FileText, Users, MapPin, Calendar } from 'lucide-react';
 
 export default async function DashboardPage() {
-    // Query ke database (Mirip Eloquent Laravel)
     const totalPengajuan = await prisma.pengajuan.count();
     const pengajuanTerbaru = await prisma.pengajuan.findMany({
         take: 5,
@@ -31,15 +30,14 @@ export default async function DashboardPage() {
                     <p className="text-sm font-medium text-slate-500">Total Pengajuan</p>
                     <p className="text-3xl font-bold text-slate-900">{totalPengajuan}</p>
                 </div>
-                {/* Tambahkan stats lain di sini */}
             </div>
 
-            {/* Tabel Pengajuan dari Database */}
+            {/* Tabel Pengajuan */}
             <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden">
                 <table className="w-full text-left border-collapse">
                     <thead className="bg-slate-50 border-b border-slate-200">
                     <tr>
-                        <th className="px-8 py-4 text-xs font-black text-slate-400 uppercase tracking-widest">Kegiatan</th>
+                        <th className="px-8 py-4 text-xs font-black text-slate-400 uppercase tracking-widest">ID / Kegiatan</th>
                         <th className="px-8 py-4 text-xs font-black text-slate-400 uppercase tracking-widest">Pegawai</th>
                         <th className="px-8 py-4 text-xs font-black text-slate-400 uppercase tracking-widest">Tujuan</th>
                     </tr>
@@ -48,6 +46,7 @@ export default async function DashboardPage() {
                     {pengajuanTerbaru.map((item) => (
                         <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors">
                             <td className="px-8 py-6">
+                                <p className="text-[10px] font-mono text-indigo-500 font-bold uppercase mb-1">#{item.id.slice(-6)}</p>
                                 <p className="font-bold text-slate-900">{item.uraianKegiatan}</p>
                                 <p className="text-xs text-slate-400 mt-1">{item.perangkatDaerah.nama}</p>
                             </td>

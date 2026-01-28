@@ -2,27 +2,39 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Mail, Eye, EyeOff, Loader2, ArrowLeft } from 'lucide-react';
+import { Lock, User, Eye, EyeOff, Loader2, ArrowLeft, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
     const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const [email, setEmail] = useState("");
+    const [nip, setNip] = useState("");
     const [password, setPassword] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
+        setErrorMessage("");
 
-        // Simulasi Proses Otentikasi
         try {
-            await new Promise((resolve) => setTimeout(resolve, 1500));
-            // Jika berhasil, arahkan ke dashboard internal
-            router.push('/dashboard');
+            const res = await fetch("/api/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nip, password }),
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                router.push('/dashboard');
+                router.refresh();
+            } else {
+                setErrorMessage(data.message || "Gagal masuk. Periksa kembali NIP dan kata sandi Anda.");
+            }
         } catch (error) {
-            alert("Login gagal, periksa kembali kredensial Anda.");
+            setErrorMessage("Terjadi kesalahan sistem. Silakan coba lagi nanti.");
         } finally {
             setIsLoading(false);
         }
@@ -30,12 +42,10 @@ export default function LoginPage() {
 
     return (
         <main className="min-h-screen bg-[#0f172a] flex items-center justify-center p-4 relative overflow-hidden">
-            {/* Dekorasi Background (Blob) */}
             <div className="absolute top-0 right-0 w-[30%] h-[30%] bg-indigo-600/10 blur-[120px] rounded-full" />
             <div className="absolute bottom-0 left-0 w-[30%] h-[30%] bg-blue-600/10 blur-[120px] rounded-full" />
 
             <div className="w-full max-w-md relative z-10">
-                {/* Tombol Kembali */}
                 <Link
                     href="/"
                     className="inline-flex items-center text-slate-400 hover:text-white mb-8 transition-colors group"
@@ -50,31 +60,37 @@ export default function LoginPage() {
                             <Lock className="w-8 h-8 text-white" />
                         </div>
                         <h1 className="text-3xl font-bold text-white tracking-tight">Login Internal</h1>
-                        <p className="text-slate-400 mt-2">Masuk ke sistem pengelolaan e-Perjadin</p>
+                        <p className="text-slate-400 mt-2">Masuk menggunakan NIP Pegawai</p>
                     </div>
 
+                    {errorMessage && (
+                        <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-start gap-3">
+                            <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+                            <p className="text-sm text-red-200 leading-relaxed">{errorMessage}</p>
+                        </div>
+                    )}
+
                     <form onSubmit={handleLogin} className="space-y-6">
-                        {/* Input Email */}
+                        {/* INPUT NIP */}
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-slate-300 ml-1">Email / NIP</label>
+                            <label className="text-sm font-medium text-slate-300 ml-1">NIP Pegawai</label>
                             <div className="relative">
-                                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
                                 <input
                                     type="text"
                                     required
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
+                                    value={nip}
+                                    onChange={(e) => setNip(e.target.value)}
                                     className="w-full bg-slate-800/50 border border-white/5 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-slate-600 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
-                                    placeholder="admin@eperjadin.go.id"
+                                    placeholder="Masukkan NIP Anda"
                                 />
                             </div>
                         </div>
 
-                        {/* Input Password */}
+                        {/* INPUT PASSWORD */}
                         <div className="space-y-2">
                             <div className="flex justify-between items-center ml-1">
                                 <label className="text-sm font-medium text-slate-300">Kata Sandi</label>
-                                <Link href="#" className="text-xs text-indigo-400 hover:text-indigo-300">Lupa Password?</Link>
                             </div>
                             <div className="relative">
                                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
@@ -109,7 +125,7 @@ export default function LoginPage() {
                         </button>
                     </form>
 
-                    <div className="mt-10 pt-8 border-t border-white/5 text-center text-sm text-slate-500">
+                    <div className="mt-10 pt-8 border-t border-white/5 text-center text-sm text-slate-500 font-medium">
                         Khusus akses administrator dan staf verifikator.
                     </div>
                 </div>

@@ -16,8 +16,7 @@ model PerangkatDaerah {
 
 // 2. Model Utama Pengajuan Perjadin
 model Pengajuan {
-  id                    Int              @id @default(autoincrement())
-  noUrut                Int
+  id                    String              @id @default(cuid()) // Primary Key String
   perangkatDaerahId     Int
   perangkatDaerah       PerangkatDaerah  @relation(fields: [perangkatDaerahId], references: [id])
 
@@ -50,16 +49,19 @@ model Pengajuan {
 
 // 3. Model Pegawai (Master Data)
 model Pegawai {
-  nip           String               @id
-  nama          String
-  jabatan       String
-  pangkatGol    String
-  pengajuan     PegawaiOnPengajuan[]
+  nip        String   @id
+  nama       String
+  jabatan    String
+  pangkatGol String
+  password   String   // Tambahkan ini untuk menyimpan hash password
+  role       String   @default("USER") // Opsional: untuk membedakan Admin/User
+
+  pengajuan PegawaiOnPengajuan[]
 }
 
 // 4. Tabel Pivot (Many-to-Many antara Pegawai dan Pengajuan)
 model PegawaiOnPengajuan {
-  pengajuanId Int
+  pengajuanId String    // WAJIB String untuk relasi ke Pengajuan.id
   pegawaiNip  String
   pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id])
   pegawai     Pegawai   @relation(fields: [pegawaiNip], references: [nip])
@@ -69,10 +71,10 @@ model PegawaiOnPengajuan {
 
 // 5. Model Detail Kendaraan/Transportasi
 model Kendaraan {
-  id            Int       @id @default(autoincrement())
-  pengajuanId   Int
+  id            String    @id @default(cuid())
+  pengajuanId   String    // UBAH ke String agar sinkron dengan Pengajuan.id
   pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
-  jenis         String    // Travel, Pesawat, dll
+  jenis         String
   dari          String
   tujuan        String
   namaTravel    String?
@@ -82,8 +84,8 @@ model Kendaraan {
 
 // 6. Model Detail Penginapan
 model Penginapan {
-  id            Int       @id @default(autoincrement())
-  pengajuanId   Int
+  id            String    @id @default(cuid())
+  pengajuanId   String    // UBAH ke String agar sinkron dengan Pengajuan.id
   pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
   namaHotel     String
   kota          String
