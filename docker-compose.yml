@@ -1,0 +1,30 @@
+services:
+  # Database PostgreSQL
+  db:
+    image: postgres:15-alpine
+    container_name: eperjadin_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: eperjadin
+      POSTGRES_PASSWORD: Ivqwu0LY9a71
+      POSTGRES_DB: eperjadin_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Interface untuk melihat database (Opsional)
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: eperjadin_pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@eperjadin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:

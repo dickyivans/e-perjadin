@@ -1,0 +1,102 @@
+// Konfigurasi koneksi ke PostgreSQL
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 1. Model Perangkat Daerah (OPD)
+model PerangkatDaerah {
+  id        Int         @id @default(autoincrement())
+  nama      String      @unique
+  pengajuan Pengajuan[]
+}
+
+// 2. Model Utama Pengajuan Perjadin
+model Pengajuan {
+  id                    Int              @id @default(autoincrement())
+  noUrut                Int
+  perangkatDaerahId     Int
+  perangkatDaerah       PerangkatDaerah  @relation(fields: [perangkatDaerahId], references: [id])
+
+  // Surat Tugas & SPPD
+  noSuratTugas          String
+  urlSuratTugas         String?
+  noSPPD                String
+  urlSPPD               String?
+  tglMulai              DateTime
+  tglSelesai            DateTime
+  jumlahHari            Int
+
+  // Detail Lokasi & Kegiatan
+  asal                  String
+  tujuan                String
+  jenisPerjadin         String           // Dalam Provinsi / Luar Provinsi
+  uraianKegiatan        String           @db.Text
+
+  // Status Verifikasi
+  status                StatusPengajuan  @default(PENDING)
+
+  // Relasi ke tabel detail
+  pegawai               PegawaiOnPengajuan[]
+  kendaraan             Kendaraan[]
+  penginapan            Penginapan[]
+
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+}
+
+// 3. Model Pegawai (Master Data)
+model Pegawai {
+  nip           String               @id
+  nama          String
+  jabatan       String
+  pangkatGol    String
+  pengajuan     PegawaiOnPengajuan[]
+}
+
+// 4. Tabel Pivot (Many-to-Many antara Pegawai dan Pengajuan)
+model PegawaiOnPengajuan {
+  pengajuanId Int
+  pegawaiNip  String
+  pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id])
+  pegawai     Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+
+  @@id([pengajuanId, pegawaiNip])
+}
+
+// 5. Model Detail Kendaraan/Transportasi
+model Kendaraan {
+  id            Int       @id @default(autoincrement())
+  pengajuanId   Int
+  pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
+  jenis         String    // Travel, Pesawat, dll
+  dari          String
+  tujuan        String
+  namaTravel    String?
+  tiketUrl      String?
+  harga         Decimal   @db.Decimal(12, 2)
+}
+
+// 6. Model Detail Penginapan
+model Penginapan {
+  id            Int       @id @default(autoincrement())
+  pengajuanId   Int
+  pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
+  namaHotel     String
+  kota          String
+  checkIn       DateTime
+  checkOut      DateTime
+  jumlahMalam   Int
+  hargaPerMalam Decimal   @db.Decimal(12, 2)
+  totalHarga    Decimal   @db.Decimal(12, 2)
+}
+
+// Enum untuk Status
+enum StatusPengajuan {
+  PENDING
+  DISETUJUI
+  DITOLAK
+}
