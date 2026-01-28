@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server"; // Ubah ini dari next/request ke next/server
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
     const token = request.cookies.get("auth_token");
 
     // Jika mencoba akses dashboard tanpa token, lempar ke login

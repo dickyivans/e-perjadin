@@ -14,22 +14,26 @@ import {
     Bell,
     Loader2,
     UserCircle,
-    User,
-    Lock, // Ikon baru untuk ganti password
-    ChevronDown
+    Lock,
+    ChevronDown,
+    Building2
 } from 'lucide-react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
-    const [userData, setUserData] = useState<{ nip: string; nama: string; jabatan: string } | null>(null);
+    const [userData, setUserData] = useState<{
+        nip: string;
+        nama: string;
+        jabatan: string;
+        perangkatDaerah?: { nama: string }
+    } | null>(null);
 
     const pathname = usePathname();
     const router = useRouter();
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    // Fetch data user
     useEffect(() => {
         const fetchUser = async () => {
             try {
@@ -47,7 +51,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         fetchUser();
     }, [router]);
 
-    // Deteksi klik di luar untuk menutup dropdown
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -113,17 +116,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             );
                         })}
                     </nav>
-
-                    {/*<div className="pt-6 border-t border-slate-800">*/}
-                    {/*    <button*/}
-                    {/*        onClick={handleLogout}*/}
-                    {/*        disabled={isLoggingOut}*/}
-                    {/*        className="flex items-center gap-4 px-4 py-3 w-full rounded-xl hover:bg-red-500/10 hover:text-red-500 transition-all text-slate-500 disabled:opacity-50"*/}
-                    {/*    >*/}
-                    {/*        {isLoggingOut ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogOut className="w-5 h-5" />}*/}
-                    {/*        <span className="font-medium">{isLoggingOut ? 'Keluar...' : 'Keluar'}</span>*/}
-                    {/*    </button>*/}
-                    {/*</div>*/}
                 </div>
             </aside>
 
@@ -146,18 +138,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <div className="relative" ref={dropdownRef}>
                             <button
                                 onClick={() => setIsProfileOpen(!isProfileOpen)}
-                                className="flex items-center gap-3 p-1 rounded-full hover:bg-slate-50 transition-all"
+                                className="flex items-center gap-3 p-1 rounded-full hover:bg-slate-50 transition-all max-w-[300px]"
                             >
                                 <div className="text-right hidden sm:block px-2">
-                                    <p className="text-sm font-bold text-slate-900 leading-none mb-1">
+                                    <p className="text-sm font-bold text-slate-900 leading-none mb-1 truncate">
                                         {userData ? userData.nama : "Memuat..."}
                                     </p>
-                                    <p className="text-[11px] text-slate-500 italic leading-none">
+                                    {/* Perbaikan: Hapus truncate & max-w, gunakan leading-tight untuk wrap teks */}
+                                    <p className="text-[10px] text-slate-500 italic leading-tight">
                                         {userData ? userData.jabatan : "..."}
                                     </p>
                                 </div>
 
-                                <div className="w-10 h-10 bg-indigo-100 rounded-full border-2 border-white shadow-sm overflow-hidden flex items-center justify-center">
+                                <div className="w-10 h-10 bg-indigo-100 rounded-full border-2 border-white shadow-sm overflow-hidden flex flex-shrink-0 items-center justify-center">
                                     {userData ? (
                                         <img
                                             src={`https://ui-avatars.com/api/?name=${encodeURIComponent(userData.nama)}&background=6366f1&color=fff`}
@@ -167,45 +160,47 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                         <UserCircle className="text-slate-400 w-full h-full" />
                                     )}
                                 </div>
-                                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
+                                <ChevronDown className={`w-4 h-4 text-slate-400 flex-shrink-0 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
                             </button>
 
                             {/* DROPDOWN MENU UI */}
                             {isProfileOpen && (
-                                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-[60] animate-in fade-in zoom-in-95 duration-200">
-                                    <div className="px-4 py-3 border-b border-slate-50 mb-1">
-                                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">NIP Pegawai</p>
-                                        <p className="text-sm font-medium text-slate-700">{userData?.nip || '-'}</p>
+                                <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-[60] animate-in fade-in zoom-in-95 duration-200">
+                                    <div className="px-5 py-4 border-b border-slate-50 mb-1 space-y-3">
+                                        <div>
+                                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">NIP Pegawai</p>
+                                            <p className="text-sm font-semibold text-slate-700">{userData?.nip || '-'}</p>
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center gap-1.5 mb-1">
+                                                <Building2 className="w-3 h-3 text-indigo-500" />
+                                                <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-widest">Unit Kerja</p>
+                                            </div>
+                                            <p className="text-[11px] font-medium text-slate-600 leading-relaxed uppercase">
+                                                {userData?.perangkatDaerah?.nama || '-'}
+                                            </p>
+                                        </div>
                                     </div>
 
-                                    {/* Link Profil Saya di-hide sesuai permintaan */}
-                                    {/* <Link
-                                        href="/dashboard/profile"
-                                        onClick={() => setIsProfileOpen(false)}
-                                        className="flex items-center gap-3 px-4 py-3 text-sm text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                                    >
-                                        <User className="w-4 h-4" />
-                                        Profil Saya
-                                    </Link>
-                                    */}
-
-                                    {/* MENU BARU: GANTI PASSWORD */}
                                     <Link
                                         href="/dashboard/change-password"
                                         onClick={() => setIsProfileOpen(false)}
-                                        className="flex items-center gap-3 px-4 py-3 text-sm text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                                        className="flex items-center gap-3 px-5 py-3 text-sm text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
                                     >
-                                        <Lock className="w-4 h-4" />
+                                        <Lock className="w-4 h-4 text-slate-400" />
                                         Ganti Password
                                     </Link>
 
-                                    <button
-                                        onClick={handleLogout}
-                                        className="flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-50 hover:text-red-600 w-full text-left transition-colors"
-                                    >
-                                        <LogOut className="w-4 h-4" />
-                                        Keluar
-                                    </button>
+                                    <div className="px-2 pt-1">
+                                        <button
+                                            onClick={handleLogout}
+                                            disabled={isLoggingOut}
+                                            className="flex items-center gap-3 px-3 py-3 text-sm text-red-500 hover:bg-red-50 hover:text-red-600 w-full text-left transition-all rounded-xl font-medium"
+                                        >
+                                            {isLoggingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+                                            {isLoggingOut ? 'Sedang Keluar...' : 'Keluar Aplikasi'}
+                                        </button>
+                                    </div>
                                 </div>
                             )}
                         </div>
