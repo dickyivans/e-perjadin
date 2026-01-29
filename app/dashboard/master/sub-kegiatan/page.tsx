@@ -1,0 +1,237 @@
+"use client";
+import React, { useState, useEffect, useRef } from 'react';
+import { Plus, Search, Edit2, Trash2, Loader2, ChevronLeft, ChevronRight, Filter, ChevronDown, X, Wallet } from 'lucide-react';
+import ModalSubKegiatan from '@/components/ModalSubKegiatan';
+import Swal from 'sweetalert2';
+
+export default function SubKegiatanPage() {
+    const [data, setData] = useState<any[]>([]);
+    const [bidangList, setBidangList] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [searchTerm, setSearchTerm] = useState("");
+
+    const [filterBidang, setFilterBidang] = useState("");
+    const [bidangSearchTerm, setBidangSearchTerm] = useState("");
+    const [isBidangDropdownOpen, setIsBidangDropdownOpen] = useState(false);
+    const bidangDropdownRef = useRef<HTMLDivElement>(null);
+
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 10;
+
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedData, setSelectedData] = useState<any>(null);
+    const [modalLoading, setModalLoading] = useState(false);
+
+    const Toast = Swal.mixin({
+        toast: true, position: "top-end", showConfirmButton: false, timer: 2500, timerProgressBar: true,
+    });
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (bidangDropdownRef.current && !bidangDropdownRef.current.contains(e.target as Node)) setIsBidangDropdownOpen(false);
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const fetchData = async () => {
+        setLoading(true);
+        try {
+            const [resSub, resBid] = await Promise.all([
+                fetch('/api/master/sub-kegiatan'),
+                fetch('/api/master/bidang')
+            ]);
+            setData(await resSub.json());
+            setBidangList(await resBid.json());
+        } catch (error) { console.error(error); }
+        finally { setLoading(false); }
+    };
+
+    useEffect(() => { fetchData(); }, []);
+    useEffect(() => { setCurrentPage(1); }, [searchTerm, filterBidang]);
+
+    const filteredData = data.filter(item => {
+        const matchesSearch = item.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            item.kodeKegiatan.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesBidang = filterBidang === "" || item.bidangId.toString() === filterBidang;
+        return matchesSearch && matchesBidang;
+    });
+
+    const indexOfLastItem = currentPage * itemsPerPage;
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+    const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+    const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+
+    const handleSubmit = async (formData: any) => {
+        setModalLoading(true);
+        const url = selectedData ? `/api/master/sub-kegiatan/${selectedData.id}` : '/api/master/sub-kegiatan';
+        const method = selectedData ? 'PATCH' : 'POST';
+
+        try {
+            const res = await fetch(url, {
+                method,
+                body: JSON.stringify(formData),
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const result = await res.json();
+            if (res.ok) {
+                setIsModalOpen(false);
+                fetchData();
+                Toast.fire({ icon: "success", title: "Data berhasil disimpan" });
+            } else {
+                Swal.fire("Gagal", result.error || "Terjadi kesalahan", "error");
+            }
+        } catch (err) { Swal.fire("Error", "Koneksi gagal", "error"); }
+        finally { setModalLoading(false); }
+    };
+
+    const handleDelete = async (id: number) => {
+        const result = await Swal.fire({
+            title: "Hapus Sub Kegiatan?",
+            text: "Pastikan data tidak sedang digunakan dalam pengajuan!",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#ef4444",
+            confirmButtonText: "Ya, hapus!",
+            reverseButtons: true
+        });
+
+        if (result.isConfirmed) {
+            try {
+                const res = await fetch(`/api/master/sub-kegiatan/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    fetchData();
+                    Toast.fire({ icon: "success", title: "Data dihapus" });
+                } else {
+                    Swal.fire("Gagal", "Data mungkin memiliki relasi transaksi", "error");
+                }
+            } catch (err) { Swal.fire("Error", "Gagal menghapus", "error"); }
+        }
+    };
+
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Master Sub Kegiatan</h1>
+                    <p className="text-sm text-slate-500 font-medium">Pengelolaan kode rekening dan pagu anggaran unit kerja.</p>
+                </div>
+                <button onClick={() => { setSelectedData(null); setIsModalOpen(true); }} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all">
+                    <Plus className="w-5 h-5" /> Tambah Sub Kegiatan
+                </button>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="p-4 bg-slate-50/50 border-b flex flex-col md:flex-row gap-4">
+                    <div className="relative flex-1 max-w-md">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <input type="text" placeholder="Cari nama atau kode..." className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                    </div>
+
+                    <div className="relative min-w-[300px]" ref={bidangDropdownRef}>
+                        <div onClick={() => setIsBidangDropdownOpen(!isBidangDropdownOpen)} className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm flex items-center justify-between cursor-pointer hover:border-slate-300">
+                            <div className="flex items-center gap-2 overflow-hidden text-slate-700 font-medium">
+                                <Filter className="w-4 h-4 text-slate-400" />
+                                <span className="truncate">{filterBidang ? bidangList.find(b => b.id.toString() === filterBidang)?.nama : "Semua Bidang"}</span>
+                            </div>
+                            <ChevronDown className="w-4 h-4 text-slate-400" />
+                        </div>
+                        {isBidangDropdownOpen && (
+                            <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                                <div className="p-2 border-b bg-slate-50">
+                                    <div className="relative">
+                                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                                        <input
+                                            type="text"
+                                            className="w-full pl-8 pr-4 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
+                                            placeholder="Cari bidang..."
+                                            value={bidangSearchTerm}
+                                            onChange={(e) => setBidangSearchTerm(e.target.value)}
+                                            autoFocus
+                                        />
+                                    </div>
+                                </div>
+                                <div className="max-h-60 overflow-y-auto">
+                                    <div onClick={() => { setFilterBidang(""); setIsBidangDropdownOpen(false); setBidangSearchTerm(""); }} className={`px-4 py-2.5 text-sm cursor-pointer hover:bg-slate-50 border-b border-slate-50 font-bold ${filterBidang === "" ? 'text-indigo-600 bg-indigo-50/50' : 'text-slate-500'}`}>Semua Bidang</div>
+                                    {bidangList.filter(b => b.nama.toLowerCase().includes(bidangSearchTerm.toLowerCase())).map(b => (
+                                        <div key={b.id} onClick={() => { setFilterBidang(b.id.toString()); setIsBidangDropdownOpen(false); setBidangSearchTerm(""); }} className={`px-4 py-2.5 text-sm cursor-pointer transition-colors hover:bg-slate-50 ${filterBidang === b.id.toString() ? 'bg-indigo-50 text-indigo-600 font-bold' : 'text-slate-600'}`}>
+                                            <div className="font-bold">{b.nama}</div>
+                                            <div className="text-xs text-slate-400 mt-0.5">{b.perangkatDaerah.nama}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                        <thead>
+                        <tr className="bg-slate-50/50 font-bold text-slate-500 border-b text-xs tracking-wide">
+                            <th className="px-6 py-4 w-16 text-center">No</th>
+                            <th className="px-6 py-4">Kode & Nama Sub Kegiatan</th>
+                            <th className="px-6 py-4">Bidang / OPD</th>
+                            <th className="px-6 py-4 text-right">Anggaran (Pagu)</th>
+                            <th className="px-6 py-4 text-center">Aksi</th>
+                        </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                        {loading ? (
+                            <tr><td colSpan={5} className="py-10 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-indigo-500" /></td></tr>
+                        ) : currentItems.length > 0 ? (
+                            currentItems.map((item, idx) => (
+                                <tr key={item.id} className="hover:bg-slate-50/50 transition-colors group">
+                                    <td className="px-6 py-4 text-center text-slate-400 font-medium">{indexOfFirstItem + idx + 1}</td>
+                                    <td className="px-6 py-4">
+                                        <div className="text-xs font-bold text-indigo-500 font-mono mb-1">{item.kodeKegiatan}</div>
+                                        <div className="font-bold text-slate-700 leading-relaxed text-sm">{item.nama}</div>
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        <div className="text-slate-600 font-bold text-xs">{item.bidang.nama}</div>
+                                        <div className="text-slate-400 text-xs mt-0.5 font-medium">{item.bidang.perangkatDaerah.nama}</div>
+                                    </td>
+                                    <td className="px-6 py-4 text-right">
+                                        <div className="text-slate-900 font-bold font-mono text-sm">Rp {new Intl.NumberFormat('id-ID').format(item.paguAnggaran)}</div>
+                                        <div className="text-xs text-slate-400 mt-1 font-bold">Terpakai: Rp {new Intl.NumberFormat('id-ID').format(item.paguTerpakai)}</div>
+                                    </td>
+                                    <td className="px-6 py-4 text-center">
+                                        <div className="flex justify-center gap-1">
+                                            <button onClick={() => { setSelectedData(item); setIsModalOpen(true); }} className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"><Edit2 className="w-4 h-4" /></button>
+                                            <button onClick={() => handleDelete(item.id)} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"><Trash2 className="w-4 h-4" /></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))
+                        ) : (
+                            <tr>
+                                <td colSpan={5} className="py-12 text-center text-slate-400 italic font-medium">
+                                    Data sub kegiatan tidak ditemukan
+                                </td>
+                            </tr>
+                        )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* Pagination Controls */}
+                {!loading && filteredData.length > 0 && (
+                    <div className="px-6 py-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between">
+                        <p className="text-sm text-slate-500 font-medium">Menampilkan {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, filteredData.length)} dari {filteredData.length} data</p>
+                        <div className="flex gap-2">
+                            <button onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} disabled={currentPage === 1} className="p-2 border border-slate-200 rounded-lg hover:bg-white disabled:opacity-50 transition-all"><ChevronLeft className="w-5 h-5 text-slate-600" /></button>
+                            <div className="flex items-center gap-1">
+                                {[...Array(totalPages)].map((_, i) => (
+                                    <button key={i} onClick={() => setCurrentPage(i + 1)} className={`w-9 h-9 text-sm font-bold rounded-lg transition-all ${currentPage === i + 1 ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-500 hover:bg-white border border-slate-200'}`}>{i + 1}</button>
+                                ))}
+                            </div>
+                            <button onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} disabled={currentPage === totalPages} className="p-2 border border-slate-200 rounded-lg hover:bg-white disabled:opacity-50 transition-all"><ChevronRight className="w-5 h-5 text-slate-600" /></button>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            <ModalSubKegiatan isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSubmit={handleSubmit} initialData={selectedData} bidangList={bidangList} loading={modalLoading} />
+        </div>
+    );
+}

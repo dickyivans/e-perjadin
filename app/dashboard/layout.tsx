@@ -16,13 +16,18 @@ import {
     UserCircle,
     Lock,
     ChevronDown,
-    Building2
+    Building2,
+    Database,
+    Map,
+    Layers
 } from 'lucide-react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [isMasterOpen, setIsMasterOpen] = useState(false); // State untuk submenu Master Data
+
     const [userData, setUserData] = useState<{
         nip: string;
         nama: string;
@@ -33,6 +38,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const pathname = usePathname();
     const router = useRouter();
     const dropdownRef = useRef<HTMLDivElement>(null);
+
+    // Otomatis buka Master Data jika sedang berada di sub-pathnya
+    useEffect(() => {
+        if (pathname.startsWith('/dashboard/master')) {
+            setIsMasterOpen(true);
+        }
+    }, [pathname]);
 
     useEffect(() => {
         const fetchUser = async () => {
@@ -79,7 +91,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const menuItems = [
         { name: 'Ringkasan', icon: LayoutDashboard, path: '/dashboard' },
         { name: 'Daftar Pengajuan', icon: FileText, path: '/dashboard/pengajuan' },
-        { name: 'Data Pegawai', icon: Users, path: '/dashboard/pegawai' },
+        {
+            name: 'Master Data',
+            icon: Database,
+            isSubmenu: true,
+            isOpen: isMasterOpen,
+            toggle: () => setIsMasterOpen(!isMasterOpen),
+            submenu: [
+                { name: 'Perangkat Daerah', icon: Building2, path: '/dashboard/master/perangkat-daerah' },
+                { name: 'Bidang', icon: Map, path: '/dashboard/master/bidang' },
+                { name: 'Sub Kegiatan', icon: Layers, path: '/dashboard/master/sub-kegiatan' },
+                { name: 'Pegawai', icon: Users, path: '/dashboard/master/pegawai' },
+            ]
+        },
         { name: 'Pengaturan', icon: Settings, path: '/dashboard/settings' },
     ];
 
@@ -90,7 +114,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 fixed inset-y-0 left-0 z-50 w-72 bg-[#0f172a] text-slate-400 transform transition-transform duration-300 ease-in-out
                 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static
             `}>
-                <div className="h-full flex flex-col p-6">
+                <div className="h-full flex flex-col p-6 overflow-y-auto">
                     <div className="flex items-center gap-3 px-2 mb-10">
                         <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
                             <FileText className="w-6 h-6" />
@@ -100,14 +124,57 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
                     <nav className="flex-1 space-y-2">
                         {menuItems.map((item) => {
+                            if (item.isSubmenu) {
+                                const anyChildActive = item.submenu?.some(sub => pathname === sub.path);
+                                return (
+                                    <div key={item.name} className="space-y-1">
+                                        <button
+                                            onClick={item.toggle}
+                                            className={`
+                                                w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all group
+                                                ${anyChildActive ? 'text-white' : 'hover:bg-slate-800 hover:text-slate-200'}
+                                            `}
+                                        >
+                                            <div className="flex items-center gap-4">
+                                                <item.icon className={`w-5 h-5 ${anyChildActive ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-200'}`} />
+                                                <span className="font-medium">{item.name}</span>
+                                            </div>
+                                            <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${item.isOpen ? 'rotate-180' : ''}`} />
+                                        </button>
+
+                                        {/* SUBMENU LIST */}
+                                        <div className={`overflow-hidden transition-all duration-300 ${item.isOpen ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0'}`}>
+                                            <div className="ml-9 mt-1 space-y-1 border-l border-slate-800 pl-4">
+                                                {item.submenu?.map((sub) => {
+                                                    const isSubActive = pathname === sub.path;
+                                                    return (
+                                                        <Link
+                                                            key={sub.path}
+                                                            href={sub.path}
+                                                            className={`
+                                                                flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all
+                                                                ${isSubActive ? 'text-indigo-400 font-bold bg-indigo-500/10' : 'text-slate-500 hover:text-slate-200'}
+                                                            `}
+                                                        >
+                                                            <sub.icon className="w-4 h-4" />
+                                                            {sub.name}
+                                                        </Link>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            }
+
                             const isActive = pathname === item.path;
                             return (
                                 <Link
                                     key={item.path}
-                                    href={item.path}
+                                    href={item.path || '#'}
                                     className={`
                                         flex items-center gap-4 px-4 py-3 rounded-xl transition-all group
-                                        ${isActive ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 hover:text-slate-200'}
+                                        ${isActive ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'hover:bg-slate-800 hover:text-slate-200'}
                                     `}
                                 >
                                     <item.icon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-200'}`} />
@@ -134,7 +201,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
                         <div className="h-8 w-[1px] bg-slate-200 mx-2"></div>
 
-                        {/* PROFILE DROPDOWN WRAPPER */}
+                        {/* PROFILE DROPDOWN */}
                         <div className="relative" ref={dropdownRef}>
                             <button
                                 onClick={() => setIsProfileOpen(!isProfileOpen)}
@@ -144,7 +211,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                     <p className="text-sm font-bold text-slate-900 leading-none mb-1 truncate">
                                         {userData ? userData.nama : "Memuat..."}
                                     </p>
-                                    {/* Perbaikan: Hapus truncate & max-w, gunakan leading-tight untuk wrap teks */}
                                     <p className="text-[10px] text-slate-500 italic leading-tight">
                                         {userData ? userData.jabatan : "..."}
                                     </p>
@@ -163,7 +229,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                 <ChevronDown className={`w-4 h-4 text-slate-400 flex-shrink-0 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
                             </button>
 
-                            {/* DROPDOWN MENU UI */}
                             {isProfileOpen && (
                                 <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-[60] animate-in fade-in zoom-in-95 duration-200">
                                     <div className="px-5 py-4 border-b border-slate-50 mb-1 space-y-3">

@@ -6,51 +6,39 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// --- MASTER DATA ---
+
 model PerangkatDaerah {
   id        Int         @id @default(autoincrement())
   nama      String      @unique
+  bidang    Bidang[]
   pengajuan Pengajuan[]
-  pegawai   Pegawai[]   // Relasi baru: OPD memiliki banyak pegawai
+  pegawai   Pegawai[]
 }
 
-model Pengajuan {
-  id                    String              @id @default(cuid())
-  perangkatDaerahId     Int
-  perangkatDaerah       PerangkatDaerah     @relation(fields: [perangkatDaerahId], references: [id])
+model Bidang {
+  id                Int             @id @default(autoincrement())
+  nama              String
+  perangkatDaerahId Int
+  perangkatDaerah   PerangkatDaerah @relation(fields: [perangkatDaerahId], references: [id])
 
-  // Dokumen Utama
-  noSuratTugas          String
-  urlSuratTugas         String?             // PDF SPT yang sudah TTD
-  noSPPD                String
-  urlSPPD               String?             // PDF SPPD yang sudah TTD
-
-  // Laporan & Bukti (Tambahan baru)
-  urlLaporan            String?             // PDF Laporan Kegiatan
-  urlBuktiKuitansi      String?             // Gabungan kuitansi/zip
-
-  tglMulai              DateTime
-  tglSelesai            DateTime
-  jumlahHari            Int
-  asal                  String
-  tujuan                String
-  jenisPerjadin         String
-  uraianKegiatan        String           @db.Text
-
-  status                StatusPengajuan  @default(PENGAJUAN)
-
-  pegawai               PegawaiOnPengajuan[]
-  kendaraan             Kendaraan[]
-  penginapan            Penginapan[]
-  createdAt             DateTime         @default(now())
-  updatedAt             DateTime         @updatedAt
+  subKegiatan       SubKegiatan[]
+  pegawai           Pegawai[]
 }
 
-enum StatusPengajuan {
-  PENGAJUAN
-  PERJALANAN_DINAS
-  PELAPORAN
-  PENCAIRAN
-  DITOLAK
+model SubKegiatan {
+  id            Int         @id @default(autoincrement())
+  nama          String
+  kodeKegiatan  String      @unique // Kode rekening atau kode sub kegiatan
+
+  // Keuangan di level Sub Kegiatan
+  paguAnggaran  Decimal     @db.Decimal(15, 2) @default(0)
+  paguTerpakai  Decimal     @db.Decimal(15, 2) @default(0)
+
+  bidangId      Int
+  bidang        Bidang      @relation(fields: [bidangId], references: [id])
+
+  pengajuan     Pengajuan[]
 }
 
 model Pegawai {
@@ -61,11 +49,56 @@ model Pegawai {
   password          String
   role              String   @default("USER")
 
-  // Relasi ke Perangkat Daerah
   perangkatDaerahId Int
   perangkatDaerah   PerangkatDaerah @relation(fields: [perangkatDaerahId], references: [id])
 
+  bidangId          Int?
+  bidang            Bidang?         @relation(fields: [bidangId], references: [id])
+
   pengajuan         PegawaiOnPengajuan[]
+}
+
+// --- TRANSAKSI & PENGAJUAN ---
+
+model Pengajuan {
+  id                    String              @id @default(cuid())
+  perangkatDaerahId     Int
+  perangkatDaerah       PerangkatDaerah     @relation(fields: [perangkatDaerahId], references: [id])
+
+  // Relasi langsung ke Sub Kegiatan (Pemegang Pagu)
+  subKegiatanId         Int
+  subKegiatan           SubKegiatan         @relation(fields: [subKegiatanId], references: [id])
+
+  noSuratTugas          String
+  urlSuratTugas         String?
+  noSPPD                String
+  urlSPPD               String?
+  urlLaporan            String?
+  urlBuktiKuitansi      String?
+  totalBiayaRiil        Decimal?            @db.Decimal(15, 2)
+
+  tglMulai              DateTime
+  tglSelesai            DateTime
+  jumlahHari            Int
+  asal                  String
+  tujuan                String
+  jenisPerjadin         String
+  uraianKegiatan        String              @db.Text
+  status                StatusPengajuan     @default(PENGAJUAN)
+
+  pegawai               PegawaiOnPengajuan[]
+  kendaraan             Kendaraan[]
+  penginapan            Penginapan[]
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+}
+
+enum StatusPengajuan {
+  PENGAJUAN
+  PERJALANAN_DINAS
+  PELAPORAN
+  PENCAIRAN
+  DITOLAK
 }
 
 model PegawaiOnPengajuan {

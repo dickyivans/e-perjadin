@@ -1,0 +1,138 @@
+"use client";
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Loader2, Search, ChevronDown } from 'lucide-react';
+
+interface ModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onSubmit: (data: { nama: string, perangkatDaerahId: string }) => void;
+    initialData?: any;
+    perangkatDaerahList: any[];
+    loading: boolean;
+}
+
+export default function ModalBidang({ isOpen, onClose, onSubmit, initialData, perangkatDaerahList, loading }: ModalProps) {
+    const [nama, setNama] = useState("");
+    const [pdId, setPdId] = useState("");
+
+    // State untuk Searchable Select
+    const [searchTerm, setSearchTerm] = useState("");
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (initialData) {
+            setNama(initialData.nama);
+            setPdId(initialData.perangkatDaerahId.toString());
+        } else {
+            setNama("");
+            setPdId("");
+        }
+        setSearchTerm("");
+        setIsDropdownOpen(false);
+    }, [initialData, isOpen]);
+
+    // Close dropdown saat klik di luar
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                setIsDropdownOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const filteredPD = perangkatDaerahList.filter(pd =>
+        pd.nama.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    const selectedPDNama = perangkatDaerahList.find(pd => pd.id.toString() === pdId)?.nama;
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+                <div className="flex items-center justify-between p-6 border-b">
+                    <h3 className="text-lg font-bold text-slate-900">{initialData ? 'Edit' : 'Tambah'} Bidang</h3>
+                    <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
+                </div>
+                <div className="p-6 space-y-4">
+                    {/* Searchable Select Perangkat Daerah */}
+                    <div className="relative" ref={dropdownRef}>
+                        <label className="block text-sm font-semibold text-slate-700 mb-1.5">Perangkat Daerah</label>
+                        <div
+                            onClick={() => !loading && setIsDropdownOpen(!isDropdownOpen)}
+                            className={`w-full px-4 py-2.5 border border-slate-200 rounded-xl flex items-center justify-between cursor-pointer transition-all text-sm ${isDropdownOpen ? 'ring-2 ring-indigo-500/20 border-indigo-500' : ''}`}
+                        >
+                            <span className={pdId ? 'text-slate-900' : 'text-slate-400'}>
+                                {selectedPDNama || "Pilih Perangkat Daerah..."}
+                            </span>
+                            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                        </div>
+
+                        {isDropdownOpen && (
+                            <div className="absolute z-[110] w-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in zoom-in-95 duration-100">
+                                <div className="p-2 border-b bg-slate-50">
+                                    <div className="relative">
+                                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                                        <input
+                                            type="text"
+                                            className="w-full pl-8 pr-4 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
+                                            placeholder="Cari perangkat daerah..."
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                            autoFocus
+                                        />
+                                    </div>
+                                </div>
+                                <div className="max-h-48 overflow-y-auto">
+                                    {filteredPD.length > 0 ? (
+                                        filteredPD.map((pd) => (
+                                            <div
+                                                key={pd.id}
+                                                onClick={() => {
+                                                    setPdId(pd.id.toString());
+                                                    setIsDropdownOpen(false);
+                                                    setSearchTerm("");
+                                                }}
+                                                className={`px-4 py-2 text-sm cursor-pointer transition-colors ${pdId === pd.id.toString() ? 'bg-indigo-50 text-indigo-600 font-semibold' : 'hover:bg-slate-50 text-slate-600'}`}
+                                            >
+                                                {pd.nama}
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="px-4 py-3 text-xs text-slate-400 text-center">Data tidak ditemukan</div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-semibold text-slate-700 mb-1.5">Nama Bidang</label>
+                        <input
+                            type="text"
+                            className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm"
+                            placeholder="Contoh: BIDANG SEKRETARIAT"
+                            value={nama}
+                            onChange={(e) => setNama(e.target.value)}
+                        />
+                    </div>
+                </div>
+                <div className="p-6 bg-slate-50 border-t flex gap-3">
+                    <button onClick={onClose} className="flex-1 px-4 py-2.5 text-slate-600 font-medium hover:bg-slate-100 rounded-xl transition-all">Batal</button>
+                    <button
+                        disabled={loading || !nama || !pdId}
+                        onClick={() => onSubmit({ nama, perangkatDaerahId: pdId })}
+                        className="flex-1 px-4 py-2.5 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/20"
+                    >
+                        {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                        Simpan Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
