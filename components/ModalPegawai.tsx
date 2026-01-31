@@ -25,10 +25,21 @@ interface Pegawai {
     bidang?: Bidang | null;
 }
 
+interface PegawaiFormData {
+    nip: string;
+    nama: string;
+    jabatan: string;
+    pangkatGol: string;
+    password?: string;
+    role: string;
+    perangkatDaerahId: string;
+    bidangId: string;
+}
+
 interface ModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit: (data: any) => void;
+    onSubmit: (data: PegawaiFormData) => void;
     initialData?: Pegawai | null;
     pdList: PerangkatDaerah[];
     bidangList: Bidang[];
@@ -36,32 +47,36 @@ interface ModalProps {
 }
 
 export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, pdList, bidangList, loading }: ModalProps) {
+    // 1. Initialize state directly from props.
+    // This avoids the "cascading render" warning.
     const [formData, setFormData] = useState({
-        nip: "",
-        nama: "",
-        jabatan: "",
-        pangkatGol: "",
+        nip: initialData?.nip || "",
+        nama: initialData?.nama || "",
+        jabatan: initialData?.jabatan || "",
+        pangkatGol: initialData?.pangkatGol || "",
         password: "",
-        role: "USER",
-        perangkatDaerahId: "",
-        bidangId: ""
+        role: initialData?.role || "USER",
+        perangkatDaerahId: initialData?.perangkatDaerahId?.toString() || "",
+        bidangId: initialData?.bidangId?.toString() || ""
     });
 
-    // Sinkronisasi data saat modal dibuka atau initialData berubah
+    const [pdSearch, setPdSearch] = useState("");
+    const [isPdOpen, setIsPdOpen] = useState(false);
+    const [bidangSearch, setBidangSearch] = useState("");
+    const [isBidangOpen, setIsBidangOpen] = useState(false);
+
+    const pdRef = useRef<HTMLDivElement>(null);
+    const bidangRef = useRef<HTMLDivElement>(null);
+
+    // Effect for handling clicks outside dropdowns (This is valid use of Effect)
     useEffect(() => {
-        if (isOpen) {
-            setFormData({
-                nip: initialData?.nip || "",
-                nama: initialData?.nama || "",
-                jabatan: initialData?.jabatan || "",
-                pangkatGol: initialData?.pangkatGol || "",
-                password: "",
-                role: initialData?.role || "USER",
-                perangkatDaerahId: initialData?.perangkatDaerahId?.toString() || "",
-                bidangId: initialData?.bidangId?.toString() || ""
-            });
-        }
-    }, [isOpen, initialData]);
+        const handleClickOutside = (event: MouseEvent) => {
+            if (pdRef.current && !pdRef.current.contains(event.target as Node)) setIsPdOpen(false);
+            if (bidangRef.current && !bidangRef.current.contains(event.target as Node)) setIsBidangOpen(false);
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const validatePassword = (pass: string) => {
         return {
@@ -75,7 +90,6 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
     const passwordStatus = validatePassword(formData.password);
     const isPasswordValid = Object.values(passwordStatus).every(Boolean);
 
-    // Perbaikan logic disable submit
     const isSubmitDisabled = loading ||
         !formData.nip ||
         !formData.nama ||
@@ -85,24 +99,6 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
         (formData.password.length > 0 && !isPasswordValid) ||
         (!initialData && formData.password.length === 0);
 
-    const [pdSearch, setPdSearch] = useState("");
-    const [isPdOpen, setIsPdOpen] = useState(false);
-    const [bidangSearch, setBidangSearch] = useState("");
-    const [isBidangOpen, setIsBidangOpen] = useState(false);
-
-    const pdRef = useRef<HTMLDivElement>(null);
-    const bidangRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (pdRef.current && !pdRef.current.contains(event.target as Node)) setIsPdOpen(false);
-            if (bidangRef.current && !bidangRef.current.contains(event.target as Node)) setIsBidangOpen(false);
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
-
-    // Handler khusus NIP agar hanya angka
     const handleNipChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         if (/^\d*$/.test(value)) {
