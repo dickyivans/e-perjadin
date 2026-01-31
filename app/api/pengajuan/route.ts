@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 
 export async function GET() {
     try {
-        // Cek apakah instance prisma tersedia
         if (!prisma) {
             throw new Error("Prisma client is not initialized");
         }
