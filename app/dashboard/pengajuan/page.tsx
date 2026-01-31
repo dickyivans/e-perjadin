@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import { getDisplayStatus } from "@/lib/utils";
 import FilterSection from "./FilterSection";
+import { Prisma, StatusPengajuan } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -20,16 +21,6 @@ interface PageProps {
     }>;
 }
 
-interface WhereClause {
-  status?: string;
-  OR?: { 
-    [key: string]: { 
-      contains: string; 
-      mode: 'insensitive' 
-    };
-  }[];
-}
-
 export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
     const params = await searchParams;
 
@@ -37,10 +28,14 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
     const pageSize = 8;
     const skip = (currentPage - 1) * pageSize;
 
-    const where: WhereClause = {};
+    // 2. Use the generated Prisma type instead of the custom 'WhereClause' interface
+    const where: Prisma.PengajuanWhereInput = {};
+
     if (params.status && params.status !== "ALL") {
-        where.status = params.status;
+        // We cast the string to the Enum type to satisfy TypeScript
+        where.status = params.status as StatusPengajuan;
     }
+
     if (params.q) {
         where.OR = [
             { uraianKegiatan: { contains: params.q, mode: 'insensitive' } },
@@ -51,7 +46,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
 
     const [pengajuan, totalCount] = await Promise.all([
         prisma.pengajuan.findMany({
-            where,
+            where, // TypeScript is happy now!
             take: pageSize,
             skip: skip,
             orderBy: { createdAt: 'desc' },
@@ -65,7 +60,6 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
 
     const totalPages = Math.ceil(totalCount / pageSize);
 
-    // Helper untuk mengubah teks display status
     const formatStatusLabel = (status: string) => {
         const labels: Record<string, string> = {
             'PENGAJUAN': 'Pengajuan Baru',
@@ -79,25 +73,21 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
 
     return (
         <div className="space-y-6">
-            {/* --- HEADER --- */}
+            {/* ... Rest of your component remains the same ... */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">Daftar Pengajuan</h1>
+                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">Daftar Perjalanan Dinas</h1>
                     <p className="text-slate-500 font-medium">Monitoring arsip dan dokumen perjalanan dinas.</p>
                 </div>
                 <div className="flex gap-3">
-                    <button className="bg-white border border-slate-200 text-slate-700 px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-50 transition-all shadow-sm">
-                        Export Excel
-                    </button>
                     <Link href="/dashboard/pengajuan/baru" className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 flex items-center gap-2">
-                        <Plus className="w-4 h-4" /> Buat Pengajuan
+                        <Plus className="w-4 h-4" /> Buat Perjalanan Dinas
                     </Link>
                 </div>
             </div>
 
             <FilterSection />
 
-            {/* --- TABEL --- */}
             <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
@@ -106,7 +96,6 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                             <th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest">Detail Perjalanan</th>
                             <th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-center">Personel</th>
                             <th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest">Tujuan</th>
-                            {/* Tambahkan min-w agar kolom status stabil */}
                             <th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-center min-w-[150px]">Status</th>
                             <th className="px-8 py-5 text-[10px] font-black uppercase tracking-widest text-right">Aksi</th>
                         </tr>
@@ -176,7 +165,6 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                     </table>
                 </div>
 
-                {/* --- PAGINATION --- */}
                 <div className="px-8 py-5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
                     <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
                         Menampilkan {pengajuan.length} dari {totalCount} Data

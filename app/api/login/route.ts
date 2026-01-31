@@ -54,7 +54,7 @@ export async function POST(req: Request) {
             }, { status: 401 });
         }
 
-        // 5. Success - Reset attempts and Issue JWT
+        // 5. Success - Issue JWT & Cookies
         await prisma.pegawai.update({
             where: { nip },
             data: { loginAttempts: 0, lockUntil: null }
@@ -66,7 +66,17 @@ export async function POST(req: Request) {
             .sign(JWT_SECRET);
 
         const cookieStore = await cookies();
+
+        // Simpan Auth Token
         cookieStore.set("auth_token", jwtToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            path: "/",
+            maxAge: 60 * 60 * 24,
+        });
+
+        // Simpan Role untuk Middleware
+        cookieStore.set("user_role", pegawai.role, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
             path: "/",

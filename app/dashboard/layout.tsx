@@ -7,7 +7,6 @@ import {
     LayoutDashboard,
     FileText,
     Users,
-    Settings,
     LogOut,
     Menu,
     X,
@@ -26,12 +25,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
-    const [isMasterOpen, setIsMasterOpen] = useState(false); // State untuk submenu Master Data
+    const [isMasterOpen, setIsMasterOpen] = useState(false);
 
     const [userData, setUserData] = useState<{
         nip: string;
         nama: string;
         jabatan: string;
+        role: string; // Tambahkan role di sini
         perangkatDaerah?: { nama: string }
     } | null>(null);
 
@@ -39,7 +39,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const router = useRouter();
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    // Otomatis buka Master Data jika sedang berada di sub-pathnya
     useEffect(() => {
         if (pathname.startsWith('/dashboard/master')) {
             setIsMasterOpen(true);
@@ -88,15 +87,27 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
     };
 
+    // Definisi Menu dengan pembatasan Role
     const menuItems = [
-        { name: 'Ringkasan', icon: LayoutDashboard, path: '/dashboard' },
-        { name: 'Daftar Pengajuan', icon: FileText, path: '/dashboard/pengajuan' },
+        {
+            name: 'Ringkasan',
+            icon: LayoutDashboard,
+            path: '/dashboard',
+            roles: ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG']
+        },
+        {
+            name: 'Daftar Pengajuan',
+            icon: FileText,
+            path: '/dashboard/pengajuan',
+            roles: ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG', 'USER']
+        },
         {
             name: 'Master Data',
             icon: Database,
             isSubmenu: true,
             isOpen: isMasterOpen,
             toggle: () => setIsMasterOpen(!isMasterOpen),
+            roles: ['SUPERADMIN'], // Hanya SUPERADMIN yang bisa lihat
             submenu: [
                 { name: 'Perangkat Daerah', icon: Building2, path: '/dashboard/master/perangkat-daerah' },
                 { name: 'Bidang', icon: Map, path: '/dashboard/master/bidang' },
@@ -104,7 +115,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 { name: 'Pegawai', icon: Users, path: '/dashboard/master/pegawai' },
             ]
         },
-        { name: 'Pengaturan', icon: Settings, path: '/dashboard/settings' },
     ];
 
     return (
@@ -123,65 +133,66 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </div>
 
                     <nav className="flex-1 space-y-2">
-                        {menuItems.map((item) => {
-                            if (item.isSubmenu) {
-                                const anyChildActive = item.submenu?.some(sub => pathname === sub.path);
-                                return (
-                                    <div key={item.name} className="space-y-1">
-                                        <button
-                                            onClick={item.toggle}
-                                            className={`
+                        {menuItems
+                            .filter(item => userData && item.roles.includes(userData.role))
+                            .map((item) => {
+                                if (item.isSubmenu) {
+                                    const anyChildActive = item.submenu?.some(sub => pathname === sub.path);
+                                    return (
+                                        <div key={item.name} className="space-y-1">
+                                            <button
+                                                onClick={item.toggle}
+                                                className={`
                                                 w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all group
                                                 ${anyChildActive ? 'text-white' : 'hover:bg-slate-800 hover:text-slate-200'}
                                             `}
-                                        >
-                                            <div className="flex items-center gap-4">
-                                                <item.icon className={`w-5 h-5 ${anyChildActive ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-200'}`} />
-                                                <span className="font-medium">{item.name}</span>
-                                            </div>
-                                            <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${item.isOpen ? 'rotate-180' : ''}`} />
-                                        </button>
+                                            >
+                                                <div className="flex items-center gap-4">
+                                                    <item.icon className={`w-5 h-5 ${anyChildActive ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-200'}`} />
+                                                    <span className="font-medium">{item.name}</span>
+                                                </div>
+                                                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${item.isOpen ? 'rotate-180' : ''}`} />
+                                            </button>
 
-                                        {/* SUBMENU LIST */}
-                                        <div className={`overflow-hidden transition-all duration-300 ${item.isOpen ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0'}`}>
-                                            <div className="ml-9 mt-1 space-y-1 border-l border-slate-800 pl-4">
-                                                {item.submenu?.map((sub) => {
-                                                    const isSubActive = pathname === sub.path;
-                                                    return (
-                                                        <Link
-                                                            key={sub.path}
-                                                            href={sub.path}
-                                                            className={`
+                                            <div className={`overflow-hidden transition-all duration-300 ${item.isOpen ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0'}`}>
+                                                <div className="ml-9 mt-1 space-y-1 border-l border-slate-800 pl-4">
+                                                    {item.submenu?.map((sub) => {
+                                                        const isSubActive = pathname === sub.path;
+                                                        return (
+                                                            <Link
+                                                                key={sub.path}
+                                                                href={sub.path}
+                                                                className={`
                                                                 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all
                                                                 ${isSubActive ? 'text-indigo-400 font-bold bg-indigo-500/10' : 'text-slate-500 hover:text-slate-200'}
                                                             `}
-                                                        >
-                                                            <sub.icon className="w-4 h-4" />
-                                                            {sub.name}
-                                                        </Link>
-                                                    );
-                                                })}
+                                                            >
+                                                                <sub.icon className="w-4 h-4" />
+                                                                {sub.name}
+                                                            </Link>
+                                                        );
+                                                    })}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                );
-                            }
+                                    );
+                                }
 
-                            const isActive = pathname === item.path;
-                            return (
-                                <Link
-                                    key={item.path}
-                                    href={item.path || '#'}
-                                    className={`
+                                const isActive = pathname === item.path;
+                                return (
+                                    <Link
+                                        key={item.path}
+                                        href={item.path || '#'}
+                                        className={`
                                         flex items-center gap-4 px-4 py-3 rounded-xl transition-all group
                                         ${isActive ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'hover:bg-slate-800 hover:text-slate-200'}
                                     `}
-                                >
-                                    <item.icon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-200'}`} />
-                                    <span className="font-medium">{item.name}</span>
-                                </Link>
-                            );
-                        })}
+                                    >
+                                        <item.icon className={`w-5 h-5 ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-200'}`} />
+                                        <span className="font-medium">{item.name}</span>
+                                    </Link>
+                                );
+                            })}
                     </nav>
                 </div>
             </aside>
@@ -198,35 +209,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             <Bell className="w-6 h-6" />
                             <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
                         </button>
-
                         <div className="h-8 w-[1px] bg-slate-200 mx-2"></div>
 
                         {/* PROFILE DROPDOWN */}
                         <div className="relative" ref={dropdownRef}>
-                            <button
-                                onClick={() => setIsProfileOpen(!isProfileOpen)}
-                                className="flex items-center gap-3 p-1 rounded-full hover:bg-slate-50 transition-all max-w-[300px]"
-                            >
+                            <button onClick={() => setIsProfileOpen(!isProfileOpen)} className="flex items-center gap-3 p-1 rounded-full hover:bg-slate-50 transition-all max-w-[300px]">
                                 <div className="text-right hidden sm:block px-2">
-                                    <p className="text-sm font-bold text-slate-900 leading-none mb-1 truncate">
-                                        {userData ? userData.nama : "Memuat..."}
-                                    </p>
-                                    <p className="text-[10px] text-slate-500 italic leading-tight">
-                                        {userData ? userData.jabatan : "..."}
-                                    </p>
+                                    <p className="text-sm font-bold text-slate-900 leading-none mb-1 truncate">{userData ? userData.nama : "Memuat..."}</p>
+                                    <p className="text-[10px] text-slate-500 italic leading-tight">{userData ? userData.jabatan : "..."}</p>
                                 </div>
-
                                 <div className="w-10 h-10 bg-indigo-100 rounded-full border-2 border-white shadow-sm overflow-hidden flex flex-shrink-0 items-center justify-center">
                                     {userData ? (
-                                        <img
-                                            src={`https://ui-avatars.com/api/?name=${encodeURIComponent(userData.nama)}&background=6366f1&color=fff`}
-                                            alt="avatar"
-                                        />
+                                        <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(userData.nama)}&background=6366f1&color=fff`} alt="avatar" />
                                     ) : (
                                         <UserCircle className="text-slate-400 w-full h-full" />
                                     )}
                                 </div>
-                                <ChevronDown className={`w-4 h-4 text-slate-400 flex-shrink-0 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
+                                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isProfileOpen ? 'rotate-180' : ''}`} />
                             </button>
 
                             {isProfileOpen && (
@@ -241,27 +240,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                                 <Building2 className="w-3 h-3 text-indigo-500" />
                                                 <p className="text-[10px] text-indigo-500 font-bold uppercase tracking-widest">Unit Kerja</p>
                                             </div>
-                                            <p className="text-[11px] font-medium text-slate-600 leading-relaxed uppercase">
-                                                {userData?.perangkatDaerah?.nama || '-'}
-                                            </p>
+                                            <p className="text-[11px] font-medium text-slate-600 leading-relaxed uppercase">{userData?.perangkatDaerah?.nama || '-'}</p>
                                         </div>
                                     </div>
 
-                                    <Link
-                                        href="/dashboard/change-password"
-                                        onClick={() => setIsProfileOpen(false)}
-                                        className="flex items-center gap-3 px-5 py-3 text-sm text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                                    >
+                                    <Link href="/dashboard/change-password" onClick={() => setIsProfileOpen(false)} className="flex items-center gap-3 px-5 py-3 text-sm text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">
                                         <Lock className="w-4 h-4 text-slate-400" />
                                         Ganti Password
                                     </Link>
 
                                     <div className="px-2 pt-1">
-                                        <button
-                                            onClick={handleLogout}
-                                            disabled={isLoggingOut}
-                                            className="flex items-center gap-3 px-3 py-3 text-sm text-red-500 hover:bg-red-50 hover:text-red-600 w-full text-left transition-all rounded-xl font-medium"
-                                        >
+                                        <button onClick={handleLogout} disabled={isLoggingOut} className="flex items-center gap-3 px-3 py-3 text-sm text-red-500 hover:bg-red-50 hover:text-red-600 w-full text-left transition-all rounded-xl font-medium">
                                             {isLoggingOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
                                             {isLoggingOut ? 'Sedang Keluar...' : 'Keluar Aplikasi'}
                                         </button>

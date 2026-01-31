@@ -47,8 +47,6 @@ interface ModalProps {
 }
 
 export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, pdList, bidangList, loading }: ModalProps) {
-    // 1. Initialize state directly from props.
-    // This avoids the "cascading render" warning.
     const [formData, setFormData] = useState({
         nip: initialData?.nip || "",
         nama: initialData?.nama || "",
@@ -62,7 +60,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
 
     const [pdSearch, setPdSearch] = useState("");
     const [isPdOpen, setIsPdOpen] = useState(false);
-    const [bidangSearch, setBidangSearch] = useState("");
+    const [bidangSearch] = useState("");
     const [isBidangOpen, setIsBidangOpen] = useState(false);
 
     const pdRef = useRef<HTMLDivElement>(null);
