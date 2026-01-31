@@ -2,6 +2,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Loader2, Search, ChevronDown, DollarSign, Hash } from 'lucide-react';
 
+interface PerangkatDaerah {
+    id: number;
+    nama: string;
+}
+
+interface Bidang {
+    id: number;
+    nama: string;
+    perangkatDaerahId: number;
+    perangkatDaerah: PerangkatDaerah;
+}
+
+interface SubKegiatan {
+    id: number;
+    nama: string;
+    kodeKegiatan: string;
+    paguAnggaran: number;
+    bidangId: number;
+    bidang: Bidang;
+}
+
 interface ModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -11,8 +32,8 @@ interface ModalProps {
         kodeKegiatan: string,
         paguAnggaran: number
     }) => void;
-    initialData?: any;
-    bidangList: any[];
+    initialData?: SubKegiatan | null;
+    bidangList: Bidang[];
     loading: boolean;
 }
 

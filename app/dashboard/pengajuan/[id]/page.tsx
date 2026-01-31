@@ -201,11 +201,7 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                                                     <p className="font-bold text-slate-900 text-sm">Rp {Number(h.totalHarga).toLocaleString('id-ID')}</p>
                                                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">@{Number(h.hargaPerMalam).toLocaleString('id-ID')}</p>
                                                 </div>
-                                                {(h as any).tiketUrl && (
-                                                    <a href={(h as any).tiketUrl} target="_blank" className="flex items-center gap-2 text-[10px] font-black text-amber-600 hover:text-amber-700 bg-amber-50 px-4 py-2.5 rounded-xl transition-all uppercase tracking-widest border border-amber-100">
-                                                        Bill <ExternalLink size={12}/>
-                                                    </a>
-                                                )}
+                                                
                                             </div>
                                         </div>
                                     ))

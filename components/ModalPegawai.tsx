@@ -2,13 +2,45 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Loader2, User, Lock, IdCard, Briefcase, GraduationCap, Search, ChevronDown, Check } from 'lucide-react';
 
+interface PerangkatDaerah {
+    id: number;
+    nama: string;
+}
+
+interface Bidang {
+    id: number;
+    nama: string;
+    perangkatDaerahId: number;
+}
+
+interface Pegawai {
+    nip: string;
+    nama: string;
+    jabatan: string;
+    pangkatGol: string;
+    role: string;
+    perangkatDaerahId: number;
+    perangkatDaerah: PerangkatDaerah;
+    bidangId?: number | null;
+    bidang?: Bidang | null;
+}
+
 interface ModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit: (data: any) => void;
-    initialData?: any;
-    pdList: any[];
-    bidangList: any[];
+    onSubmit: (data: {
+        nip: string;
+        nama: string;
+        jabatan: string;
+        pangkatGol: string;
+        password: string;
+        role: string;
+        perangkatDaerahId: string;
+        bidangId: string
+    }) => void;
+    initialData?: Pegawai | null;
+    pdList: PerangkatDaerah[];
+    bidangList: Bidang[];
     loading: boolean;
 }
 

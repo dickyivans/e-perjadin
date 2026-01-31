@@ -156,9 +156,9 @@ export function ReportingButtons({ id }: { id: string }) {
                 });
 
                 // Handler Checkbox 30%
-                document.getElementById('no-hotel-check')?.addEventListener('change', (e: any) => {
+                document.getElementById('no-hotel-check')?.addEventListener('change', (e: Event) => {
                     const list = document.getElementById('hotel-list');
-                    const isChecked = e.target.checked;
+                    const isChecked = (e.target as HTMLInputElement).checked;
                     list!.style.opacity = isChecked ? '0.3' : '1';
                     list!.style.pointerEvents = isChecked ? 'none' : 'auto';
                 });
@@ -236,9 +236,13 @@ export function ReportingButtons({ id }: { id: string }) {
                     if (res?.error) showToast('error', res.error);
                     else showToast('success', "Laporan riil berhasil disimpan!");
 
-                } catch (error: any) {
+                } catch (error: unknown) {
                     Swal.close();
-                    showToast('error', error.message || "Gagal mengunggah berkas");
+                    if (error instanceof Error) {
+                        showToast('error', error.message || "Gagal mengunggah berkas");
+                    } else {
+                        showToast('error', "Gagal mengunggah berkas");
+                    }
                 }
             });
         }

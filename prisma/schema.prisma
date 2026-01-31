@@ -55,6 +55,9 @@ model Pegawai {
   bidangId          Int?
   bidang            Bidang?         @relation(fields: [bidangId], references: [id])
 
+  loginAttempts Int       @default(0)
+  lockUntil     DateTime?
+
   pengajuan         PegawaiOnPengajuan[]
 }
 

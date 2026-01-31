@@ -2,8 +2,9 @@
 
 import { Search, Filter as FilterIcon } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import {KeyboardEvent} from "react";
 
-export default function FilterSection({ initialParams }: { initialParams: { q?: string; status?: string } }) {
+export default function FilterSection() {
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -24,8 +25,8 @@ export default function FilterSection({ initialParams }: { initialParams: { q?: 
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                     type="text"
-                    defaultValue={initialParams.q}
-                    onKeyDown={(e) => {
+                    defaultValue={searchParams.get('q') || ''}
+                    onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                         if (e.key === 'Enter') handleFilterChange('q', (e.target as HTMLInputElement).value);
                     }}
                     placeholder="Cari kegiatan (Lalu tekan Enter)..."
@@ -37,7 +38,7 @@ export default function FilterSection({ initialParams }: { initialParams: { q?: 
                 <select
                     onChange={(e) => handleFilterChange('status', e.target.value)}
                     className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none appearance-none cursor-pointer shadow-sm"
-                    defaultValue={initialParams.status || "ALL"}
+                    defaultValue={searchParams.get('status') || "ALL"}
                 >
                     <option value="ALL">Semua Status</option>
                     <option value="PENGAJUAN">Draft Pengajuan</option>

@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
+interface UpdateKuitansiBody {
+    url: string;
+}
+
 export async function PATCH(
     req: Request,
     { params }: { params: Promise<{ id: string }> } // 1. Definisikan params sebagai Promise
@@ -9,7 +13,7 @@ export async function PATCH(
         // 2. WAJIB di-await agar ID tidak undefined
         const { id } = await params;
 
-        const body = await req.json();
+        const body: UpdateKuitansiBody = await req.json();
         const { url } = body;
 
         console.log("Attempting to update kuitansi for ID:", id); // Untuk debugging

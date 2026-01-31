@@ -2,12 +2,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Loader2, Search, ChevronDown } from 'lucide-react';
 
+interface PerangkatDaerah {
+    id: number;
+    nama: string;
+}
+
+interface Bidang {
+    id: number;
+    nama: string;
+    perangkatDaerahId: number;
+}
+
 interface ModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSubmit: (data: { nama: string, perangkatDaerahId: string }) => void;
-    initialData?: any;
-    perangkatDaerahList: any[];
+    initialData?: Bidang | null;
+    perangkatDaerahList: PerangkatDaerah[];
     loading: boolean;
 }
 

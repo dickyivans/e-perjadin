@@ -16,10 +16,33 @@ import {
 import ModalPegawai from '@/components/ModalPegawai';
 import Swal from 'sweetalert2';
 
+interface PerangkatDaerah {
+    id: number;
+    nama: string;
+}
+
+interface Bidang {
+    id: number;
+    nama: string;
+    perangkatDaerahId: number;
+}
+
+interface Pegawai {
+    nip: string;
+    nama: string;
+    jabatan: string;
+    pangkatGol: string;
+    role: string;
+    perangkatDaerahId: number;
+    perangkatDaerah: PerangkatDaerah;
+    bidangId?: number | null;
+    bidang?: Bidang | null;
+}
+
 export default function PegawaiPage() {
-    const [data, setData] = useState<any[]>([]);
-    const [pdList, setPdList] = useState<any[]>([]);
-    const [bidangList, setBidangList] = useState<any[]>([]);
+    const [data, setData] = useState<Pegawai[]>([]);
+    const [pdList, setPdList] = useState<PerangkatDaerah[]>([]);
+    const [bidangList, setBidangList] = useState<Bidang[]>([]);
     const [loading, setLoading] = useState(true);
 
     const [searchTerm, setSearchTerm] = useState("");
@@ -32,7 +55,7 @@ export default function PegawaiPage() {
     const itemsPerPage = 10;
 
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedData, setSelectedData] = useState<any>(null);
+    const [selectedData, setSelectedData] = useState<Pegawai | null>(null);
     const [modalLoading, setModalLoading] = useState(false);
 
     const Toast = Swal.mixin({
@@ -90,16 +113,20 @@ export default function PegawaiPage() {
     const currentItems = filteredData.slice(indexOfLastItem - itemsPerPage, indexOfLastItem);
     const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
-    const handleSubmit = async (formData: any) => {
+    const handleSubmit = async (formData: Partial<Pegawai>) => {
         setModalLoading(true);
-        const url = selectedData ? `/api/master/pegawai/${selectedData.nip}` : '/api/master/pegawai';
+
+        const nip = selectedData?.nip || (formData as Pegawai).nip;
+        const url = selectedData ? `/api/master/pegawai/${nip}` : '/api/master/pegawai';
         const method = selectedData ? 'PATCH' : 'POST';
+
         try {
             const res = await fetch(url, {
                 method,
                 body: JSON.stringify(formData),
                 headers: { 'Content-Type': 'application/json' }
             });
+
             if (res.ok) {
                 setIsModalOpen(false);
                 fetchData();
@@ -108,8 +135,11 @@ export default function PegawaiPage() {
                 const err = await res.json();
                 Swal.fire("Gagal", err.error || "Terjadi kesalahan", "error");
             }
-        } catch (err) { Swal.fire("Error", "Koneksi gagal", "error"); }
-        finally { setModalLoading(false); }
+        } catch (err) {
+            Swal.fire("Error", "Koneksi gagal", "error");
+        } finally {
+            setModalLoading(false);
+        }
     };
 
     const handleDelete = async (nip: string) => {

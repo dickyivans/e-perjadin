@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, User, Eye, EyeOff, Loader2, ArrowLeft, AlertCircle } from 'lucide-react';
-import Link from 'next/link';
+import { Lock, User, Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
+import { Turnstile } from '@marsidev/react-turnstile'; // Import Turnstile
 
 export default function LoginPage() {
     const router = useRouter();
@@ -11,10 +11,18 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [nip, setNip] = useState("");
     const [password, setPassword] = useState("");
+    const [turnstileToken, setTurnstileToken] = useState<string | null>(null); // State untuk token
     const [errorMessage, setErrorMessage] = useState("");
+
+    const [resetKey, setResetKey] = useState(0); // Untuk memaksa re-render Turnstile
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!turnstileToken) {
+            setErrorMessage("Harap selesaikan verifikasi keamanan.");
+            return;
+        }
+
         setIsLoading(true);
         setErrorMessage("");
 
@@ -22,7 +30,7 @@ export default function LoginPage() {
             const res = await fetch("/api/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ nip, password }),
+                body: JSON.stringify({ nip, password, token: turnstileToken }),
             });
 
             const data = await res.json();
@@ -31,10 +39,13 @@ export default function LoginPage() {
                 router.push('/dashboard');
                 router.refresh();
             } else {
-                setErrorMessage(data.message || "Gagal masuk. Periksa kembali NIP dan kata sandi Anda.");
+                setErrorMessage(data.message);
+                // RESET TURNSTILE SETIAP GAGAL
+                setTurnstileToken(null);
+                setResetKey(prev => prev + 1);
             }
         } catch (error) {
-            setErrorMessage("Terjadi kesalahan sistem. Silakan coba lagi nanti.");
+            setErrorMessage("Terjadi kesalahan sistem.");
         } finally {
             setIsLoading(false);
         }
@@ -46,21 +57,13 @@ export default function LoginPage() {
             <div className="absolute bottom-0 left-0 w-[30%] h-[30%] bg-blue-600/10 blur-[120px] rounded-full" />
 
             <div className="w-full max-w-md relative z-10">
-                <Link
-                    href="/"
-                    className="inline-flex items-center text-slate-400 hover:text-white mb-8 transition-colors group"
-                >
-                    <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
-                    Kembali ke Beranda
-                </Link>
 
                 <div className="bg-slate-900/50 backdrop-blur-2xl border border-white/10 p-8 md:p-10 rounded-[2.5rem] shadow-2xl">
                     <div className="text-center mb-10">
                         <div className="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/20">
                             <Lock className="w-8 h-8 text-white" />
                         </div>
-                        <h1 className="text-3xl font-bold text-white tracking-tight">Login Internal</h1>
-                        <p className="text-slate-400 mt-2">Masuk menggunakan NIP Pegawai</p>
+                        <h1 className="text-3xl font-bold text-white tracking-tight">Login Dashboard</h1>
                     </div>
 
                     {errorMessage && (
@@ -71,7 +74,6 @@ export default function LoginPage() {
                     )}
 
                     <form onSubmit={handleLogin} className="space-y-6">
-                        {/* INPUT NIP */}
                         <div className="space-y-2">
                             <label className="text-sm font-medium text-slate-300 ml-1">NIP Pegawai</label>
                             <div className="relative">
@@ -87,11 +89,8 @@ export default function LoginPage() {
                             </div>
                         </div>
 
-                        {/* INPUT PASSWORD */}
                         <div className="space-y-2">
-                            <div className="flex justify-between items-center ml-1">
-                                <label className="text-sm font-medium text-slate-300">Kata Sandi</label>
-                            </div>
+                            <label className="text-sm font-medium text-slate-300 ml-1">Kata Sandi</label>
                             <div className="relative">
                                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
                                 <input
@@ -112,10 +111,21 @@ export default function LoginPage() {
                             </div>
                         </div>
 
+                        {/* WIDGET TURNSTILE */}
+                        <div className="flex justify-center py-2">
+                            <Turnstile
+                                key={resetKey}
+                                siteKey="0x4AAAAAACV4kG-8fkl8syZ_"
+                                onSuccess={(token) => setTurnstileToken(token)}
+                                onExpire={() => setTurnstileToken(null)}
+                                onError={() => setErrorMessage("Gagal memuat verifikasi keamanan.")}
+                            />
+                        </div>
+
                         <button
                             type="submit"
-                            disabled={isLoading}
-                            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 rounded-2xl shadow-xl shadow-indigo-500/10 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+                            disabled={isLoading || !turnstileToken}
+                            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 rounded-2xl shadow-xl shadow-indigo-500/10 transition-all flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {isLoading ? (
                                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -124,10 +134,6 @@ export default function LoginPage() {
                             )}
                         </button>
                     </form>
-
-                    <div className="mt-10 pt-8 border-t border-white/5 text-center text-sm text-slate-500 font-medium">
-                        Khusus akses administrator dan staf verifikator.
-                    </div>
                 </div>
             </div>
         </main>

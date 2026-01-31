@@ -20,6 +20,16 @@ interface PageProps {
     }>;
 }
 
+interface WhereClause {
+  status?: string;
+  OR?: { 
+    [key: string]: { 
+      contains: string; 
+      mode: 'insensitive' 
+    };
+  }[];
+}
+
 export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
     const params = await searchParams;
 
@@ -27,7 +37,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
     const pageSize = 8;
     const skip = (currentPage - 1) * pageSize;
 
-    const where: any = {};
+    const where: WhereClause = {};
     if (params.status && params.status !== "ALL") {
         where.status = params.status;
     }
@@ -85,7 +95,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                 </div>
             </div>
 
-            <FilterSection initialParams={{ q: params.q, status: params.status }} />
+            <FilterSection />
 
             {/* --- TABEL --- */}
             <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden">
