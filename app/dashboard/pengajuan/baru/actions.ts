@@ -3,10 +3,18 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CreatePengajuanPayload } from "./FormPengajuan";
 
-export async function createPengajuan(data: CreatePengajuanPayload) {
-    const { uraian, pdId, tglMulai, tglSelesai, tujuan, jenisPerjadin, pegawai } = data;
+export async function createPengajuan(data: {
+    uraian: string;
+    pdId: string;
+    subKegiatanId: string;
+    tglMulai: string;
+    tglSelesai: string;
+    tujuan: string;
+    jenisPerjadin: string;
+    pegawai: string[];
+}) {
+    const { uraian, pdId, subKegiatanId, tglMulai, tglSelesai, tujuan, jenisPerjadin, pegawai } = data;
 
     try {
         const mulai = new Date(tglMulai);
@@ -23,11 +31,21 @@ export async function createPengajuan(data: CreatePengajuanPayload) {
             return { error: "Tanggal selesai harus setelah tanggal mulai." };
         }
 
+        if (pegawai.length === 0) {
+            return { error: "Pilih minimal satu orang pelaksana." };
+        }
+
+        if (!subKegiatanId) {
+            return { error: "Harap pilih sub kegiatan anggaran." };
+        }
+
         await prisma.$transaction(async (tx) => {
+            // 1. Simpan Header Pengajuan
             const pengajuan = await tx.pengajuan.create({
                 data: {
                     uraianKegiatan: uraian,
                     perangkatDaerahId: parseInt(pdId),
+                    subKegiatanId: parseInt(subKegiatanId),
                     tglMulai: mulai,
                     tglSelesai: selesai,
                     tujuan: tujuan,
@@ -40,6 +58,7 @@ export async function createPengajuan(data: CreatePengajuanPayload) {
                 },
             });
 
+            // 2. Hubungkan Pegawai (Pivot Table)
             const pegawaiData = pegawai.map((nip) => ({
                 pengajuanId: pengajuan.id,
                 pegawaiNip: nip,

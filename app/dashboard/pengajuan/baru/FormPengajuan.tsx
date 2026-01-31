@@ -1,321 +1,408 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { createPengajuan } from './actions';
 import {
-    Plus,
-    Trash2,
-    Save,
-    UserPlus,
-    Search,
-    ChevronDown,
-    Check,
-    MapPin,
-    Calendar,
-    Briefcase,
-    Globe
-} from "lucide-react";
-import { useRouter } from "next/navigation";
-// Menggunakan import relatif yang aman
-import { createPengajuan } from "./actions";
+    Info, Users, MapPin, Calendar, Landmark,
+    Search, CheckCircle2, ChevronDown, X
+} from 'lucide-react';
+import { Pegawai, PerangkatDaerah, Bidang, SubKegiatan } from './types';
 
-// --- DEFINISI TYPE SAFETY ---
-interface Pegawai {
-    nip: string;
-    nama: string;
-    jabatan: string;
-}
-
-interface PerangkatDaerah {
-    id: string;
-    nama: string;
-}
-
-interface FormPengajuanProps {
+// --- INTERFACES ---
+interface FormProps {
     daftarPegawai: Pegawai[];
     daftarPD: PerangkatDaerah[];
+    daftarBidang: Bidang[];
+    daftarSubKegiatan: SubKegiatan[];
 }
 
-export interface CreatePengajuanPayload {
-    uraian: string;
-    tujuan: string;
-    tglMulai: string;
-    tglSelesai: string;
-    pdId: string;
-    jenisPerjadin: string;
-    pegawai: string[];
+interface DropdownItem {
+    id: number | string;
+    nama: string;
+    kodeKegiatan?: string;
 }
 
-export default function FormPengajuan({ daftarPegawai, daftarPD }: FormPengajuanProps) {
-    const router = useRouter();
+interface SearchableSelectProps {
+    label: string;
+    currentLabel: string;
+    type: string;
+    items: DropdownItem[];
+    onSelect: (id: string) => void;
+    openDropdown: string | null;
+    setOpenDropdown: (type: string | null) => void;
+    searchQuery: string;
+    setSearchQuery: (query: string) => void;
+    disabled?: boolean;
+    placeholder?: string;
+    isSelected: boolean;
+}
+
+// --- REUSABLE DROPDOWN COMPONENT (Moved Outside) ---
+const SearchableSelect = ({
+                              label,
+                              currentLabel,
+                              type,
+                              items,
+                              onSelect,
+                              openDropdown,
+                              setOpenDropdown,
+                              searchQuery,
+                              setSearchQuery,
+                              disabled = false,
+                              placeholder = "Cari...",
+                              isSelected
+                          }: SearchableSelectProps) => (
+    <div className="space-y-1.5 flex-1 relative">
+        <label className="text-sm font-semibold text-slate-700 ml-1">{label}</label>
+        <div
+            onClick={() => !disabled && setOpenDropdown(openDropdown === type ? null : type)}
+            className={`w-full px-4 py-2.5 bg-white border rounded-xl text-sm flex items-center justify-between transition-all ${
+                disabled ? 'bg-slate-50 border-slate-200 opacity-60' : 'border-slate-200 cursor-pointer hover:border-slate-300'
+            } ${openDropdown === type ? 'ring-2 ring-indigo-500/20 border-indigo-500' : ''}`}
+        >
+            <span className={`truncate ${!isSelected ? 'text-slate-400' : 'text-slate-700 font-medium'}`}>
+                {currentLabel}
+            </span>
+            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${openDropdown === type ? 'rotate-180' : ''}`} />
+        </div>
+
+        {openDropdown === type && (
+            <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                <div className="p-2 border-b bg-slate-50">
+                    <div className="relative">
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                        <input
+                            type="text"
+                            className="w-full pl-8 pr-4 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
+                            placeholder={placeholder}
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            autoFocus
+                        />
+                    </div>
+                </div>
+                <div className="max-h-60 overflow-y-auto">
+                    {items.length > 0 ? (
+                        items.map((item) => (
+                            <div
+                                key={item.id}
+                                onClick={() => {
+                                    onSelect(item.id.toString());
+                                    setOpenDropdown(null);
+                                    setSearchQuery("");
+                                }}
+                                className="px-4 py-2.5 text-xs cursor-pointer hover:bg-indigo-50 hover:text-indigo-600 border-b border-slate-50 last:border-0 transition-colors"
+                            >
+                                {item.kodeKegiatan ? `${item.kodeKegiatan} - ${item.nama}` : item.nama}
+                            </div>
+                        ))
+                    ) : (
+                        <div className="px-4 py-3 text-xs text-slate-400 text-center">Data tidak ditemukan</div>
+                    )}
+                </div>
+            </div>
+        )}
+    </div>
+);
+
+// --- MAIN COMPONENT ---
+export default function FormPengajuan({
+                                          daftarPegawai,
+                                          daftarPD,
+                                          daftarBidang,
+                                          daftarSubKegiatan
+                                      }: FormProps) {
     const [loading, setLoading] = useState(false);
 
-    // State Form Data
-    const [selectedPegawai, setSelectedPegawai] = useState<string[]>([""]);
-    const [selectedPD, setSelectedPD] = useState<string>("");
+    // State Pilihan ID
+    const [selectedPD, setSelectedPD] = useState("");
+    const [selectedBidang, setSelectedBidang] = useState("");
+    const [selectedSubKeg, setSelectedSubKeg] = useState("");
 
-    // UI States
+    // State UI Dropdown & Search
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-    const [searchTermPD, setSearchTermPD] = useState("");
-    const [searchTermPegawai, setSearchTermPegawai] = useState<{ [key: number]: string }>({});
+    const [searchQuery, setSearchQuery] = useState("");
+    const [searchPegawai, setSearchPegawai] = useState("");
+
+    const formRef = useRef<HTMLFormElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (formRef.current && !formRef.current.contains(event.target as Node)) {
+                setOpenDropdown(null);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    // --- LOGIKA FILTER ---
+    const filteredPD = useMemo(() =>
+            daftarPD.filter(pd => pd.nama.toLowerCase().includes(searchQuery.toLowerCase())),
+        [daftarPD, searchQuery]);
+
+    const filteredBidang = useMemo(() =>
+            daftarBidang.filter(b =>
+                b.perangkatDaerahId === parseInt(selectedPD) &&
+                b.nama.toLowerCase().includes(searchQuery.toLowerCase())
+            ),
+        [selectedPD, daftarBidang, searchQuery]);
+
+    const filteredSubKeg = useMemo(() =>
+            daftarSubKegiatan.filter(s =>
+                s.bidangId === parseInt(selectedBidang) &&
+                (s.nama.toLowerCase().includes(searchQuery.toLowerCase()) || s.kodeKegiatan.includes(searchQuery))
+            ),
+        [selectedBidang, daftarSubKegiatan, searchQuery]);
+
+    const filteredPegawai = useMemo(() =>
+            daftarPegawai.filter(p =>
+                p.nama.toLowerCase().includes(searchPegawai.toLowerCase()) ||
+                p.nip.includes(searchPegawai)
+            ),
+        [daftarPegawai, searchPegawai]);
+
+    const activeSubKeg = useMemo(() =>
+            daftarSubKegiatan.find((s) => s.id === parseInt(selectedSubKeg)),
+        [selectedSubKeg, daftarSubKegiatan]);
+
+    // Label Helpers
+    const pdLabel = daftarPD.find(p => p.id.toString() === selectedPD)?.nama || "Pilih Perangkat Daerah";
+    const bidangLabel = daftarBidang.find(b => b.id.toString() === selectedBidang)?.nama || "Pilih Bidang / Bagian";
+    const subKegLabel = activeSubKeg ? `${activeSubKeg.kodeKegiatan} - ${activeSubKeg.nama}` : "Pilih Sub Kegiatan";
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-
-        if (!selectedPD) return alert("Pilih Perangkat Daerah terlebih dahulu!");
-        if (selectedPegawai.some(nip => nip === "")) return alert("Terdapat kolom pegawai yang belum dipilih!");
+        if (!selectedSubKeg) return alert("Mohon lengkapi informasi anggaran!");
 
         setLoading(true);
-
         const formData = new FormData(e.currentTarget);
-
-        const payload: CreatePengajuanPayload = {
+        const data = {
             uraian: formData.get("uraian") as string,
-            tujuan: formData.get("tujuan") as string,
+            pdId: selectedPD,
+            subKegiatanId: selectedSubKeg,
             tglMulai: formData.get("tglMulai") as string,
             tglSelesai: formData.get("tglSelesai") as string,
+            tujuan: formData.get("tujuan") as string,
             jenisPerjadin: formData.get("jenisPerjadin") as string,
-            pdId: selectedPD,
-            pegawai: selectedPegawai,
+            pegawai: formData.getAll("pegawai") as string[],
         };
 
-        // PERBAIKAN: Jangan bungkus createPengajuan dalam try/catch
-        // agar redirect() dari server tidak tertangkap sebagai error di client.
-        const result = await createPengajuan(payload);
-
-        // Jika server mengirimkan object error (bukan redirect)
-        if (result?.error) {
-            alert(result.error);
+        const res = await createPengajuan(data);
+        if (res?.error) {
+            alert(res.error);
             setLoading(false);
         }
-        // Jika sukses, server action akan melakukan redirect secara otomatis
     };
 
-    const pdTerpilih = daftarPD.find((pd) => pd.id.toString() === selectedPD);
-
     return (
-        <form onSubmit={handleSubmit} className="space-y-8">
-            {/* --- SECTION 1: DETAIL TUGAS --- */}
-            <div className="bg-white p-8 md:p-10 rounded-[2.5rem] border border-slate-200 shadow-sm space-y-8 relative">
-                <div className="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-[0.2em]">
-                    <span className="w-8 h-[2px] bg-indigo-600"></span>
-                    Informasi Utama
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6" ref={formRef}>
+            <div className="lg:col-span-2 space-y-6">
+
+                {/* SEKSI ANGGARAN */}
+                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+                    <div className="flex items-center gap-2 text-indigo-600 font-bold">
+                        <Landmark className="w-5 h-5" />
+                        <span>Informasi Anggaran</span>
+                    </div>
+
+                    <div className="space-y-4">
+                        <SearchableSelect
+                            label="Perangkat Daerah"
+                            type="pd"
+                            currentLabel={pdLabel}
+                            items={filteredPD}
+                            onSelect={(id) => { setSelectedPD(id); setSelectedBidang(""); setSelectedSubKeg(""); }}
+                            openDropdown={openDropdown}
+                            setOpenDropdown={setOpenDropdown}
+                            searchQuery={searchQuery}
+                            setSearchQuery={setSearchQuery}
+                            placeholder="Cari Perangkat Daerah..."
+                            isSelected={!!selectedPD}
+                        />
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <SearchableSelect
+                                label="Bidang / Bagian"
+                                type="bidang"
+                                currentLabel={bidangLabel}
+                                items={filteredBidang}
+                                disabled={!selectedPD}
+                                onSelect={(id) => { setSelectedBidang(id); setSelectedSubKeg(""); }}
+                                openDropdown={openDropdown}
+                                setOpenDropdown={setOpenDropdown}
+                                searchQuery={searchQuery}
+                                setSearchQuery={setSearchQuery}
+                                placeholder="Cari Bidang..."
+                                isSelected={!!selectedBidang}
+                            />
+                            <SearchableSelect
+                                label="Sub Kegiatan"
+                                type="subkeg"
+                                currentLabel={subKegLabel}
+                                items={filteredSubKeg}
+                                disabled={!selectedBidang}
+                                onSelect={(id) => setSelectedSubKeg(id)}
+                                openDropdown={openDropdown}
+                                setOpenDropdown={setOpenDropdown}
+                                searchQuery={searchQuery}
+                                setSearchQuery={setSearchQuery}
+                                placeholder="Cari Kode atau Nama Sub Kegiatan..."
+                                isSelected={!!selectedSubKeg}
+                            />
+                        </div>
+                    </div>
+
+                    {activeSubKeg && (
+                        <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 flex justify-between items-center animate-in fade-in slide-in-from-top-1">
+                            <div>
+                                <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">Sisa Anggaran</p>
+                                <p className="text-xl font-black text-indigo-700">
+                                    Rp {new Intl.NumberFormat('id-ID').format(Number(activeSubKeg.paguAnggaran) - Number(activeSubKeg.paguTerpakai))}
+                                </p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-[10px] font-bold text-slate-400 uppercase">Total Pagu</p>
+                                <p className="text-xs font-bold text-slate-600">Rp {new Intl.NumberFormat('id-ID').format(Number(activeSubKeg.paguAnggaran))}</p>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="md:col-span-2 space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1">Uraian Kegiatan</label>
+                {/* DETAIL KEGIATAN */}
+                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+                    <div className="flex items-center gap-2 text-indigo-600 font-bold mb-2">
+                        <Info className="w-5 h-5" />
+                        <span>Detail Perjalanan</span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <label className="text-sm font-semibold text-slate-700 ml-1">Uraian Tugas / Kegiatan</label>
                         <textarea
                             name="uraian"
+                            placeholder="Contoh: Koordinasi teknis pelaksanaan kegiatan..."
                             required
-                            rows={3}
-                            className="w-full p-5 bg-slate-50 border border-slate-200 rounded-[1.5rem] focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all text-sm font-medium"
-                            placeholder="Sebutkan maksud dan tujuan perjalanan dinas..."
+                            className="w-full p-4 rounded-2xl border border-slate-200 h-24 focus:ring-2 focus:ring-indigo-500 outline-none text-sm resize-none transition-all focus:border-indigo-500"
                         />
                     </div>
 
-                    <div className="space-y-2 relative">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-                            <Briefcase className="w-3 h-3"/> Perangkat Daerah
-                        </label>
-                        <div
-                            onClick={() => setOpenDropdown(openDropdown === 'pd' ? null : 'pd')}
-                            className={`w-full p-4 bg-slate-50 border ${openDropdown === 'pd' ? 'border-indigo-500 ring-2 ring-indigo-500/10' : 'border-slate-200'} rounded-2xl cursor-pointer flex justify-between items-center transition-all`}
-                        >
-                            <span className={`text-sm font-bold ${pdTerpilih ? 'text-slate-700' : 'text-slate-400'}`}>
-                                {pdTerpilih ? pdTerpilih.nama : "Cari Perangkat Daerah..."}
-                            </span>
-                            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${openDropdown === 'pd' ? 'rotate-180' : ''}`} />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="text-sm font-semibold text-slate-700 ml-1">Tanggal Mulai</label>
+                            <div className="relative">
+                                <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
+                                <input name="tglMulai" type="date" required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
+                            </div>
+                        </div>
+                        <div className="space-y-1.5">
+                            <label className="text-sm font-semibold text-slate-700 ml-1">Tanggal Selesai</label>
+                            <div className="relative">
+                                <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
+                                <input name="tglSelesai" type="date" required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="text-sm font-semibold text-slate-700 ml-1">Kota Tujuan</label>
+                            <div className="relative">
+                                <MapPin className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
+                                <input name="tujuan" placeholder="Masukkan Kota Tujuan" required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
+                            </div>
                         </div>
 
-                        {openDropdown === 'pd' && (
-                            <div className="absolute z-[70] w-full mt-2 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-                                <div className="p-3 border-b border-slate-100 flex items-center gap-2 bg-slate-50">
-                                    <Search className="w-4 h-4 text-slate-400" />
-                                    <input
-                                        autoFocus
-                                        placeholder="Ketik nama dinas/badan..."
-                                        className="bg-transparent border-none outline-none text-sm text-slate-700 w-full font-medium"
-                                        onChange={(e) => setSearchTermPD(e.target.value.toLowerCase())}
-                                    />
-                                </div>
-                                <div className="max-h-60 overflow-y-auto p-2">
-                                    {daftarPD
-                                        .filter((pd) => pd.nama.toLowerCase().includes(searchTermPD))
-                                        .map((pd) => (
-                                            <div
-                                                key={pd.id}
-                                                onClick={() => {
-                                                    setSelectedPD(pd.id.toString());
-                                                    setOpenDropdown(null);
-                                                    setSearchTermPD("");
-                                                }}
-                                                className="p-3 hover:bg-indigo-50 rounded-xl cursor-pointer flex justify-between items-center group transition-colors"
-                                            >
-                                                <span className="text-sm font-bold text-slate-600 group-hover:text-indigo-600">{pd.nama}</span>
-                                                {selectedPD === pd.id.toString() && <Check className="w-4 h-4 text-indigo-600" />}
-                                            </div>
-                                        ))
-                                    }
-                                </div>
+                        <div className="space-y-1.5">
+                            <label className="text-sm font-semibold text-slate-700 ml-1">Jenis Perjalanan</label>
+                            <div className="flex gap-3">
+                                <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
+                                    <input type="radio" name="jenisPerjadin" value="Luar Provinsi" defaultChecked className="hidden" />
+                                    <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Luar Provinsi</span>
+                                </label>
+                                <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
+                                    <input type="radio" name="jenisPerjadin" value="Dalam Provinsi" className="hidden" />
+                                    <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Dalam Provinsi</span>
+                                </label>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* SEKSI PELAKSANA */}
+            <div className="space-y-6">
+                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col h-[600px]">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2 text-indigo-600 font-bold">
+                            <Users className="w-5 h-5" />
+                            <span>Pilih Pelaksana</span>
+                        </div>
+                        <span className="bg-slate-100 text-slate-500 text-[10px] px-2 py-1 rounded-full font-bold">
+                            {filteredPegawai.length} Pegawai
+                        </span>
+                    </div>
+
+                    <div className="relative mb-4">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <input
+                            type="text"
+                            placeholder="Cari Nama atau NIP..."
+                            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white focus:border-indigo-500 transition-all"
+                            value={searchPegawai}
+                            onChange={(e) => setSearchPegawai(e.target.value)}
+                        />
+                        {searchPegawai && (
+                            <X
+                                className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600"
+                                onClick={() => setSearchPegawai("")}
+                            />
                         )}
                     </div>
 
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-                            <MapPin className="w-3 h-3"/> Kota Tujuan
-                        </label>
-                        <input
-                            name="tujuan"
-                            required
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-bold"
-                            placeholder="Contoh: Jakarta Pusat"
-                        />
-                    </div>
-
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-                            <Calendar className="w-3 h-3"/> Tanggal Mulai
-                        </label>
-                        <input type="date" name="tglMulai" required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-bold" />
-                    </div>
-
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-                            <Calendar className="w-3 h-3"/> Tanggal Selesai
-                        </label>
-                        <input type="date" name="tglSelesai" required className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-bold" />
-                    </div>
-
-                    <div className="space-y-2">
-                        <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-                            <Globe className="w-3 h-3"/> Jenis Perjalanan Dinas
-                        </label>
-                        <div className="relative">
-                            <select
-                                name="jenisPerjadin"
-                                required
-                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none appearance-none text-sm font-bold text-slate-700 cursor-pointer"
-                            >
-                                <option value="Dalam Provinsi">Dalam Provinsi</option>
-                                <option value="Luar Provinsi">Luar Provinsi</option>
-                            </select>
-                            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* --- SECTION 2: PERSONEL --- */}
-            <div className="bg-[#0f172a] p-8 md:p-10 rounded-[2.5rem] shadow-2xl space-y-8">
-                <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center">
-                            <UserPlus className="w-5 h-5 text-indigo-400" />
-                        </div>
-                        <h2 className="text-lg font-bold text-white tracking-tight">Personel Pelaksana</h2>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => setSelectedPegawai([...selectedPegawai, ""])}
-                        className="text-[11px] font-black uppercase tracking-widest bg-indigo-600 text-white px-6 py-3 rounded-xl hover:bg-indigo-500 transition-all flex items-center gap-2 shadow-lg shadow-indigo-500/20"
-                    >
-                        <Plus className="w-4 h-4" /> Tambah
-                    </button>
-                </div>
-
-                <div className="space-y-4">
-                    {selectedPegawai.map((val, idx) => {
-                        const terpilih = daftarPegawai.find((p) => p.nip === val);
-                        const isDropdownOpen = openDropdown === idx.toString();
-
-                        return (
-                            <div key={idx} className="flex items-center gap-4 group">
-                                <div className="relative flex-1">
-                                    <div
-                                        onClick={() => setOpenDropdown(isDropdownOpen ? null : idx.toString())}
-                                        className={`w-full p-5 bg-[#1e293b] border ${isDropdownOpen ? 'border-indigo-500 ring-4 ring-indigo-500/10' : 'border-slate-700'} rounded-[1.5rem] text-white text-sm cursor-pointer flex justify-between items-center transition-all hover:border-slate-500`}
-                                    >
-                                        <div className="flex flex-col">
-                                            {terpilih ? (
-                                                <>
-                                                    <span className="font-bold text-indigo-400 text-[10px] uppercase tracking-widest mb-0.5">{terpilih.nip}</span>
-                                                    <span className="font-bold">{terpilih.nama}</span>
-                                                </>
-                                            ) : (
-                                                <span className="text-slate-500 font-medium">Cari nama atau NIP pegawai...</span>
-                                            )}
-                                        </div>
-                                        <ChevronDown className={`w-5 h-5 text-slate-500 transition-transform duration-300 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                    <div className="flex-1 overflow-y-auto pr-2 space-y-2 custom-scrollbar">
+                        {filteredPegawai.length > 0 ? (
+                            filteredPegawai.map((p) => (
+                                <label key={p.nip} className="flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-50 border border-slate-100 cursor-pointer transition-all group has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200">
+                                    <div className="relative flex items-center justify-center">
+                                        <input
+                                            type="checkbox"
+                                            name="pegawai"
+                                            value={p.nip}
+                                            className="peer w-5 h-5 rounded-lg border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all"
+                                        />
                                     </div>
-
-                                    {isDropdownOpen && (
-                                        <div className="absolute z-[60] w-full mt-3 bg-[#1e293b] border border-slate-700 rounded-[1.5rem] shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-                                            <div className="p-4 border-b border-slate-700 flex items-center gap-3 bg-[#161e2e]">
-                                                <Search className="w-4 h-4 text-indigo-400" />
-                                                <input
-                                                    autoFocus
-                                                    placeholder="Ketik nama / NIP..."
-                                                    className="bg-transparent border-none outline-none text-sm text-white w-full font-medium"
-                                                    onChange={(e) => setSearchTermPegawai({ ...searchTermPegawai, [idx]: e.target.value.toLowerCase() })}
-                                                />
-                                            </div>
-                                            <div className="max-h-64 overflow-y-auto p-2">
-                                                {daftarPegawai
-                                                    .filter((p) =>
-                                                        p.nama.toLowerCase().includes(searchTermPegawai[idx] || "") ||
-                                                        p.nip.includes(searchTermPegawai[idx] || "")
-                                                    )
-                                                    .map((p) => (
-                                                        <div
-                                                            key={p.nip}
-                                                            onClick={() => {
-                                                                const newArr = [...selectedPegawai];
-                                                                newArr[idx] = p.nip;
-                                                                setSelectedPegawai(newArr);
-                                                                setOpenDropdown(null);
-                                                            }}
-                                                            className="p-4 hover:bg-indigo-600/20 hover:text-indigo-400 rounded-2xl cursor-pointer flex justify-between items-center group transition-all mb-1"
-                                                        >
-                                                            <div className="flex flex-col">
-                                                                <span className="text-sm font-bold text-slate-200 group-hover:text-white">{p.nama}</span>
-                                                                <span className="text-[10px] text-slate-500 font-mono tracking-tight">{p.nip} — {p.jabatan}</span>
-                                                            </div>
-                                                            {val === p.nip && <Check className="w-4 h-4 text-indigo-400" />}
-                                                        </div>
-                                                    ))
-                                                }
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {selectedPegawai.length > 1 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSelectedPegawai(selectedPegawai.filter((_, i) => i !== idx))}
-                                        className="p-5 bg-red-500/10 text-red-500 rounded-[1.5rem] hover:bg-red-500 hover:text-white transition-all shrink-0 shadow-sm"
-                                    >
-                                        <Trash2 className="w-5 h-5" />
-                                    </button>
-                                )}
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-bold text-slate-700 leading-tight truncate group-hover:text-indigo-600 transition-colors">
+                                            {p.nama}
+                                        </p>
+                                        <p className="text-[10px] text-slate-400 font-semibold mt-0.5 tracking-wider uppercase">
+                                            {p.nip} • {p.jabatan}
+                                        </p>
+                                    </div>
+                                </label>
+                            ))
+                        ) : (
+                            <div className="flex flex-col items-center justify-center h-full text-slate-400 italic text-sm">
+                                <Search className="w-8 h-8 mb-2 opacity-20" />
+                                Pegawai tidak ditemukan
                             </div>
-                        );
-                    })}
+                        )}
+                    </div>
                 </div>
-            </div>
 
-            <div className="fixed bottom-8 left-1/2 -translate-x-1/2 w-full max-w-xs px-4 z-50">
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-indigo-600 text-white p-5 rounded-[2rem] font-black text-xs uppercase tracking-[0.2em] shadow-[0_20px_50px_rgba(79,70,229,0.3)] hover:bg-indigo-700 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+                    className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 hover:-translate-y-1 active:translate-y-0 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                    {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Save className="w-5 h-5" /> Simpan Pengajuan</>}
+                    {loading ? (
+                        <>
+                            <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            Memproses...
+                        </>
+                    ) : "Buat Pengajuan"}
                 </button>
             </div>
-
-            {openDropdown !== null && <div className="fixed inset-0 z-[55] bg-black/5" onClick={() => setOpenDropdown(null)} />}
         </form>
     );
 }
