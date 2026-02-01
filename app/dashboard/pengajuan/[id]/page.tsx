@@ -13,6 +13,7 @@ import {
     Ticket,
     Layers,
     Tag,
+    Timer, // Tambahan icon untuk status
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -62,6 +63,18 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
     if (!data) notFound();
     const displayStatus = getDisplayStatus(data);
 
+    // Fungsi pembantu warna status untuk badge
+    const getStatusStyles = (status: string) => {
+        switch (status) {
+            case 'PENGAJUAN': return 'bg-amber-100 text-amber-700 border-amber-200';
+            case 'DISETUJUI': return 'bg-blue-100 text-blue-700 border-blue-200';
+            case 'PELAPORAN': return 'bg-indigo-100 text-indigo-700 border-indigo-200';
+            case 'PENCAIRAN': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+            case 'DITOLAK': return 'bg-red-100 text-red-700 border-red-200';
+            default: return 'bg-slate-100 text-slate-700 border-slate-200';
+        }
+    };
+
     return (
         <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500 pb-10 px-4 md:px-0">
             {/* --- TOP BAR --- */}
@@ -99,10 +112,18 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
 
                     {/* --- INFO UTAMA --- */}
                     <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm relative overflow-hidden group">
+                        {/* DETAIL STATUS BADGE */}
+                        <div className="absolute top-8 right-8 flex items-center gap-2">
+                            <div className={`px-4 py-1.5 rounded-full border font-black text-[10px] uppercase tracking-widest flex items-center gap-2 shadow-sm ${getStatusStyles(displayStatus)}`}>
+                                <div className={`w-1.5 h-1.5 rounded-full animate-pulse bg-current`}></div>
+                                {displayStatus}
+                            </div>
+                        </div>
+
                         <div className="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest mb-4">
                             <span className="w-8 h-[2px] bg-indigo-600"></span> Detail Penugasan
                         </div>
-                        <h2 className="text-3xl font-bold text-slate-900 mb-2 leading-tight group-hover:text-indigo-900 transition-colors">
+                        <h2 className="text-3xl font-bold text-slate-900 mb-2 leading-tight group-hover:text-indigo-900 transition-colors pr-32">
                             {data.uraianKegiatan}
                         </h2>
                         <p className="text-slate-500 font-medium mb-8 flex items-center gap-2 text-sm">

@@ -16,6 +16,24 @@ import {
 } from 'lucide-react';
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { Prisma } from "@prisma/client";
+
+// Define interfaces to replace 'any'
+interface SubKegiatanData {
+    nama: string;
+    kodeKegiatan: string;
+    paguAnggaran: Prisma.Decimal | number;
+    paguTerpakai: Prisma.Decimal | number;
+}
+
+interface BidangWithSubKegiatan {
+    id: number;
+    nama: string;
+    subKegiatan: {
+        paguAnggaran: Prisma.Decimal | number;
+        paguTerpakai: Prisma.Decimal | number;
+    }[];
+}
 
 export default async function DashboardPage() {
     const session = await getSession();
@@ -25,8 +43,17 @@ export default async function DashboardPage() {
     const isUpperAdmin = session.role === "ADMIN_DINAS" || session.role === "SUPERADMIN";
     const isAdminBidang = session.role === "ADMIN_BIDANG";
 
-    // 1. QUERY DATA PENGAJUAN (Berdasarkan Role)
-    const wherePengajuan: any = {};
+    let namaBidang = "";
+    if (isAdminBidang && session.bidangId) {
+        const bidang = await prisma.bidang.findUnique({
+            where: { id: session.bidangId },
+            select: { nama: true }
+        });
+        namaBidang = bidang?.nama || "";
+    }
+
+    // 1. QUERY DATA PENGAJUAN (Type-safe mapping)
+    const wherePengajuan: Prisma.PengajuanWhereInput = {};
     if (isAdminBidang) {
         wherePengajuan.subKegiatan = { bidangId: session.bidangId };
     } else if (isUpperAdmin) {
@@ -41,12 +68,14 @@ export default async function DashboardPage() {
     });
 
     // 2. QUERY DATA ANGGARAN & STRUKTUR
-    let financialData: any[] = [];
     let totalPagu = 0;
     let totalRealisasi = 0;
 
+    // Union type for the two possible data structures
+    let financialData: (BidangWithSubKegiatan | SubKegiatanData)[] = [];
+
     if (isUpperAdmin) {
-        financialData = await prisma.bidang.findMany({
+        const data = await prisma.bidang.findMany({
             where: { perangkatDaerahId: session.perangkatDaerahId },
             include: {
                 subKegiatan: {
@@ -54,16 +83,16 @@ export default async function DashboardPage() {
                 }
             }
         });
+        financialData = data as BidangWithSubKegiatan[];
 
-        financialData.forEach(b => {
-            b.subKegiatan.forEach((sk: any) => {
+        data.forEach(b => {
+            b.subKegiatan.forEach((sk) => {
                 totalPagu += Number(sk.paguAnggaran);
                 totalRealisasi += Number(sk.paguTerpakai);
             });
         });
     } else {
-        // Jika Admin Bidang, ambil detail lengkap Sub Kegiatan
-        financialData = await prisma.subKegiatan.findMany({
+        const data = await prisma.subKegiatan.findMany({
             where: { bidangId: session.bidangId || 0 },
             select: {
                 nama: true,
@@ -72,8 +101,9 @@ export default async function DashboardPage() {
                 paguTerpakai: true
             }
         });
+        financialData = data as SubKegiatanData[];
 
-        financialData.forEach(sk => {
+        data.forEach(sk => {
             totalPagu += Number(sk.paguAnggaran);
             totalRealisasi += Number(sk.paguTerpakai);
         });
@@ -86,7 +116,10 @@ export default async function DashboardPage() {
         if (curr.status === 'PERJALANAN_DINAS' && hariIni > new Date(curr.tglSelesai) && !curr.urlLaporan) {
             acc.PELAPORAN++;
         } else {
-            acc[curr.status as keyof typeof acc] = (acc[curr.status as keyof typeof acc] || 0) + 1;
+            const key = curr.status as keyof typeof acc;
+            if (key in acc) {
+                acc[key]++;
+            }
         }
         return acc;
     }, { PENGAJUAN: 0, PERJALANAN_DINAS: 0, PELAPORAN: 0, PENCAIRAN: 0, DITOLAK: 0 });
@@ -104,7 +137,7 @@ export default async function DashboardPage() {
             <div className="flex justify-between items-end">
                 <div>
                     <h1 className="text-3xl font-black text-slate-900 tracking-tight">
-                        {isUpperAdmin ? "Panel Kendali Dinas" : "Dashboard Bidang"}
+                        {isUpperAdmin ? "Panel Kendali Dinas" : `Dashboard ${namaBidang}`}
                     </h1>
                     <p className="text-slate-500 font-medium">
                         {isUpperAdmin
@@ -114,7 +147,7 @@ export default async function DashboardPage() {
                 </div>
                 <div className="hidden md:flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-slate-200 shadow-sm text-sm font-bold text-slate-700">
                     <Calendar className="w-4 h-4 text-indigo-500" />
-                    Januari 2026
+                    Februari 2026
                 </div>
             </div>
 
@@ -147,14 +180,28 @@ export default async function DashboardPage() {
                         </h3>
                         <div className="space-y-6">
                             {financialData.slice(0, 4).map((item, i) => {
-                                let itemPagu = isUpperAdmin ? item.subKegiatan.reduce((a:any, b:any) => a + Number(b.paguAnggaran), 0) : Number(item.paguAnggaran);
-                                let itemPakai = isUpperAdmin ? item.subKegiatan.reduce((a:any, b:any) => a + Number(b.paguTerpakai), 0) : Number(item.paguTerpakai);
+                                let itemPagu = 0;
+                                let itemPakai = 0;
+                                let namaItem = "";
+
+                                if ('subKegiatan' in item) {
+                                    // It's BidangWithSubKegiatan (Admin Dinas view)
+                                    itemPagu = item.subKegiatan.reduce((a, b) => a + Number(b.paguAnggaran), 0);
+                                    itemPakai = item.subKegiatan.reduce((a, b) => a + Number(b.paguTerpakai), 0);
+                                    namaItem = item.nama;
+                                } else {
+                                    // It's SubKegiatanData (Admin Bidang view)
+                                    itemPagu = Number(item.paguAnggaran);
+                                    itemPakai = Number(item.paguTerpakai);
+                                    namaItem = item.nama;
+                                }
+
                                 const pct = itemPagu > 0 ? (itemPakai / itemPagu) * 100 : 0;
 
                                 return (
                                     <div key={i} className="space-y-2">
                                         <div className="flex justify-between text-[11px] font-bold uppercase tracking-tight">
-                                            <span className="text-slate-400 truncate w-40">{item.nama}</span>
+                                            <span className="text-slate-400 truncate w-40">{namaItem}</span>
                                             <span className="text-indigo-400">{pct.toFixed(1)}%</span>
                                         </div>
                                         <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
@@ -181,7 +228,7 @@ export default async function DashboardPage() {
                     </div>
                 </div>
 
-                {/* Kolom Kanan: Stats Utama & Tabel Detail Sub Kegiatan (Khusus Admin Bidang) */}
+                {/* Kolom Kanan: Stats Utama & Tabel Detail Sub Kegiatan */}
                 <div className="lg:col-span-2 space-y-8">
                     {/* Status Counters */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -219,7 +266,7 @@ export default async function DashboardPage() {
                                     </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-50">
-                                    {financialData.map((sub, i) => {
+                                    {(financialData as SubKegiatanData[]).map((sub, i) => {
                                         const sisa = Number(sub.paguAnggaran) - Number(sub.paguTerpakai);
                                         return (
                                             <tr key={i} className="hover:bg-slate-50/50 transition-colors group">

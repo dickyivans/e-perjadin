@@ -78,10 +78,10 @@ export default function WelcomePage() {
 
                     <div className="mt-16 flex items-center justify-center gap-6 text-slate-500 text-sm font-medium">
                         <span className="flex items-center gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Terintegrasi Simpeg
+                            <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Validasi Pegawai Real-time
                         </span>
                         <span className="flex items-center gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Standar BPK
+                            <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Akuntabilitas Pelaporan Keuangan
                         </span>
                     </div>
                 </div>
@@ -136,7 +136,7 @@ export default function WelcomePage() {
 
             <footer className="py-12 bg-white border-t border-slate-100 text-center">
                 <p className="text-slate-400 text-sm">
-                    &copy; {new Date().getFullYear()} e-Perjadin System. Hak Cipta Dilindungi.
+                    &copy; {new Date().getFullYear()} e-Perjadin System by Dicky Ivan Setiawan. Hak Cipta Dilindungi.
                 </p>
             </footer>
         </main>

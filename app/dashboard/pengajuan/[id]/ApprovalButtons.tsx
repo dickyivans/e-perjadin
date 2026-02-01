@@ -61,6 +61,7 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
             showCancelButton: true,
             confirmButtonText: 'Setujui & Simpan',
             cancelButtonText: 'Batal',
+            reverseButtons: true, // Opsional: Memposisikan Batal di kiri dan Setujui di kanan
             buttonsStyling: false,
             customClass: {
                 popup: 'rounded-[3rem] p-10 shadow-2xl border-none',

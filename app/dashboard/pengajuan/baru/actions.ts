@@ -130,35 +130,81 @@ export async function submitReporting(
     data: {
         urlLaporan: string;
         isTanpaHotel: boolean;
+        biayaTambahan: number;
+        keteranganTambahan: string;
         kendaraan: {
-            jenis: string; dari: string; tujuan: string; namaTravel: string; harga: number;
-            tiketUrl?: string // Tambahkan ini
+            jenis: string;
+            dari: string;
+            tujuan: string;
+            namaTravel: string;
+            harga: number;
+            tiketUrl?: string | null;
         }[];
         penginapan: {
-            namaHotel: string; kota: string; checkIn: string; checkOut: string;
-            hargaPerMalam: number; jumlahMalam: number;
-            bookingUrl?: string // Opsional: Tambahkan jika ingin simpan URL booking hotel
+            namaHotel: string;
+            kota: string;
+            checkIn: string;
+            checkOut: string;
+            hargaPerMalam: number;
+            jumlahMalam: number;
+            bookingUrl?: string | null;
         }[];
     }
 ) {
     try {
         await prisma.$transaction(async (tx) => {
+            // 1. Hitung Total Biaya Riil
+            const totalKendaraan = data.kendaraan.reduce((sum, v) => sum + v.harga, 0);
+            const totalPenginapan = data.isTanpaHotel
+                ? 450000 // Nilai flat jika tanpa hotel
+                : data.penginapan.reduce((sum, p) => sum + (p.hargaPerMalam * p.jumlahMalam), 0);
+
+            const totalBiayaRiil = totalKendaraan + totalPenginapan + data.biayaTambahan;
+
+            // 2. Ambil data pengajuan untuk mendapatkan subKegiatanId
+            const pengajuanLama = await tx.pengajuan.findUnique({
+                where: { id },
+                select: { subKegiatanId: true }
+            });
+
+            if (!pengajuanLama) throw new Error("Data pengajuan tidak ditemukan");
+
+            // 3. Update Status dan Laporan Utama
             await tx.pengajuan.update({
                 where: { id },
                 data: {
                     status: "PENCAIRAN",
                     urlLaporan: data.urlLaporan,
+                    biayaTambahan: data.biayaTambahan,
+                    keteranganTambahan: data.keteranganTambahan,
+                    totalBiayaRiil: totalBiayaRiil, // Simpan total ke header
                 },
             });
 
+            // 4. Update Pagu Terpakai di SubKegiatan (LOGIK UTAMA)
+            await tx.subKegiatan.update({
+                where: { id: pengajuanLama.subKegiatanId },
+                data: {
+                    paguTerpakai: {
+                        increment: totalBiayaRiil // Menambah nilai yang sudah ada
+                    }
+                }
+            });
+
+            // 5. Bersihkan dan Simpan Rincian (Kendaraan & Penginapan)
             await tx.kendaraan.deleteMany({ where: { pengajuanId: id } });
             await tx.penginapan.deleteMany({ where: { pengajuanId: id } });
 
             if (data.kendaraan.length > 0) {
                 await tx.kendaraan.createMany({
                     data: data.kendaraan.map((v) => ({
-                        ...v,
                         pengajuanId: id,
+                        jenis: v.jenis,
+                        dari: v.dari,
+                        tujuan: v.tujuan,
+                        namaTravel: v.namaTravel,
+                        harga: v.harga,
+                        tiketUrl: v.tiketUrl
                     })),
                 });
             }
@@ -179,20 +225,26 @@ export async function submitReporting(
             } else if (data.penginapan.length > 0) {
                 await tx.penginapan.createMany({
                     data: data.penginapan.map((p) => ({
-                        ...p,
                         pengajuanId: id,
+                        namaHotel: p.namaHotel,
+                        kota: p.kota,
                         checkIn: new Date(p.checkIn),
                         checkOut: new Date(p.checkOut),
+                        jumlahMalam: p.jumlahMalam,
+                        hargaPerMalam: p.hargaPerMalam,
                         totalHarga: p.hargaPerMalam * p.jumlahMalam,
-                        // Jika ada field bookingUrl di skema Penginapan, tambahkan di sini
+                        bookingUrl: p.bookingUrl
                     })),
                 });
             }
         });
 
         revalidatePath(`/dashboard/pengajuan/${id}`);
+        revalidatePath("/dashboard/pengajuan");
+        revalidatePath("/dashboard/anggaran"); // Pastikan halaman pagu di-refresh
         return { success: true };
     } catch (error) {
-        return { error: "Gagal memproses laporan riil." };
+        console.error("Reporting Error:", error);
+        return { error: "Gagal memproses laporan dan memotong anggaran." };
     }
 }

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import {
     LayoutDashboard,
@@ -31,7 +32,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         nip: string;
         nama: string;
         jabatan: string;
-        role: string; // Tambahkan role di sini
+        role: string;
         perangkatDaerah?: { nama: string }
     } | null>(null);
 
@@ -87,7 +88,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
     };
 
-    // Definisi Menu dengan pembatasan Role
     const menuItems = [
         {
             name: 'Ringkasan',
@@ -107,7 +107,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             isSubmenu: true,
             isOpen: isMasterOpen,
             toggle: () => setIsMasterOpen(!isMasterOpen),
-            roles: ['SUPERADMIN'], // Hanya SUPERADMIN yang bisa lihat
+            roles: ['SUPERADMIN'],
             submenu: [
                 { name: 'Perangkat Daerah', icon: Building2, path: '/dashboard/master/perangkat-daerah' },
                 { name: 'Bidang', icon: Map, path: '/dashboard/master/bidang' },
@@ -124,15 +124,45 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 fixed inset-y-0 left-0 z-50 w-72 bg-[#0f172a] text-slate-400 transform transition-transform duration-300 ease-in-out
                 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static
             `}>
-                <div className="h-full flex flex-col p-6 overflow-y-auto">
-                    <div className="flex items-center gap-3 px-2 mb-10">
-                        <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
-                            <FileText className="w-6 h-6" />
+                <div className="h-full flex flex-col p-6">
+                    {/* HEADER SIDEBAR DENGAN LOGO */}
+                    {/* Perubahan: mb-10 diubah menjadi mb-6 untuk merapatkan jarak */}
+                    <div className="px-2 mb-6 shrink-0">
+                        <div className="flex flex-col gap-2 bg-slate-800/40 p-3 rounded-xl border border-slate-700/50">
+                            <div className="flex items-center gap-3">
+                                <div className="relative w-7 h-7 flex-shrink-0">
+                                    <Image
+                                        src="/logo-sgu.png"
+                                        alt="Logo Sanggau"
+                                        fill
+                                        className="object-contain"
+                                    />
+                                </div>
+                                <div className="h-5 w-px bg-slate-700 flex-shrink-0"></div>
+                                <div className="relative w-7 h-7 flex-shrink-0">
+                                    <Image
+                                        src="/logo-brand-image.png"
+                                        alt="Logo Brand"
+                                        fill
+                                        className="object-contain rounded-md"
+                                    />
+                                </div>
+                                <div className="h-5 w-px bg-slate-700 flex-shrink-0"></div>
+                                <span className="text-lg font-bold text-white tracking-tight whitespace-nowrap">
+                                    e-Perjadin
+                                </span>
+                            </div>
+
+                            <div className="border-t border-slate-700/50 pt-2 mt-1">
+                                <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider leading-tight">
+                                    Pemerintah Kabupaten Sanggau
+                                </p>
+                            </div>
                         </div>
-                        <span className="text-xl font-bold text-white tracking-tight">e-Perjadin</span>
                     </div>
 
-                    <nav className="flex-1 space-y-2">
+                    {/* Navigation */}
+                    <nav className="flex-1 space-y-2 overflow-y-auto pr-2 custom-scrollbar">
                         {menuItems
                             .filter(item => userData && item.roles.includes(userData.role))
                             .map((item) => {
@@ -194,6 +224,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                 );
                             })}
                     </nav>
+
+                    {/* Footer */}
+                    <div className="pt-4 mt-4 border-t border-slate-800 shrink-0">
+                        <p className="text-[10px] text-slate-600 text-center uppercase tracking-widest font-semibold">
+                            Kabupaten Sanggau
+                        </p>
+                    </div>
                 </div>
             </aside>
 
@@ -205,13 +242,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </button>
 
                     <div className="flex items-center gap-4 ml-auto">
-                        <button className="p-2 text-slate-400 hover:text-slate-600 relative">
-                            <Bell className="w-6 h-6" />
-                            <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-                        </button>
-                        <div className="h-8 w-[1px] bg-slate-200 mx-2"></div>
-
-                        {/* PROFILE DROPDOWN */}
                         <div className="relative" ref={dropdownRef}>
                             <button onClick={() => setIsProfileOpen(!isProfileOpen)} className="flex items-center gap-3 p-1 rounded-full hover:bg-slate-50 transition-all max-w-[300px]">
                                 <div className="text-right hidden sm:block px-2">
