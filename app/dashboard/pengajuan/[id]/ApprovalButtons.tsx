@@ -1,28 +1,37 @@
 "use client";
 
 import { useTransition } from "react";
-import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, ShieldAlert } from "lucide-react";
 import { approvePengajuan, rejectPengajuan } from "../baru/actions";
 import { confirmDestructive, showToast } from "@/lib/swal";
 import Swal from 'sweetalert2';
 
-// Helper function untuk upload ke API Route
 async function uploadToLocal(file: File) {
     const formData = new FormData();
     formData.append("file", file);
-
-    const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-    });
-
+    const res = await fetch("/api/upload", { method: "POST", body: formData });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Upload gagal");
     return data.url;
 }
 
-export function ApprovalButtons({ id }: { id: string }) {
+interface ApprovalButtonsProps {
+    id: string;
+    canApprove: boolean;
+}
+
+export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
     const [isPending, startTransition] = useTransition();
+
+    // LOGIC PROTECTION: Jika false, tampilkan badge status saja
+    if (canApprove === false) {
+        return (
+            <div className="flex items-center gap-2 px-5 py-2.5 bg-slate-50 border border-slate-200 text-slate-400 rounded-2xl font-bold text-[10px] uppercase tracking-widest">
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
+                Menunggu Verifikasi Admin
+            </div>
+        );
+    }
 
     const handleApprove = async () => {
         const { value: formValues } = await Swal.fire({
@@ -33,7 +42,7 @@ export function ApprovalButtons({ id }: { id: string }) {
                         <label class="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] block ml-1">Nomor Surat Tugas</label>
                         <input id="no-st" class="w-full px-5 py-3.5 rounded-2xl border border-slate-200 focus:border-indigo-500 outline-none transition-all font-bold text-sm bg-slate-50/50" placeholder="Contoh: 090/ST/2026">
                         <div class="flex flex-col gap-2 mt-2">
-                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1 flex items-center gap-1">Upload Surat Tugas (PDF)</label>
+                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1">Upload Surat Tugas (PDF)</label>
                              <input type="file" id="file-st" accept=".pdf" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1">
                         </div>
                     </div>
@@ -42,7 +51,7 @@ export function ApprovalButtons({ id }: { id: string }) {
                         <label class="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] block ml-1">Nomor SPPD</label>
                         <input id="no-sppd" class="w-full px-5 py-3.5 rounded-2xl border border-slate-200 focus:border-indigo-500 outline-none transition-all font-bold text-sm bg-slate-50/50" placeholder="Contoh: 090/SPPD/2026">
                         <div class="flex flex-col gap-2 mt-2">
-                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1 flex items-center gap-1">Upload SPPD (PDF)</label>
+                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1">Upload SPPD (PDF)</label>
                              <input type="file" id="file-sppd" accept=".pdf" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1">
                         </div>
                     </div>
@@ -65,14 +74,8 @@ export function ApprovalButtons({ id }: { id: string }) {
                 const fileST = (document.getElementById('file-st') as HTMLInputElement).files?.[0];
                 const fileSPPD = (document.getElementById('file-sppd') as HTMLInputElement).files?.[0];
 
-                if (!noST || !noSPPD) {
-                    Swal.showValidationMessage('Nomor Surat wajib diisi');
-                    return false;
-                }
-                if (!fileST || !fileSPPD) {
-                    Swal.showValidationMessage('Kedua file PDF wajib diupload');
-                    return false;
-                }
+                if (!noST || !noSPPD) return Swal.showValidationMessage('Nomor Surat wajib diisi');
+                if (!fileST || !fileSPPD) return Swal.showValidationMessage('File PDF wajib diupload');
 
                 return { noST, noSPPD, fileST, fileSPPD };
             }
@@ -81,19 +84,13 @@ export function ApprovalButtons({ id }: { id: string }) {
         if (formValues) {
             startTransition(async () => {
                 try {
-                    Swal.fire({
-                        title: 'Memproses Dokumen...',
-                        didOpen: () => Swal.showLoading(),
-                        allowOutsideClick: false
-                    });
+                    Swal.fire({ title: 'Memproses...', didOpen: () => Swal.showLoading(), allowOutsideClick: false });
 
-                    // 1. Upload file
                     const [urlST, urlSPPD] = await Promise.all([
                         uploadToLocal(formValues.fileST),
                         uploadToLocal(formValues.fileSPPD)
                     ]);
 
-                    // 2. Simpan ke DB
                     const res = await approvePengajuan(id, {
                         noSuratTugas: formValues.noST,
                         noSPPD: formValues.noSPPD,
@@ -102,26 +99,18 @@ export function ApprovalButtons({ id }: { id: string }) {
                     });
 
                     Swal.close();
-
-                    if (res?.error) {
-                        showToast('error', res.error);
-                    } else {
-                        showToast('success', "Persetujuan berhasil diterbitkan!");
-                    }
-                } catch (error: unknown) {
+                    if (res?.error) showToast('error', res.error);
+                    else showToast('success', "Pengajuan Berhasil Disetujui!");
+                } catch (error) {
                     Swal.close();
-                    let errorMessage = "Gagal memproses pengajuan.";
-                    if (error instanceof Error) {
-                        errorMessage = error.message;
-                    }
-                    showToast('error', errorMessage);
+                    showToast('error', "Gagal upload file.");
                 }
             });
         }
     };
 
     const handleReject = async () => {
-        const result = await confirmDestructive("Tolak Pengajuan?", "Status akan berubah menjadi ditolak.", "Ya, Tolak", "Batal");
+        const result = await confirmDestructive("Tolak Pengajuan?", "Data akan ditolak.", "Ya, Tolak", "Batal");
         if (result.isConfirmed) {
             startTransition(async () => {
                 const res = await rejectPengajuan(id);
@@ -136,7 +125,7 @@ export function ApprovalButtons({ id }: { id: string }) {
             <button onClick={handleReject} disabled={isPending} className="px-5 py-2.5 bg-white border border-red-100 text-red-500 rounded-2xl font-bold text-xs hover:bg-red-50 disabled:opacity-50 transition-all">
                 <XCircle className="w-4 h-4 inline mr-2" /> Tolak
             </button>
-            <button onClick={handleApprove} disabled={isPending} className="px-6 py-2.5 bg-indigo-600 text-white rounded-2xl font-bold text-xs hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:bg-indigo-400 min-w-[180px] transition-all">
+            <button onClick={handleApprove} disabled={isPending} className="px-6 py-2.5 bg-indigo-600 text-white rounded-2xl font-bold text-xs hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:bg-indigo-400 transition-all">
                 {isPending ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> : <CheckCircle2 className="w-4 h-4 inline mr-2" />}
                 Setujui & Terbitkan
             </button>

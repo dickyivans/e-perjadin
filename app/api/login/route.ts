@@ -50,7 +50,7 @@ export async function POST(req: Request) {
             });
 
             return NextResponse.json({
-                message: lockUntil ? `Akun terkunci 15 menit.` : `Password salah. Sisa percobaan: ${MAX_ATTEMPTS - newAttempts}`
+                message: lockUntil ? `Akun terkunci 15 menit.` : `NIP atau Password salah. Sisa percobaan: ${MAX_ATTEMPTS - newAttempts}`
             }, { status: 401 });
         }
 

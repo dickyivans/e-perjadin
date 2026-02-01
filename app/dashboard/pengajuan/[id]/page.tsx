@@ -11,19 +11,31 @@ import {
     ExternalLink,
     Hotel,
     Ticket,
-    Receipt
 } from 'lucide-react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getDisplayStatus } from "@/lib/utils";
 import { ApprovalButtons } from "@/app/dashboard/pengajuan/[id]/ApprovalButtons";
 import { ReportingButtons } from "@/app/dashboard/pengajuan/[id]/ReportingButtons";
 import { UploadKuitansiButton } from "@/app/dashboard/pengajuan/[id]/UploadKuitansiButton";
 
+import { getSession } from "@/lib/auth";
+
 export const dynamic = "force-dynamic";
 
 export default async function DetailPengajuanPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
+    const session = await getSession();
+
+    if (!session) {
+        redirect("/login");
+    }
+
+    // Normalisasi role ke Huruf Besar untuk pengecekan aman
+    const userRole = session.role?.toUpperCase();
+
+    // Logika akses diperketat
+    const canApprove = ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG'].includes(userRole);
 
     const data = await prisma.pengajuan.findUnique({
         where: { id: id },
@@ -47,7 +59,12 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                 </Link>
 
                 <div className="flex flex-wrap gap-3">
-                    {displayStatus === 'PENGAJUAN' && <ApprovalButtons id={data.id} />}
+                    {/* HANYA munculkan ApprovalButtons jika statusnya PENGAJUAN */}
+                    {displayStatus === 'PENGAJUAN' && (
+                        <ApprovalButtons id={data.id} canApprove={canApprove} />
+                    )}
+
+                    {/* Tombol pelaporan biasanya untuk USER yang punya pengajuan tersebut */}
                     {displayStatus === 'PELAPORAN' && <ReportingButtons id={data.id} />}
                 </div>
             </div>
@@ -147,7 +164,7 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                         </div>
                     </div>
 
-                    {/* --- RINCIAN BIAYA & TIKET --- */}
+                    {/* --- TRANSPORTASI & HOTEL --- */}
                     <div className="space-y-6">
                         <div className="bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden shadow-sm">
                             <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
@@ -201,7 +218,6 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                                                     <p className="font-bold text-slate-900 text-sm">Rp {Number(h.totalHarga).toLocaleString('id-ID')}</p>
                                                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">@{Number(h.hargaPerMalam).toLocaleString('id-ID')}</p>
                                                 </div>
-                                                
                                             </div>
                                         </div>
                                     ))
@@ -254,7 +270,7 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                         </div>
                     </div>
 
-                    {/* --- KONDISI: HANYA MUNCUL JIKA STATUS PENCAIRAN --- */}
+                    {/* HANYA muncul jika status PENCAIRAN (Admin biasanya yang upload kuitansi) */}
                     {displayStatus === 'PENCAIRAN' && (
                         <UploadKuitansiButton
                             id={data.id}
