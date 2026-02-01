@@ -14,7 +14,7 @@ export default function ModalOPD({ isOpen, onClose, onSubmit, initialData, loadi
     const [nama, setNama] = useState("");
 
     // Cegah simpan jika nama kosong atau tidak berubah saat mode edit
-    const isUnchanged = initialData && nama.trim() === initialData.nama;
+    const isUnchanged = initialData ? nama.trim() === initialData.nama : false;
     const isDisabled = loading || !nama.trim() || isUnchanged;
 
     useEffect(() => {

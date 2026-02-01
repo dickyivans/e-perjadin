@@ -1,26 +1,28 @@
-import { PrismaClient } from '@prisma/client'
-import { PrismaPg } from '@prisma/adapter-pg'
-import { Pool } from 'pg'
+import { PrismaClient } from '@prisma/client';
+import { withAccelerate } from '@prisma/extension-accelerate';
 
-// Mencegah instansiasi ganda pada saat development (Hot Reload)
 const prismaClientSingleton = () => {
-    // Ambil URL dari .env
-    const connectionString = process.env.DATABASE_URL
+    const accelerateUrl = process.env.PRISMA_DATABASE_URL;
 
-    // Buat pool koneksi PostgreSQL
-    const pool = new Pool({ connectionString })
+    if (!accelerateUrl) {
+        throw new Error('❌ PRISMA_DATABASE_URL is required');
+    }
 
-    // Buat adapter untuk Prisma 7
-    const adapter = new PrismaPg(pool)
+    console.log('🚀 Initializing Prisma with Accelerate');
+    console.log('📍 Accelerate URL:', accelerateUrl.substring(0, 50) + '...');
 
-    // Masukkan adapter ke dalam konstruktor
-    return new PrismaClient({ adapter })
-}
+    return new PrismaClient({
+        accelerateUrl,
+        log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+    }).$extends(withAccelerate());
+};
 
 declare global {
-    var prisma: undefined | ReturnType<typeof prismaClientSingleton>
+    var prismaGlobal: undefined | ReturnType<typeof prismaClientSingleton>;
 }
 
-export const prisma = globalThis.prisma ?? prismaClientSingleton()
+export const prisma = globalThis.prismaGlobal ?? prismaClientSingleton();
 
-if (process.env.NODE_ENV !== 'production') globalThis.prisma = prisma
+if (process.env.NODE_ENV !== 'production') {
+    globalThis.prismaGlobal = prisma;
+}

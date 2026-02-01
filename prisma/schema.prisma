@@ -58,6 +58,7 @@ model Pegawai {
   lockUntil     DateTime?
 
   pengajuan         PegawaiOnPengajuan[]
+  @@index([nip])
 }
 
 // --- TRANSAKSI & PENGAJUAN ---
