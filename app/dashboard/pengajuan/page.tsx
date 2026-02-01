@@ -1,4 +1,3 @@
-// app/dashboard/pengajuan/page.tsx
 import { prisma } from "@/lib/prisma";
 import {
     MapPin,
@@ -15,6 +14,37 @@ import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+
+// 1. Definisikan tipe data eksplisit
+type PengajuanWithRelations = Prisma.PengajuanGetPayload<{
+    select: {
+        id: true,
+        status: true,
+        noSuratTugas: true,
+        uraianKegiatan: true,
+        tujuan: true,
+        tglMulai: true,
+        tglSelesai: true,
+        urlLaporan: true,
+        createdAt: true,
+        perangkatDaerahId: true,
+        perangkatDaerah: {
+            select: {
+                nama: true
+            }
+        },
+        pegawai: {
+            select: {
+                pegawai: {
+                    select: {
+                        nama: true,
+                        nip: true
+                    }
+                }
+            }
+        }
+    }
+}>;
 
 interface PageProps {
     searchParams: Promise<{
@@ -39,7 +69,6 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
     const where: Prisma.PengajuanWhereInput = {};
     const andConditions: Prisma.PengajuanWhereInput[] = [];
 
-    // 1. Role Scope Filter
     if (session.role === "USER") {
         andConditions.push({ pegawai: { some: { pegawaiNip: session.nip } } });
     } else if (session.role === "ADMIN_BIDANG") {
@@ -48,12 +77,10 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
         andConditions.push({ perangkatDaerahId: session.perangkatDaerahId });
     }
 
-    // 2. Status Filter
     if (params.status && params.status !== "ALL") {
         andConditions.push({ status: params.status as StatusPengajuan });
     }
 
-    // 3. Search Filter
     if (params.q) {
         andConditions.push({
             OR: [
@@ -64,7 +91,6 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
         });
     }
 
-    // 4. Date Filter
     if (params.from || params.to) {
         andConditions.push({
             tglMulai: {
@@ -76,17 +102,41 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
 
     if (andConditions.length > 0) where.AND = andConditions;
 
+    // 2. Gunakan as unknown as ... untuk memaksa TypeScript menerima tipe data kustom
     const [pengajuan, totalCount] = await Promise.all([
-        prisma.pengajuan.findMany({
+        (prisma.pengajuan.findMany({
             where,
             take: pageSize,
             skip: skip,
             orderBy: { createdAt: 'desc' },
-            include: {
-                perangkatDaerah: true,
-                pegawai: { include: { pegawai: true } }
+            select: {
+                id: true,
+                status: true,
+                noSuratTugas: true,
+                uraianKegiatan: true,
+                tujuan: true,
+                tglMulai: true,
+                tglSelesai: true,
+                urlLaporan: true,
+                createdAt: true,
+                perangkatDaerahId: true,
+                perangkatDaerah: {
+                    select: {
+                        nama: true
+                    }
+                },
+                pegawai: {
+                    select: {
+                        pegawai: {
+                            select: {
+                                nama: true,
+                                nip: true
+                            }
+                        }
+                    }
+                }
             }
-        }),
+        }) as unknown) as Promise<PengajuanWithRelations[]>,
         prisma.pengajuan.count({ where })
     ]);
 
