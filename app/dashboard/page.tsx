@@ -1,161 +1,267 @@
+// app/dashboard/page.tsx
 import { prisma } from "@/lib/prisma";
 import {
     FileText,
     CheckCircle2,
-    Clock,
     TrendingUp,
     MapPin,
     Wallet,
     Calendar,
     ArrowUpRight,
-    AlertCircle
+    AlertCircle,
+    Building2,
+    PieChart,
+    Users,
+    ChevronRight
 } from 'lucide-react';
+import { getSession } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
 export default async function DashboardPage() {
+    const session = await getSession();
+    if (!session) redirect("/login");
+
     const hariIni = new Date();
+    const isUpperAdmin = session.role === "ADMIN_DINAS" || session.role === "SUPERADMIN";
+    const isAdminBidang = session.role === "ADMIN_BIDANG";
+
+    // 1. QUERY DATA PENGAJUAN (Berdasarkan Role)
+    const wherePengajuan: any = {};
+    if (isAdminBidang) {
+        wherePengajuan.subKegiatan = { bidangId: session.bidangId };
+    } else if (isUpperAdmin) {
+        wherePengajuan.perangkatDaerahId = session.perangkatDaerahId;
+    } else {
+        wherePengajuan.pegawai = { some: { pegawaiNip: session.nip } };
+    }
 
     const allPengajuan = await prisma.pengajuan.findMany({
-        select: {
-            status: true,
-            tglSelesai: true,
-            urlLaporan: true
-        }
+        where: wherePengajuan,
+        select: { status: true, tglSelesai: true, urlLaporan: true }
     });
 
-    const totalCount = allPengajuan.length;
+    // 2. QUERY DATA ANGGARAN & STRUKTUR
+    let financialData: any[] = [];
+    let totalPagu = 0;
+    let totalRealisasi = 0;
 
+    if (isUpperAdmin) {
+        financialData = await prisma.bidang.findMany({
+            where: { perangkatDaerahId: session.perangkatDaerahId },
+            include: {
+                subKegiatan: {
+                    select: { paguAnggaran: true, paguTerpakai: true }
+                }
+            }
+        });
+
+        financialData.forEach(b => {
+            b.subKegiatan.forEach((sk: any) => {
+                totalPagu += Number(sk.paguAnggaran);
+                totalRealisasi += Number(sk.paguTerpakai);
+            });
+        });
+    } else {
+        // Jika Admin Bidang, ambil detail lengkap Sub Kegiatan
+        financialData = await prisma.subKegiatan.findMany({
+            where: { bidangId: session.bidangId || 0 },
+            select: {
+                nama: true,
+                kodeKegiatan: true,
+                paguAnggaran: true,
+                paguTerpakai: true
+            }
+        });
+
+        financialData.forEach(sk => {
+            totalPagu += Number(sk.paguAnggaran);
+            totalRealisasi += Number(sk.paguTerpakai);
+        });
+    }
+
+    const sisaPagu = totalPagu - totalRealisasi;
+
+    // Logic Counter Status
     const counts = allPengajuan.reduce((acc, curr) => {
-        const status = curr.status;
-        // Logika Status Virtual PELAPORAN (Tetap sama untuk perhitungan)
-        if (status === 'PERJALANAN_DINAS' && hariIni > new Date(curr.tglSelesai) && !curr.urlLaporan) {
+        if (curr.status === 'PERJALANAN_DINAS' && hariIni > new Date(curr.tglSelesai) && !curr.urlLaporan) {
             acc.PELAPORAN++;
         } else {
-            acc[status] = (acc[status] || 0) + 1;
+            acc[curr.status as keyof typeof acc] = (acc[curr.status as keyof typeof acc] || 0) + 1;
         }
         return acc;
-    }, {
-        PENGAJUAN: 0,
-        PERJALANAN_DINAS: 0,
-        PELAPORAN: 0,
-        PENCAIRAN: 0,
-        DITOLAK: 0
-    });
-
-    // Helper untuk mengubah nama status yang kaku menjadi bahasa yang lebih ramah
-    const formatStatus = (status: string) => {
-        const map: Record<string, string> = {
-            'PENGAJUAN': 'Proses Pengajuan',
-            'PERJALANAN_DINAS': 'Sedang Dinas',
-            'PELAPORAN': 'Perlu Laporan',
-            'PENCAIRAN': 'Selesai',
-            'DITOLAK': 'Ditolak'
-        };
-        return map[status] || status;
-    };
-
-    const [totalBudget, avgDuration] = await Promise.all([
-        prisma.penginapan.aggregate({ _sum: { totalHarga: true } }),
-        prisma.pengajuan.aggregate({ _avg: { jumlahHari: true } }),
-    ]);
+    }, { PENGAJUAN: 0, PERJALANAN_DINAS: 0, PELAPORAN: 0, PENCAIRAN: 0, DITOLAK: 0 });
 
     const stats = [
-        { label: formatStatus('PENGAJUAN'), value: counts.PENGAJUAN, icon: FileText, color: 'bg-blue-50 text-blue-600', border: 'border-blue-100' },
-        { label: formatStatus('PERJALANAN_DINAS'), value: counts.PERJALANAN_DINAS, icon: MapPin, color: 'bg-amber-50 text-amber-600', border: 'border-amber-100' },
-        { label: formatStatus('PELAPORAN'), value: counts.PELAPORAN, icon: AlertCircle, color: 'bg-red-50 text-red-600', border: 'border-red-100' },
-        { label: formatStatus('PENCAIRAN'), value: counts.PENCAIRAN, icon: CheckCircle2, color: 'bg-emerald-50 text-emerald-600', border: 'border-emerald-100' },
+        { label: 'Pengajuan', value: counts.PENGAJUAN, icon: FileText, color: 'text-blue-600', bg: 'bg-blue-50' },
+        { label: 'Sedang Dinas', value: counts.PERJALANAN_DINAS, icon: MapPin, color: 'text-amber-600', bg: 'bg-amber-50' },
+        { label: 'Perlu Laporan', value: counts.PELAPORAN, icon: AlertCircle, color: 'text-red-600', bg: 'bg-red-50' },
+        { label: 'Selesai', value: counts.PENCAIRAN, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50' },
     ];
 
-    const getRate = (val: number) => totalCount > 0 ? (val / totalCount) * 100 : 0;
-
     return (
-        <div className="space-y-10 pb-10">
+        <div className="space-y-8 pb-10">
             {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex justify-between items-end">
                 <div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">Ringkasan Sistem</h1>
-                    <p className="text-slate-500 font-medium">Monitoring perjalanan dinas berdasarkan flow terbaru.</p>
+                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+                        {isUpperAdmin ? "Panel Kendali Dinas" : "Dashboard Bidang"}
+                    </h1>
+                    <p className="text-slate-500 font-medium">
+                        {isUpperAdmin
+                            ? "Ringkasan performa anggaran seluruh bidang."
+                            : "Detail pagu dan realisasi sub-kegiatan bidang Anda."}
+                    </p>
                 </div>
-                <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-slate-200 shadow-sm">
+                <div className="hidden md:flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-slate-200 shadow-sm text-sm font-bold text-slate-700">
                     <Calendar className="w-4 h-4 text-indigo-500" />
-                    <span className="text-sm font-bold text-slate-700">Januari 2026</span>
+                    Januari 2026
                 </div>
             </div>
 
-            {/* Stats Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {stats.map((stat, idx) => (
-                    <div key={idx} className={`bg-white p-6 rounded-[2rem] border ${stat.border} shadow-sm relative overflow-hidden group hover:shadow-md transition-all`}>
-                        <div className={`w-12 h-12 ${stat.color} rounded-xl flex items-center justify-center mb-4 group-hover:rotate-6 transition-transform`}>
-                            <stat.icon className="w-6 h-6" />
+            {/* Financial Overview Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {[
+                    { label: 'TOTAL PAGU BIDANG', val: totalPagu, icon: Wallet, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+                    { label: 'TOTAL REALISASI', val: totalRealisasi, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+                    { label: 'SISA ANGGARAN', val: sisaPagu, icon: PieChart, color: 'text-slate-600', bg: 'bg-slate-50' },
+                ].map((item, i) => (
+                    <div key={i} className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-5">
+                        <div className={`w-14 h-14 ${item.bg} ${item.color} rounded-2xl flex items-center justify-center`}>
+                            <item.icon className="w-7 h-7" />
                         </div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.15em] mb-1">{stat.label}</p>
-                        <p className="text-3xl font-black text-slate-900">{stat.value}</p>
+                        <div>
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{item.label}</p>
+                            <p className="text-xl font-black text-slate-900">Rp {item.val.toLocaleString('id-ID')}</p>
+                        </div>
                     </div>
                 ))}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Chart Section */}
-                <div className="bg-[#0f172a] p-8 rounded-[3rem] text-white shadow-xl">
-                    <div className="flex items-center justify-between mb-8">
-                        <div>
-                            <h2 className="text-xl font-bold">Status Real-time</h2>
-                            <p className="text-slate-400 text-xs mt-1">Distribusi berdasarkan fase perjalanan</p>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Kolom Kiri: Progress Serapan */}
+                <div className="lg:col-span-1 space-y-6">
+                    <div className="bg-[#0f172a] p-8 rounded-[2.5rem] text-white shadow-xl">
+                        <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
+                            <Building2 className="w-5 h-5 text-indigo-400" />
+                            Persentase Serapan
+                        </h3>
+                        <div className="space-y-6">
+                            {financialData.slice(0, 4).map((item, i) => {
+                                let itemPagu = isUpperAdmin ? item.subKegiatan.reduce((a:any, b:any) => a + Number(b.paguAnggaran), 0) : Number(item.paguAnggaran);
+                                let itemPakai = isUpperAdmin ? item.subKegiatan.reduce((a:any, b:any) => a + Number(b.paguTerpakai), 0) : Number(item.paguTerpakai);
+                                const pct = itemPagu > 0 ? (itemPakai / itemPagu) * 100 : 0;
+
+                                return (
+                                    <div key={i} className="space-y-2">
+                                        <div className="flex justify-between text-[11px] font-bold uppercase tracking-tight">
+                                            <span className="text-slate-400 truncate w-40">{item.nama}</span>
+                                            <span className="text-indigo-400">{pct.toFixed(1)}%</span>
+                                        </div>
+                                        <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                                            <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }}></div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
-                        <TrendingUp className="w-5 h-5 text-indigo-400" />
                     </div>
-                    <div className="space-y-6">
-                        {[
-                            { label: formatStatus('PENCAIRAN'), val: counts.PENCAIRAN, color: 'bg-emerald-500' },
-                            { label: formatStatus('PERJALANAN_DINAS'), val: counts.PERJALANAN_DINAS, color: 'bg-amber-500' },
-                            { label: formatStatus('PELAPORAN'), val: counts.PELAPORAN, color: 'bg-red-500' },
-                            { label: formatStatus('PENGAJUAN'), val: counts.PENGAJUAN, color: 'bg-blue-500' }
-                        ].map((item, i) => (
-                            <div key={i} className="space-y-2">
-                                <div className="flex justify-between text-xs font-medium">
-                                    <span className="text-slate-400">{item.label}</span>
-                                    <span>{getRate(item.val).toFixed(1)}%</span>
-                                </div>
-                                <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
-                                    <div className={`h-full ${item.color} rounded-full transition-all duration-1000`} style={{ width: `${getRate(item.val)}%` }}></div>
-                                </div>
-                            </div>
-                        ))}
+
+                    {/* Quick Insight Card */}
+                    <div className="bg-indigo-600 p-8 rounded-[2.5rem] text-white relative overflow-hidden">
+                        <div className="relative z-10">
+                            <h3 className="font-bold text-lg mb-2">Informasi</h3>
+                            <p className="text-indigo-100 text-xs leading-relaxed">
+                                {isAdminBidang
+                                    ? `Bidang Anda memiliki ${financialData.length} Sub Kegiatan aktif. Pastikan semua SPJ telah diinput ke sistem.`
+                                    : "Gunakan menu laporan untuk mendownload rekapitulasi per bidang secara kolektif."
+                                }
+                            </p>
+                        </div>
+                        <ArrowUpRight className="absolute -top-6 -right-6 w-24 h-24 text-white opacity-10" />
                     </div>
                 </div>
 
-                {/* Insight Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col justify-between group hover:border-indigo-200 transition-colors">
-                        <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center">
-                            <Wallet className="w-6 h-6" />
-                        </div>
-                        <div className="mt-4">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Estimasi Realisasi Hotel</p>
-                            <p className="text-2xl font-black text-slate-900 group-hover:text-indigo-600 transition-colors">Rp {totalBudget._sum.totalHarga?.toLocaleString('id-ID') || 0}</p>
-                        </div>
-                    </div>
-
-                    <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm flex flex-col justify-between group hover:border-purple-200 transition-colors">
-                        <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center">
-                            <Clock className="w-6 h-6" />
-                        </div>
-                        <div className="mt-4">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Rata-rata Durasi Perjadin</p>
-                            <p className="text-2xl font-black text-slate-900 group-hover:text-purple-600 transition-colors">{avgDuration._avg.jumlahHari?.toFixed(1) || 0} Hari</p>
-                        </div>
-                    </div>
-
-                    <div className="bg-indigo-600 p-8 rounded-[2.5rem] sm:col-span-2 text-white relative overflow-hidden shadow-lg shadow-indigo-200">
-                        <div className="relative z-10">
-                            <div className="flex items-center gap-2 mb-3">
-                                <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
-                                <h3 className="font-bold text-lg">Analisis Sistem</h3>
+                {/* Kolom Kanan: Stats Utama & Tabel Detail Sub Kegiatan (Khusus Admin Bidang) */}
+                <div className="lg:col-span-2 space-y-8">
+                    {/* Status Counters */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        {stats.map((stat, idx) => (
+                            <div key={idx} className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
+                                <div className={`w-10 h-10 ${stat.bg} ${stat.color} rounded-xl flex items-center justify-center mb-3`}>
+                                    <stat.icon className="w-5 h-5" />
+                                </div>
+                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-wider">{stat.label}</p>
+                                <p className="text-2xl font-black text-slate-900">{stat.value}</p>
                             </div>
-                            <p className="text-indigo-100 text-sm leading-relaxed">Saat ini terdapat <strong>{counts.PELAPORAN} pengajuan</strong> yang telah melewati batas waktu dan memerlukan unggah Laporan Perjalanan Dinas segera.</p>
-                        </div>
-                        <ArrowUpRight className="absolute -top-4 -right-4 w-32 h-32 text-white opacity-5 rotate-12" />
+                        ))}
                     </div>
+
+                    {/* TABEL DETAIL PAGU (Hanya untuk Admin Bidang) */}
+                    {isAdminBidang && (
+                        <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
+                            <div className="p-6 border-b border-slate-50 flex justify-between items-center">
+                                <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                                    <FileText className="w-5 h-5 text-indigo-500" />
+                                    Rincian Pagu Sub Kegiatan
+                                </h3>
+                                <span className="text-[10px] bg-slate-100 px-3 py-1 rounded-full font-bold text-slate-500 uppercase">
+                                    {financialData.length} Kegiatan
+                                </span>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left border-collapse">
+                                    <thead>
+                                    <tr className="bg-slate-50/50">
+                                        <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Sub Kegiatan</th>
+                                        <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Pagu</th>
+                                        <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Realisasi</th>
+                                        <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Sisa</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-50">
+                                    {financialData.map((sub, i) => {
+                                        const sisa = Number(sub.paguAnggaran) - Number(sub.paguTerpakai);
+                                        return (
+                                            <tr key={i} className="hover:bg-slate-50/50 transition-colors group">
+                                                <td className="px-6 py-4">
+                                                    <p className="text-sm font-bold text-slate-700 group-hover:text-indigo-600 transition-colors">{sub.nama}</p>
+                                                    <p className="text-[10px] text-slate-400 font-mono mt-0.5">{sub.kodeKegiatan}</p>
+                                                </td>
+                                                <td className="px-6 py-4 text-right text-sm font-medium text-slate-600">
+                                                    {Number(sub.paguAnggaran).toLocaleString('id-ID')}
+                                                </td>
+                                                <td className="px-6 py-4 text-right text-sm font-bold text-emerald-600">
+                                                    {Number(sub.paguTerpakai).toLocaleString('id-ID')}
+                                                </td>
+                                                <td className="px-6 py-4 text-right text-sm font-bold text-slate-900">
+                                                    {sisa.toLocaleString('id-ID')}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Jika Admin Dinas, tampilkan Ringkasan Bidang saja */}
+                    {isUpperAdmin && (
+                        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 flex items-center justify-between">
+                            <div className="flex items-center gap-5">
+                                <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center">
+                                    <Users className="w-6 h-6" />
+                                </div>
+                                <div>
+                                    <h4 className="font-bold text-slate-800">Monitoring SDM Dinas</h4>
+                                    <p className="text-xs text-slate-500">Lihat seluruh aktivitas pegawai di semua bidang.</p>
+                                </div>
+                            </div>
+                            <button className="flex items-center gap-2 text-sm font-bold text-indigo-600 hover:gap-3 transition-all">
+                                Buka Rekapitulasi <ChevronRight className="w-4 h-4" />
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
