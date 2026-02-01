@@ -54,7 +54,7 @@ export default async function DashboardPage() {
 
     // 1. QUERY DATA PENGAJUAN (Type-safe mapping)
     const wherePengajuan: Prisma.PengajuanWhereInput = {};
-    if (isAdminBidang) {
+    if (isAdminBidang && session.bidangId) {
         wherePengajuan.subKegiatan = { bidangId: session.bidangId };
     } else if (isUpperAdmin) {
         wherePengajuan.perangkatDaerahId = session.perangkatDaerahId;
