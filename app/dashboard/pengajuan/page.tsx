@@ -6,11 +6,13 @@ import {
     Plus,
     ChevronLeft,
     ChevronRight
-} from 'lucide-react'; // FIX: Sudah diperbaiki dari lucide-center
+} from 'lucide-react';
 import Link from 'next/link';
 import { getDisplayStatus } from "@/lib/utils";
 import FilterSection from "./FilterSection";
 import { Prisma, StatusPengajuan } from "@prisma/client";
+import { getSession } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -26,33 +28,53 @@ interface PageProps {
 
 export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
     const params = await searchParams;
+    const session = await getSession();
+
+    if (!session) redirect("/login");
 
     const currentPage = Number(params.page) || 1;
     const pageSize = 8;
     const skip = (currentPage - 1) * pageSize;
 
     const where: Prisma.PengajuanWhereInput = {};
+    const andConditions: Prisma.PengajuanWhereInput[] = [];
 
-    // Filter Status
+    // 1. Role Scope Filter
+    if (session.role === "USER") {
+        andConditions.push({ pegawai: { some: { pegawaiNip: session.nip } } });
+    } else if (session.role === "ADMIN_BIDANG") {
+        andConditions.push({ subKegiatan: { bidangId: session.bidangId || 0 } });
+    } else if (session.role === "ADMIN_DINAS") {
+        andConditions.push({ perangkatDaerahId: session.perangkatDaerahId });
+    }
+
+    // 2. Status Filter
     if (params.status && params.status !== "ALL") {
-        where.status = params.status as StatusPengajuan;
+        andConditions.push({ status: params.status as StatusPengajuan });
     }
 
-    // Filter Search
+    // 3. Search Filter
     if (params.q) {
-        where.OR = [
-            { uraianKegiatan: { contains: params.q, mode: 'insensitive' } },
-            { noSuratTugas: { contains: params.q, mode: 'insensitive' } },
-            { tujuan: { contains: params.q, mode: 'insensitive' } },
-        ];
+        andConditions.push({
+            OR: [
+                { uraianKegiatan: { contains: params.q, mode: 'insensitive' } },
+                { noSuratTugas: { contains: params.q, mode: 'insensitive' } },
+                { tujuan: { contains: params.q, mode: 'insensitive' } },
+            ]
+        });
     }
 
+    // 4. Date Filter
     if (params.from || params.to) {
-        where.tglMulai = {
-            ...(params.from && { gte: new Date(params.from) }),
-            ...(params.to && { lte: new Date(params.to) }),
-        };
+        andConditions.push({
+            tglMulai: {
+                ...(params.from && { gte: new Date(params.from) }),
+                ...(params.to && { lte: new Date(params.to) }),
+            }
+        });
     }
+
+    if (andConditions.length > 0) where.AND = andConditions;
 
     const [pengajuan, totalCount] = await Promise.all([
         prisma.pengajuan.findMany({
@@ -62,11 +84,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
             orderBy: { createdAt: 'desc' },
             include: {
                 perangkatDaerah: true,
-                pegawai: {
-                    include: {
-                        pegawai: true
-                    }
-                }
+                pegawai: { include: { pegawai: true } }
             }
         }),
         prisma.pengajuan.count({ where })
@@ -100,7 +118,11 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-black text-slate-900 tracking-tight">Daftar Perjalanan Dinas</h1>
-                    <p className="text-slate-500 font-medium">Monitoring arsip dan dokumen perjalanan dinas.</p>
+                    <p className="text-slate-500 font-medium italic">
+                        {session.role === 'USER' && "Menampilkan perjalanan dinas pribadi."}
+                        {session.role === 'ADMIN_BIDANG' && "Menampilkan data perjalanan bidang Anda."}
+                        {session.role === 'ADMIN_DINAS' && "Menampilkan data perjalanan satu dinas."}
+                    </p>
                 </div>
                 <div className="flex gap-3">
                     <Link href="/dashboard/pengajuan/baru" className="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 flex items-center gap-2">
@@ -131,15 +153,15 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                                     <tr key={item.id} className="group hover:bg-slate-50/80 transition-all">
                                         <td className="px-8 py-6">
                                             <div className="flex flex-col">
-                                                    <span className="text-[10px] font-black text-indigo-500 mb-1 tracking-wider uppercase">
-                                                        {item.noSuratTugas}
-                                                    </span>
+                                                <span className="text-[10px] font-black text-indigo-500 mb-1 tracking-wider uppercase">
+                                                    {item.noSuratTugas}
+                                                </span>
                                                 <span className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">
-                                                        {item.uraianKegiatan}
-                                                    </span>
+                                                    {item.uraianKegiatan}
+                                                </span>
                                                 <span className="text-[11px] text-slate-400 mt-1 font-medium italic">
-                                                        {item.perangkatDaerah?.nama}
-                                                    </span>
+                                                    {item.perangkatDaerah?.nama}
+                                                </span>
                                             </div>
                                         </td>
                                         <td className="px-8 py-6">
@@ -157,20 +179,19 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                                                 <span className="whitespace-nowrap">{item.tujuan}</span>
                                             </div>
                                             <div className="text-[10px] text-slate-400 font-medium mt-1 ml-5">
-                                                {/* FIX: Pastikan field ini ada di model Anda */}
                                                 {item.tglMulai ? new Date(item.tglMulai).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}
                                             </div>
                                         </td>
                                         <td className="px-8 py-6 text-center">
-                                                <span className={`
-                                                    px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest whitespace-nowrap inline-block border
-                                                    ${displayStatus === 'PENGAJUAN' ? 'bg-blue-50 text-blue-600 border-blue-100' :
-                                                    displayStatus === 'PERJALANAN_DINAS' ? 'bg-amber-50 text-amber-600 border-amber-100' :
-                                                        displayStatus === 'PELAPORAN' ? 'bg-red-50 text-red-600 border-red-100 animate-pulse' :
-                                                            displayStatus === 'PENCAIRAN' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-slate-50 text-slate-600 border-slate-100'}
-                                                `}>
-                                                    {formatStatusLabel(displayStatus)}
-                                                </span>
+                                            <span className={`
+                                                px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest whitespace-nowrap inline-block border
+                                                ${displayStatus === 'PENGAJUAN' ? 'bg-blue-50 text-blue-600 border-blue-100' :
+                                                displayStatus === 'PERJALANAN_DINAS' ? 'bg-amber-50 text-amber-600 border-amber-100' :
+                                                    displayStatus === 'PELAPORAN' ? 'bg-red-50 text-red-600 border-red-100 animate-pulse' :
+                                                        displayStatus === 'PENCAIRAN' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-slate-50 text-slate-600 border-slate-100'}
+                                            `}>
+                                                {formatStatusLabel(displayStatus)}
+                                            </span>
                                         </td>
                                         <td className="px-8 py-6 text-right">
                                             <Link href={`/dashboard/pengajuan/${item.id}`} className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-xl text-[11px] font-bold hover:bg-indigo-600 transition-all">
@@ -189,7 +210,6 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                     </table>
                 </div>
 
-                {/* Pagination */}
                 <div className="px-8 py-5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
                     <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
                         Menampilkan {pengajuan.length} dari {totalCount} Data

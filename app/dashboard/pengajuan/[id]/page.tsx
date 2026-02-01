@@ -11,6 +11,8 @@ import {
     ExternalLink,
     Hotel,
     Ticket,
+    Layers,
+    Tag,
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -37,11 +39,21 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
     // Logika akses diperketat
     const canApprove = ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG'].includes(userRole);
 
+    // FIX 1: Update Include untuk mengambil Bidang via SubKegiatan
     const data = await prisma.pengajuan.findUnique({
         where: { id: id },
         include: {
             perangkatDaerah: true,
-            pegawai: { include: { pegawai: true } },
+            subKegiatan: {
+                include: {
+                    bidang: true // Mengambil data bidang dari relasi sub kegiatan
+                }
+            },
+            pegawai: {
+                include: {
+                    pegawai: true
+                }
+            },
             kendaraan: true,
             penginapan: true
         }
@@ -97,6 +109,27 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                             <Briefcase className="w-4 h-4 text-slate-400" /> {data.perangkatDaerah.nama}
                         </p>
 
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="p-6 bg-indigo-50/30 rounded-[2rem] border border-indigo-100/50">
+                                <div className="flex items-center gap-2 mb-1">
+                                    <Layers className="w-3 h-3 text-indigo-400" />
+                                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Bidang / Unit</p>
+                                </div>
+                                <p className="font-bold text-indigo-900 text-sm">
+                                    {data.subKegiatan?.bidang?.nama || 'Tidak Diketahui'}
+                                </p>
+                            </div>
+                            <div className="p-6 bg-indigo-50/30 rounded-[2rem] border border-indigo-100/50">
+                                <div className="flex items-center gap-2 mb-1">
+                                    <Tag className="w-3 h-3 text-indigo-400" />
+                                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Sub Kegiatan</p>
+                                </div>
+                                <p className="font-bold text-indigo-900 text-sm">
+                                    {data.subKegiatan?.nama || 'Tidak Diketahui'}
+                                </p>
+                            </div>
+                        </div>
+                        <br/>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">No. Surat Tugas</p>
