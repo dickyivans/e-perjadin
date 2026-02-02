@@ -4,6 +4,26 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+
+interface KendaraanInput {
+    jenis: string;
+    dari: string;
+    tujuan: string;
+    namaTravel?: string;
+    harga: number;
+    tiketUrl?: string;
+}
+
+interface PenginapanInput {
+    namaHotel: string;
+    kota: string;
+    checkIn: string | Date;
+    checkOut: string | Date;
+    jumlahMalam: number;
+    hargaPerMalam: number;
+    bookingUrl?: string;
+}
+
 /**
  * Menerima data pengajuan baru
  */
@@ -80,8 +100,7 @@ export async function createPengajuan(data: {
 }
 
 /**
- * APPROVE: Menerima ID dan data file yang sudah di-upload di Client
- * Sekarang field urlSuratTugas dan urlSPPD akan terisi link permanen
+ * APPROVE: Menerima ID dan data file
  */
 export async function approvePengajuan(
     id: string,
@@ -93,7 +112,6 @@ export async function approvePengajuan(
     }
 ) {
     try {
-        // Validasi input minimal
         if (!formData.urlSuratTugas || !formData.urlSPPD) {
             return { error: "URL File tidak ditemukan. Upload gagal?" };
         }
@@ -104,7 +122,6 @@ export async function approvePengajuan(
                 status: "PERJALANAN_DINAS",
                 noSuratTugas: formData.noSuratTugas,
                 noSPPD: formData.noSPPD,
-                // Pastikan schema Prisma Anda sudah memiliki field ini
                 urlSuratTugas: formData.urlSuratTugas,
                 urlSPPD: formData.urlSPPD,
             }
@@ -138,6 +155,7 @@ export async function rejectPengajuan(id: string) {
 
 /**
  * SUBMIT REPORTING: Laporan setelah perjalanan selesai
+ * Penggunaan 'any' telah diganti dengan interface KendaraanInput dan PenginapanInput
  */
 export async function submitReporting(
     id: string,
@@ -146,15 +164,16 @@ export async function submitReporting(
         isTanpaHotel: boolean;
         biayaTambahan: number;
         keteranganTambahan: string;
-        kendaraan: any[]; // Gunakan interface yang sesuai jika ada
-        penginapan: any[];
+        kendaraan: KendaraanInput[];
+        penginapan: PenginapanInput[];
     }
 ) {
     try {
         await prisma.$transaction(async (tx) => {
+            // 1. Kalkulasi Biaya Kendaraan
             const totalKendaraan = data.kendaraan.reduce((sum, v) => sum + (v.harga || 0), 0);
 
-            // Logika Biaya Penginapan
+            // 2. Kalkulasi Biaya Penginapan
             let totalPenginapan = 0;
             if (data.isTanpaHotel) {
                 totalPenginapan = 450000;
@@ -162,15 +181,18 @@ export async function submitReporting(
                 totalPenginapan = data.penginapan.reduce((sum, p) => sum + (p.hargaPerMalam * p.jumlahMalam), 0);
             }
 
+            // 3. Total Biaya Akhir
             const totalBiayaRiil = totalKendaraan + totalPenginapan + (Number(data.biayaTambahan) || 0);
 
+            // 4. Ambil data pengajuan
             const pengajuanLama = await tx.pengajuan.findUnique({
                 where: { id },
-                select: { subKegiatanId: true }
+                select: { subKegiatanId: true, noSPPD: true }
             });
 
             if (!pengajuanLama) throw new Error("Data pengajuan tidak ditemukan");
 
+            // 5. Update Status Pengajuan
             await tx.pengajuan.update({
                 where: { id },
                 data: {
@@ -182,7 +204,7 @@ export async function submitReporting(
                 },
             });
 
-            // Update Pagu Anggaran
+            // 6. Update Pagu Terpakai
             await tx.subKegiatan.update({
                 where: { id: pengajuanLama.subKegiatanId },
                 data: {
@@ -190,7 +212,18 @@ export async function submitReporting(
                 }
             });
 
-            // Kelola Relasi Kendaraan & Penginapan
+            // 7. Catat Log Anggaran
+            await tx.logAnggaran.create({
+                data: {
+                    subKegiatanId: pengajuanLama.subKegiatanId,
+                    pengajuanId: id,
+                    jumlah: totalBiayaRiil,
+                    tipe: "PENGURANGAN",
+                    keterangan: `Realisasi biaya SPPD No: ${pengajuanLama.noSPPD}`
+                }
+            });
+
+            // 8. Kelola Relasi Kendaraan & Penginapan
             await tx.kendaraan.deleteMany({ where: { pengajuanId: id } });
             await tx.penginapan.deleteMany({ where: { pengajuanId: id } });
 
@@ -201,9 +234,9 @@ export async function submitReporting(
                         jenis: v.jenis,
                         dari: v.dari,
                         tujuan: v.tujuan,
-                        namaTravel: v.namaTravel,
+                        namaTravel: v.namaTravel || "-",
                         harga: v.harga,
-                        tiketUrl: v.tiketUrl
+                        tiketUrl: v.tiketUrl || ""
                     })),
                 });
             }
@@ -232,7 +265,7 @@ export async function submitReporting(
                         jumlahMalam: p.jumlahMalam,
                         hargaPerMalam: p.hargaPerMalam,
                         totalHarga: p.hargaPerMalam * p.jumlahMalam,
-                        bookingUrl: p.bookingUrl
+                        bookingUrl: p.bookingUrl || ""
                     })),
                 });
             }
