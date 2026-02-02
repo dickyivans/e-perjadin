@@ -11,33 +11,39 @@ export async function PATCH(
     try {
         const { id } = await params;
         const targetId = parseInt(id);
-        const { nama, bidangId } = await req.json();
+
+        // Tambahkan kodeKegiatan dan paguAnggaran di sini
+        const { nama, bidangId, kodeKegiatan, paguAnggaran } = await req.json();
 
         if (isNaN(targetId)) {
             return NextResponse.json({ error: "ID tidak valid" }, { status: 400 });
         }
 
-        // Cek apakah sub kegiatan dengan nama yang sama sudah ada di bidang yang sama
+        // Cek apakah sub kegiatan dengan kode yang sama sudah ada (opsional tapi disarankan)
         const existingSub = await prisma.subKegiatan.findFirst({
             where: {
-                nama: { equals: nama, mode: 'insensitive' },
-                bidangId: parseInt(bidangId),
+                OR: [
+                    { nama: { equals: nama, mode: 'insensitive' }, bidangId: parseInt(bidangId) },
+                    { kodeKegiatan: { equals: kodeKegiatan, mode: 'insensitive' } }
+                ],
                 NOT: { id: targetId }
             }
         });
 
         if (existingSub) {
-            return NextResponse.json(
-                { error: "Nama Sub Kegiatan sudah ada di bidang ini" },
-                { status: 400 }
-            );
+            const msg = existingSub.kodeKegiatan === kodeKegiatan
+                ? "Kode Rekening sudah digunakan"
+                : "Nama Sub Kegiatan sudah ada di bidang ini";
+            return NextResponse.json({ error: msg }, { status: 400 });
         }
 
         const updated = await prisma.subKegiatan.update({
             where: { id: targetId },
             data: {
                 nama: nama,
-                bidangId: parseInt(bidangId)
+                kodeKegiatan: kodeKegiatan, // Pastikan ini diupdate
+                bidangId: parseInt(bidangId),
+                paguAnggaran: parseFloat(paguAnggaran) // Pastikan ini diupdate
             }
         });
 
@@ -61,10 +67,6 @@ export async function DELETE(
     try {
         const { id } = await params;
         const targetId = parseInt(id);
-
-        // Opsional: Cek relasi sebelum hapus (misal jika ada relasi ke tabel Transaksi/Realisasi)
-        // const isUsed = await prisma.realisasi.findFirst({ where: { subKegiatanId: targetId } });
-        // if (isUsed) return NextResponse.json({ error: "Data sedang digunakan dalam transaksi" }, { status: 400 });
 
         await prisma.subKegiatan.delete({
             where: { id: targetId }

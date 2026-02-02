@@ -172,7 +172,8 @@ export default function SubKegiatanPage() {
                             <th className="px-6 py-4 w-16 text-center">No</th>
                             <th className="px-6 py-4">Kode & Nama Sub Kegiatan</th>
                             <th className="px-6 py-4">Bidang / OPD</th>
-                            <th className="px-6 py-4 text-right">Anggaran (Pagu)</th>
+                            {/* Tambahkan whitespace-nowrap di header agar judul tidak pecah */}
+                            <th className="px-6 py-4 text-right whitespace-nowrap">Anggaran (Pagu)</th>
                             <th className="px-6 py-4 text-center">Aksi</th>
                         </tr>
                         </thead>
@@ -191,9 +192,16 @@ export default function SubKegiatanPage() {
                                         <div className="text-slate-600 font-bold text-xs">{item.bidang.nama}</div>
                                         <div className="text-slate-400 text-xs mt-0.5 font-medium">{item.bidang.perangkatDaerah.nama}</div>
                                     </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <div className="text-slate-900 font-bold font-mono text-sm">Rp {new Intl.NumberFormat('id-ID').format(item.paguAnggaran)}</div>
-                                        <div className="text-xs text-slate-400 mt-1 font-bold">Terpakai: Rp {new Intl.NumberFormat('id-ID').format(item.paguTerpakai)}</div>
+                                    {/* PENTING: Gunakan whitespace-nowrap di sini agar nominal Rp
+                            tidak turun ke bawah meski layar menyempit.
+                        */}
+                                    <td className="px-6 py-4 text-right whitespace-nowrap">
+                                        <div className="text-slate-900 font-bold font-mono text-sm">
+                                            Rp {new Intl.NumberFormat('id-ID').format(item.paguAnggaran)}
+                                        </div>
+                                        <div className="text-xs text-slate-400 mt-1 font-bold">
+                                            Terpakai: Rp {new Intl.NumberFormat('id-ID').format(item.paguTerpakai)}
+                                        </div>
                                     </td>
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-1">
