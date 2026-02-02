@@ -224,7 +224,7 @@ export default function BidangPage() {
                             <th className="px-6 py-4 w-16 text-center">No</th>
                             <th className="px-6 py-4">Nama Bidang</th>
                             <th className="px-6 py-4">Perangkat Daerah</th>
-                            <th className="px-6 py-4 text-center">Sub Keg..</th>
+                            <th className="px-6 py-4 text-center">Sub Kegiatan</th>
                             <th className="px-6 py-4 text-right">Aksi</th>
                         </tr>
                         </thead>

@@ -20,7 +20,7 @@ import {
     Database,
     Map,
     Layers,
-    History // Tambahkan Icon History
+    History
 } from 'lucide-react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -41,7 +41,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const router = useRouter();
     const dropdownRef = useRef<HTMLDivElement>(null);
 
+    // Auto-close sidebar on route change (Mobile)
     useEffect(() => {
+        setIsSidebarOpen(false);
         if (pathname.startsWith('/dashboard/master')) {
             setIsMasterOpen(true);
         }
@@ -102,14 +104,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             path: '/dashboard/pengajuan',
             roles: ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG', 'USER']
         },
-        // --- MENU BARU: HISTORY ANGGARAN ---
         {
             name: 'History Anggaran',
             icon: History,
             path: '/dashboard/history-anggaran',
             roles: ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG']
         },
-        // -----------------------------------
         {
             name: 'Master Data',
             icon: Database,
@@ -128,12 +128,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     return (
         <div className="min-h-screen bg-slate-50 flex">
+            {/* OVERLAY: Solusi UX agar tombol X tidak perlu ditampilkan di dalam sidebar */}
+            {isSidebarOpen && (
+                <div
+                    className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300"
+                    onClick={() => setIsSidebarOpen(false)}
+                />
+            )}
+
             {/* SIDEBAR */}
             <aside className={`
                 fixed inset-y-0 left-0 z-50 w-72 bg-[#0f172a] text-slate-400 transform transition-transform duration-300 ease-in-out
                 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 lg:static
             `}>
                 <div className="h-full flex flex-col p-6">
+                    {/* Header Sidebar: Sekarang Bersih Tanpa Tombol X */}
                     <div className="px-2 mb-6 shrink-0">
                         <div className="flex flex-col gap-2 bg-slate-800/40 p-3 rounded-xl border border-slate-700/50">
                             <div className="flex items-center gap-3">
@@ -215,9 +224,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {/* MAIN CONTENT AREA */}
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
                 <header className="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-6 lg:px-10">
-                    <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 bg-slate-100 rounded-lg lg:hidden">
-                        {isSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                    {/* Hamburger Button: Hanya Menu Icon agar konsisten */}
+                    <button
+                        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                        className="p-2 bg-slate-100 rounded-lg lg:hidden hover:bg-slate-200 transition-colors"
+                    >
+                        <Menu className="w-6 h-6 text-slate-600" />
                     </button>
+
                     <div className="flex items-center gap-4 ml-auto">
                         <div className="relative" ref={dropdownRef}>
                             <button onClick={() => setIsProfileOpen(!isProfileOpen)} className="flex items-center gap-3 p-1 rounded-full hover:bg-slate-50 transition-all max-w-[300px]">
