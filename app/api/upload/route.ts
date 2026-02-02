@@ -1,6 +1,5 @@
+import { put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
-import path from "path";
-import fs from "fs/promises";
 import crypto from "crypto";
 
 export async function POST(req: NextRequest) {
@@ -18,42 +17,35 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Format file tidak didukung. Harus PDF, ZIP, atau RAR!" }, { status: 400 });
         }
 
-        const allowedExtensions = [".pdf", ".zip", ".rar"];
-        const fileExtension = path.extname(file.name).toLowerCase();
-        if (!allowedExtensions.includes(fileExtension)) {
-            return NextResponse.json({ error: `Ekstensi file harus salah satu dari: ${allowedExtensions.join(', ')}` }, { status: 400 });
-        }
-        // --------------------------
-
-        const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+        // --- VALIDASI UKURAN FILE (5MB) ---
+        const MAX_FILE_SIZE = 5 * 1024 * 1024;
         if (file.size > MAX_FILE_SIZE) {
             return NextResponse.json({ error: "Ukuran file terlalu besar (Maksimal 5MB)" }, { status: 400 });
         }
 
-        const bytes = await file.arrayBuffer();
-        const buffer = Buffer.from(bytes);
+        /**
+         * PROSES UPLOAD KE VERCEL BLOB (CLOUD)
+         * Ini menggantikan fs.writeFile agar file tidak hilang saat redeploy.
+         */
+        const randomName = crypto.randomBytes(6).toString('hex');
+        const fileExtension = file.name.split('.').pop();
+        const blobPath = `uploads/${randomName}-${Date.now()}.${fileExtension}`;
 
-        const uploadDir = path.join(process.cwd(), "public/uploads");
-
-        // Pastikan folder ada
-        try {
-            await fs.access(uploadDir);
-        } catch {
-            await fs.mkdir(uploadDir, { recursive: true });
-        }
-
-        // Nama file random menggunakan UUID
-        const randomName = crypto.randomBytes(6).toString('hex'); // Menghasilkan 12 karakter acak
-        const fileName = `${randomName}${fileExtension}`;
-
-        await fs.writeFile(path.join(uploadDir, fileName), buffer);
+        const blob = await put(blobPath, file, {
+            access: 'public', // Agar file bisa diakses/didownload via URL
+            addRandomSuffix: true, // Tambahan keamanan nama file dari Vercel
+        });
 
         return NextResponse.json({
             success: true,
-            url: `/uploads/${fileName}`
+            // blob.url akan berisi https://xxxx.public.blob.vercel-storage.com/...
+            url: blob.url
         });
+
     } catch (error) {
         console.error("Upload error:", error);
-        return NextResponse.json({ error: "Gagal mengunggah file" }, { status: 500 });
+        return NextResponse.json({
+            error: "Gagal mengunggah file ke cloud storage"
+        }, { status: 500 });
     }
 }

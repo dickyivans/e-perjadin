@@ -6,12 +6,26 @@ import { approvePengajuan, rejectPengajuan } from "../baru/actions";
 import { confirmDestructive, showToast } from "@/lib/swal";
 import Swal from 'sweetalert2';
 
-async function uploadToLocal(file: File) {
+/**
+ * Fungsi upload yang diperbaiki untuk menangani FormData dengan benar
+ * dan kompatibel dengan API Route di environment production.
+ */
+async function uploadFile(file: File) {
     const formData = new FormData();
     formData.append("file", file);
-    const res = await fetch("/api/upload", { method: "POST", body: formData });
+
+    const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData
+    });
+
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Upload gagal");
+
+    if (!res.ok) {
+        throw new Error(data.error || "Gagal mengunggah file ke server");
+    }
+
+    // Mengembalikan URL hasil upload (dari Cloudinary/S3/Vercel Blob)
     return data.url;
 }
 
@@ -61,7 +75,7 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
             showCancelButton: true,
             confirmButtonText: 'Setujui & Simpan',
             cancelButtonText: 'Batal',
-            reverseButtons: true, // Opsional: Memposisikan Batal di kiri dan Setujui di kanan
+            reverseButtons: true,
             buttonsStyling: false,
             customClass: {
                 popup: 'rounded-[3rem] p-10 shadow-2xl border-none',
@@ -85,13 +99,20 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
         if (formValues) {
             startTransition(async () => {
                 try {
-                    Swal.fire({ title: 'Memproses...', didOpen: () => Swal.showLoading(), allowOutsideClick: false });
+                    Swal.fire({
+                        title: 'Mengunggah Dokumen...',
+                        html: 'Mohon tunggu sebentar',
+                        didOpen: () => Swal.showLoading(),
+                        allowOutsideClick: false
+                    });
 
+                    // Proses upload parallel ke storage cloud
                     const [urlST, urlSPPD] = await Promise.all([
-                        uploadToLocal(formValues.fileST),
-                        uploadToLocal(formValues.fileSPPD)
+                        uploadFile(formValues.fileST),
+                        uploadFile(formValues.fileSPPD)
                     ]);
 
+                    // Kirim URL ke Server Action untuk simpan ke Database
                     const res = await approvePengajuan(id, {
                         noSuratTugas: formValues.noST,
                         noSPPD: formValues.noSPPD,
@@ -100,11 +121,14 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
                     });
 
                     Swal.close();
-                    if (res?.error) showToast('error', res.error);
-                    else showToast('success', "Pengajuan Berhasil Disetujui!");
-                } catch (error) {
+                    if (res?.error) {
+                        showToast('error', res.error);
+                    } else {
+                        showToast('success', "Pengajuan Berhasil Disetujui!");
+                    }
+                } catch (error: any) {
                     Swal.close();
-                    showToast('error', "Gagal upload file.");
+                    showToast('error', error.message || "Gagal memproses pengajuan.");
                 }
             });
         }
@@ -123,11 +147,23 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
 
     return (
         <div className="flex items-center gap-3">
-            <button onClick={handleReject} disabled={isPending} className="px-5 py-2.5 bg-white border border-red-100 text-red-500 rounded-2xl font-bold text-xs hover:bg-red-50 disabled:opacity-50 transition-all">
+            <button
+                onClick={handleReject}
+                disabled={isPending}
+                className="px-5 py-2.5 bg-white border border-red-100 text-red-500 rounded-2xl font-bold text-xs hover:bg-red-50 disabled:opacity-50 transition-all"
+            >
                 <XCircle className="w-4 h-4 inline mr-2" /> Tolak
             </button>
-            <button onClick={handleApprove} disabled={isPending} className="px-6 py-2.5 bg-indigo-600 text-white rounded-2xl font-bold text-xs hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:bg-indigo-400 transition-all">
-                {isPending ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" /> : <CheckCircle2 className="w-4 h-4 inline mr-2" />}
+            <button
+                onClick={handleApprove}
+                disabled={isPending}
+                className="px-6 py-2.5 bg-indigo-600 text-white rounded-2xl font-bold text-xs hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:bg-indigo-400 transition-all"
+            >
+                {isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                ) : (
+                    <CheckCircle2 className="w-4 h-4 inline mr-2" />
+                )}
                 Setujui & Terbitkan
             </button>
         </div>
