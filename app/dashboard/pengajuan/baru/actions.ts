@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+/**
+ * Menerima data pengajuan baru
+ */
 export async function createPengajuan(data: {
     uraian: string;
     pdId: string;
@@ -40,7 +43,6 @@ export async function createPengajuan(data: {
         }
 
         await prisma.$transaction(async (tx) => {
-            // 1. Simpan Header Pengajuan
             const pengajuan = await tx.pengajuan.create({
                 data: {
                     uraianKegiatan: uraian,
@@ -58,7 +60,6 @@ export async function createPengajuan(data: {
                 },
             });
 
-            // 2. Hubungkan Pegawai (Pivot Table)
             const pegawaiData = pegawai.map((nip) => ({
                 pengajuanId: pengajuan.id,
                 pegawaiNip: nip,
@@ -79,7 +80,8 @@ export async function createPengajuan(data: {
 }
 
 /**
- * Updated: Menerima nomor surat DAN URL file PDF
+ * APPROVE: Menerima ID dan data file yang sudah di-upload di Client
+ * Sekarang field urlSuratTugas dan urlSPPD akan terisi link permanen
  */
 export async function approvePengajuan(
     id: string,
@@ -91,12 +93,18 @@ export async function approvePengajuan(
     }
 ) {
     try {
+        // Validasi input minimal
+        if (!formData.urlSuratTugas || !formData.urlSPPD) {
+            return { error: "URL File tidak ditemukan. Upload gagal?" };
+        }
+
         await prisma.pengajuan.update({
             where: { id },
             data: {
                 status: "PERJALANAN_DINAS",
                 noSuratTugas: formData.noSuratTugas,
                 noSPPD: formData.noSPPD,
+                // Pastikan schema Prisma Anda sudah memiliki field ini
                 urlSuratTugas: formData.urlSuratTugas,
                 urlSPPD: formData.urlSPPD,
             }
@@ -107,10 +115,13 @@ export async function approvePengajuan(
         return { success: true };
     } catch (error) {
         console.error("Approve Error:", error);
-        return { error: "Gagal menyetujui pengajuan." };
+        return { error: "Gagal memperbarui database untuk persetujuan." };
     }
 }
 
+/**
+ * REJECT: Menolak pengajuan
+ */
 export async function rejectPengajuan(id: string) {
     try {
         await prisma.pengajuan.update({
@@ -125,6 +136,9 @@ export async function rejectPengajuan(id: string) {
     }
 }
 
+/**
+ * SUBMIT REPORTING: Laporan setelah perjalanan selesai
+ */
 export async function submitReporting(
     id: string,
     data: {
@@ -132,36 +146,24 @@ export async function submitReporting(
         isTanpaHotel: boolean;
         biayaTambahan: number;
         keteranganTambahan: string;
-        kendaraan: {
-            jenis: string;
-            dari: string;
-            tujuan: string;
-            namaTravel: string;
-            harga: number;
-            tiketUrl?: string | null;
-        }[];
-        penginapan: {
-            namaHotel: string;
-            kota: string;
-            checkIn: string;
-            checkOut: string;
-            hargaPerMalam: number;
-            jumlahMalam: number;
-            bookingUrl?: string | null;
-        }[];
+        kendaraan: any[]; // Gunakan interface yang sesuai jika ada
+        penginapan: any[];
     }
 ) {
     try {
         await prisma.$transaction(async (tx) => {
-            // 1. Hitung Total Biaya Riil
-            const totalKendaraan = data.kendaraan.reduce((sum, v) => sum + v.harga, 0);
-            const totalPenginapan = data.isTanpaHotel
-                ? 450000 // Nilai flat jika tanpa hotel
-                : data.penginapan.reduce((sum, p) => sum + (p.hargaPerMalam * p.jumlahMalam), 0);
+            const totalKendaraan = data.kendaraan.reduce((sum, v) => sum + (v.harga || 0), 0);
 
-            const totalBiayaRiil = totalKendaraan + totalPenginapan + data.biayaTambahan;
+            // Logika Biaya Penginapan
+            let totalPenginapan = 0;
+            if (data.isTanpaHotel) {
+                totalPenginapan = 450000;
+            } else {
+                totalPenginapan = data.penginapan.reduce((sum, p) => sum + (p.hargaPerMalam * p.jumlahMalam), 0);
+            }
 
-            // 2. Ambil data pengajuan untuk mendapatkan subKegiatanId
+            const totalBiayaRiil = totalKendaraan + totalPenginapan + (Number(data.biayaTambahan) || 0);
+
             const pengajuanLama = await tx.pengajuan.findUnique({
                 where: { id },
                 select: { subKegiatanId: true }
@@ -169,29 +171,26 @@ export async function submitReporting(
 
             if (!pengajuanLama) throw new Error("Data pengajuan tidak ditemukan");
 
-            // 3. Update Status dan Laporan Utama
             await tx.pengajuan.update({
                 where: { id },
                 data: {
                     status: "PENCAIRAN",
                     urlLaporan: data.urlLaporan,
-                    biayaTambahan: data.biayaTambahan,
+                    biayaTambahan: Number(data.biayaTambahan) || 0,
                     keteranganTambahan: data.keteranganTambahan,
-                    totalBiayaRiil: totalBiayaRiil, // Simpan total ke header
+                    totalBiayaRiil: totalBiayaRiil,
                 },
             });
 
-            // 4. Update Pagu Terpakai di SubKegiatan (LOGIK UTAMA)
+            // Update Pagu Anggaran
             await tx.subKegiatan.update({
                 where: { id: pengajuanLama.subKegiatanId },
                 data: {
-                    paguTerpakai: {
-                        increment: totalBiayaRiil // Menambah nilai yang sudah ada
-                    }
+                    paguTerpakai: { increment: totalBiayaRiil }
                 }
             });
 
-            // 5. Bersihkan dan Simpan Rincian (Kendaraan & Penginapan)
+            // Kelola Relasi Kendaraan & Penginapan
             await tx.kendaraan.deleteMany({ where: { pengajuanId: id } });
             await tx.penginapan.deleteMany({ where: { pengajuanId: id } });
 
@@ -241,10 +240,10 @@ export async function submitReporting(
 
         revalidatePath(`/dashboard/pengajuan/${id}`);
         revalidatePath("/dashboard/pengajuan");
-        revalidatePath("/dashboard/anggaran"); // Pastikan halaman pagu di-refresh
+        revalidatePath("/dashboard/anggaran");
         return { success: true };
     } catch (error) {
         console.error("Reporting Error:", error);
-        return { error: "Gagal memproses laporan dan memotong anggaran." };
+        return { error: "Gagal memproses laporan." };
     }
 }
