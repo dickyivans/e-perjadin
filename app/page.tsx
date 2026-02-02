@@ -71,16 +71,16 @@ export default function WelcomePage() {
                             onClick={() => router.push('/dashboard')}
                             className="group bg-indigo-600 text-white font-bold py-4 px-10 rounded-2xl hover:bg-indigo-500 transition-all shadow-xl shadow-indigo-500/20 transform hover:-translate-y-1 text-lg flex items-center"
                         >
-                            Mulai Pengajuan via Dashboard
+                            Mulai Pengajuan
                             <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
                         </button>
                     </div>
 
                     <div className="mt-16 flex items-center justify-center gap-6 text-slate-500 text-sm font-medium">
-                        <span className="flex items-center gap-2">
+                        <span className="flex items-center gap-2 flex-col md:flex-row">
                             <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Validasi Pegawai Real-time
                         </span>
-                        <span className="flex items-center gap-2">
+                        <span className="flex items-center gap-2 flex-col md:flex-row">
                             <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Akuntabilitas Pelaporan Keuangan
                         </span>
                     </div>
