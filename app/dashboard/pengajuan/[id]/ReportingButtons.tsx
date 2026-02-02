@@ -268,7 +268,8 @@ export function ReportingButtons({ id }: { id: string }) {
                             dari: t.rute.split('-')[0] || '',
                             tujuan: t.rute.split('-')[1] || '',
                             harga: t.harga,
-                            tiketUrl: tiketUrl
+                            // PERBAIKAN: Gunakan nullish coalescing untuk mengubah null ke undefined
+                            tiketUrl: tiketUrl ?? undefined
                         };
                     }));
 
@@ -282,7 +283,8 @@ export function ReportingButtons({ id }: { id: string }) {
                             hargaPerMalam: h.hargaPerMalam,
                             checkIn: h.checkIn,
                             checkOut: h.checkOut,
-                            bookingUrl
+                            // PERBAIKAN: Gunakan nullish coalescing untuk mengubah null ke undefined
+                            bookingUrl: bookingUrl ?? undefined
                         };
                     }));
 

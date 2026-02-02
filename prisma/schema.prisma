@@ -38,6 +38,7 @@ model SubKegiatan {
   bidang        Bidang      @relation(fields: [bidangId], references: [id])
 
   pengajuan     Pengajuan[]
+  logs          LogAnggaran[]
 }
 
 model Pegawai {
@@ -96,6 +97,7 @@ model Pengajuan {
   penginapan            Penginapan[]
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
+  logs          LogAnggaran[]
 }
 
 enum StatusPengajuan {
@@ -138,4 +140,18 @@ model Penginapan {
   hargaPerMalam Decimal   @db.Decimal(12, 2)
   totalHarga    Decimal   @db.Decimal(12, 2)
   bookingUrl    String?   // Simpan URL File di sini
+}
+
+model LogAnggaran {
+  id            String      @id @default(cuid())
+  subKegiatanId Int
+  subKegiatan   SubKegiatan @relation(fields: [subKegiatanId], references: [id])
+
+  pengajuanId   String?     // Relasi ke pengajuan terkait
+  pengajuan     Pengajuan?  @relation(fields: [pengajuanId], references: [id])
+
+  jumlah        Decimal     @db.Decimal(15, 2)
+  tipe          String      @default("PENGURANGAN") // PENGURANGAN atau PENAMBAHAN (jika ada pembatalan)
+  keterangan    String
+  createdAt     DateTime    @default(now())
 }
