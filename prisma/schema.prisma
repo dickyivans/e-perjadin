@@ -19,6 +19,7 @@ model PerangkatDaerah {
 model Bidang {
   id                Int             @id @default(autoincrement())
   nama              String
+  kodeSurat         String?
   perangkatDaerahId Int
   perangkatDaerah   PerangkatDaerah @relation(fields: [perangkatDaerahId], references: [id])
 
@@ -58,7 +59,12 @@ model Pegawai {
   loginAttempts Int       @default(0)
   lockUntil     DateTime?
 
+  // Relasi Transaksi
   pengajuan         PegawaiOnPengajuan[]
+  kendaraan         Kendaraan[]
+  penginapan        Penginapan[]
+  biayaTambahan     BiayaTambahanPegawai[]
+
   @@index([nip])
 }
 
@@ -69,7 +75,8 @@ model Pengajuan {
   perangkatDaerahId     Int
   perangkatDaerah       PerangkatDaerah     @relation(fields: [perangkatDaerahId], references: [id])
 
-  biayaTambahan         Decimal?            @db.Decimal(15, 2) @default(0)
+  // Field global (opsional, bisa digunakan untuk biaya admin/umum)
+  biayaTambahanGlobal   Decimal?            @db.Decimal(15, 2) @default(0)
   keteranganTambahan    String?             @db.Text
 
   subKegiatanId         Int
@@ -87,17 +94,27 @@ model Pengajuan {
   tglSelesai            DateTime
   jumlahHari            Int
   asal                  String
-  tujuan                String
+  tujuan                TujuanPerjadin[]
   jenisPerjadin         String
   uraianKegiatan        String              @db.Text
   status                StatusPengajuan     @default(PENGAJUAN)
 
+  // Relasi
   pegawai               PegawaiOnPengajuan[]
   kendaraan             Kendaraan[]
   penginapan            Penginapan[]
+  biayaPegawai          BiayaTambahanPegawai[]
+
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
-  logs          LogAnggaran[]
+  logs                  LogAnggaran[]
+}
+
+model TujuanPerjadin {
+  id          String    @id @default(cuid())
+  namaKota    String    @unique
+  pengajuanId String
+  pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id], onDelete: Cascade)
 }
 
 enum StatusPengajuan {
@@ -113,6 +130,9 @@ model PegawaiOnPengajuan {
   pegawaiNip  String
   pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id])
   pegawai     Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+  biayaTambahan      Int?      @default(0)
+  keteranganTambahan String?   @db.Text
+
   @@id([pengajuanId, pegawaiNip])
 }
 
@@ -120,11 +140,16 @@ model Kendaraan {
   id            String    @id @default(cuid())
   pengajuanId   String
   pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
+
+  // Update: Relasi ke Pegawai
+  pegawaiNip    String
+  pegawai       Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+
   jenis         String
   dari          String
   tujuan        String
   namaTravel    String?
-  tiketUrl      String?   // Simpan URL File di sini
+  tiketUrl      String?
   harga         Decimal   @db.Decimal(12, 2)
 }
 
@@ -132,6 +157,11 @@ model Penginapan {
   id            String    @id @default(cuid())
   pengajuanId   String
   pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
+
+  // Update: Relasi ke Pegawai
+  pegawaiNip    String
+  pegawai       Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+
   namaHotel     String
   kota          String
   checkIn       DateTime
@@ -139,7 +169,20 @@ model Penginapan {
   jumlahMalam   Int
   hargaPerMalam Decimal   @db.Decimal(12, 2)
   totalHarga    Decimal   @db.Decimal(12, 2)
-  bookingUrl    String?   // Simpan URL File di sini
+  bookingUrl    String?
+}
+
+// Model Baru: Biaya Tambahan / Uang Harian per Individu
+model BiayaTambahanPegawai {
+  id            String    @id @default(cuid())
+  pengajuanId   String
+  pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
+
+  pegawaiNip    String
+  pegawai       Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+
+  jumlah        Decimal   @db.Decimal(15, 2)
+  keterangan    String?   @db.Text
 }
 
 model LogAnggaran {
@@ -147,11 +190,11 @@ model LogAnggaran {
   subKegiatanId Int
   subKegiatan   SubKegiatan @relation(fields: [subKegiatanId], references: [id])
 
-  pengajuanId   String?     // Relasi ke pengajuan terkait
+  pengajuanId   String?
   pengajuan     Pengajuan?  @relation(fields: [pengajuanId], references: [id])
 
   jumlah        Decimal     @db.Decimal(15, 2)
-  tipe          String      @default("PENGURANGAN") // PENGURANGAN atau PENAMBAHAN (jika ada pembatalan)
+  tipe          String      @default("PENGURANGAN")
   keterangan    String
   createdAt     DateTime    @default(now())
 }

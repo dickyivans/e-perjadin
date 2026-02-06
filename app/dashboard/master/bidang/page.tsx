@@ -85,7 +85,7 @@ export default function BidangPage() {
     const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
     const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
-    const handleSubmit = async (formData: { nama: string, perangkatDaerahId: string }) => {
+    const handleSubmit = async (formData: { nama: string, perangkatDaerahId: string, kodeSurat: string }) => {
         setModalLoading(true);
         const url = selectedData ? `/api/master/bidang/${selectedData.id}` : '/api/master/bidang';
         const method = selectedData ? 'PATCH' : 'POST';
@@ -96,6 +96,7 @@ export default function BidangPage() {
                 body: JSON.stringify(formData),
                 headers: { 'Content-Type': 'application/json' }
             });
+
             if (res.ok) {
                 setIsModalOpen(false);
                 fetchData();
@@ -147,7 +148,6 @@ export default function BidangPage() {
 
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="p-4 bg-slate-50/50 border-b border-slate-100 flex flex-col md:flex-row gap-4">
-                    {/* Search Bidang */}
                     <div className="relative flex-1 max-w-md">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                         <input
@@ -157,7 +157,6 @@ export default function BidangPage() {
                         />
                     </div>
 
-                    {/* Custom Searchable Filter Perangkat Daerah */}
                     <div className="relative min-w-[280px]" ref={pdDropdownRef}>
                         <div
                             onClick={() => setIsPdDropdownOpen(!isPdDropdownOpen)}
@@ -223,6 +222,7 @@ export default function BidangPage() {
                         <tr className="bg-slate-50/50 text-xs font-bold text-slate-500 tracking-widest border-b">
                             <th className="px-6 py-4 w-16 text-center">No</th>
                             <th className="px-6 py-4">Nama Bidang</th>
+                            <th className="px-6 py-4 text-center">Kode Surat</th>
                             <th className="px-6 py-4">Perangkat Daerah</th>
                             <th className="px-6 py-4 text-center">Sub Kegiatan</th>
                             <th className="px-6 py-4 text-right">Aksi</th>
@@ -230,12 +230,17 @@ export default function BidangPage() {
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                         {loading ? (
-                            <tr><td colSpan={5} className="py-10 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-indigo-500" /></td></tr>
+                            <tr><td colSpan={6} className="py-10 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-indigo-500" /></td></tr>
                         ) : currentItems.length > 0 ? (
                             currentItems.map((item, idx) => (
                                 <tr key={item.id} className="hover:bg-slate-50/50 transition-colors group text-sm">
                                     <td className="px-6 py-4 text-center text-slate-400 font-medium">{indexOfFirstItem + idx + 1}</td>
                                     <td className="px-6 py-4 font-bold text-slate-700 ">{item.nama}</td>
+                                    <td className="px-6 py-4 text-center">
+                                            <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs font-mono border border-slate-200">
+                                                {item.kodeSurat || '-'}
+                                            </span>
+                                    </td>
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-2">
                                             <div className="w-2 h-2 rounded-full bg-indigo-400"></div>
@@ -250,13 +255,12 @@ export default function BidangPage() {
                                 </tr>
                             ))
                         ) : (
-                            <tr><td colSpan={5} className="py-10 text-center text-slate-400 italic font-medium">Data bidang tidak ditemukan</td></tr>
+                            <tr><td colSpan={6} className="py-10 text-center text-slate-400 italic font-medium">Data bidang tidak ditemukan</td></tr>
                         )}
                         </tbody>
                     </table>
                 </div>
 
-                {/* Pagination Controls */}
                 {!loading && filteredData.length > 0 && (
                     <div className="px-6 py-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between">
                         <p className="text-xs text-slate-500 font-medium">

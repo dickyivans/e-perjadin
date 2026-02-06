@@ -18,15 +18,16 @@ export async function GET() {
 
 export async function POST(req: Request) {
     try {
-        const { nama, perangkatDaerahId } = await req.json();
+        const { nama, perangkatDaerahId, kodeSurat } = await req.json();
         const newItem = await prisma.bidang.create({
             data: {
                 nama: nama,
+                kodeSurat: kodeSurat, // Tambahkan ini
                 perangkatDaerahId: parseInt(perangkatDaerahId)
             }
         });
         return NextResponse.json(newItem);
     } catch (error) {
-        return NextResponse.json({ error: "Gagal menambah bidang. Pastikan data valid." }, { status: 500 });
+        return NextResponse.json({ error: "Gagal menambah bidang." }, { status: 500 });
     }
 }

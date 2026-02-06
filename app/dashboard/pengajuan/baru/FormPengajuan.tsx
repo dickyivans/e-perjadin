@@ -4,7 +4,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { createPengajuan } from './actions';
 import {
     Info, Users, MapPin, Calendar, Landmark,
-    Search, CheckCircle2, ChevronDown, X
+    Search, CheckCircle2, ChevronDown, X, Plus, Trash2
 } from 'lucide-react';
 import { Pegawai, PerangkatDaerah, Bidang, SubKegiatan } from './types';
 
@@ -37,7 +37,7 @@ interface SearchableSelectProps {
     isSelected: boolean;
 }
 
-// --- REUSABLE DROPDOWN COMPONENT (Moved Outside) ---
+// --- REUSABLE DROPDOWN COMPONENT ---
 const SearchableSelect = ({
                               label,
                               currentLabel,
@@ -114,6 +114,9 @@ export default function FormPengajuan({
                                       }: FormProps) {
     const [loading, setLoading] = useState(false);
 
+    // State Multi-Tujuan
+    const [listTujuan, setListTujuan] = useState<string[]>(['']);
+
     // State Pilihan ID
     const [selectedPD, setSelectedPD] = useState("");
     const [selectedBidang, setSelectedBidang] = useState("");
@@ -135,6 +138,18 @@ export default function FormPengajuan({
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
+
+    // --- HANDLERS MULTI TUJUAN ---
+    const handleAddTujuan = () => setListTujuan([...listTujuan, '']);
+    const handleRemoveTujuan = (index: number) => {
+        const newTujuan = listTujuan.filter((_, i) => i !== index);
+        setListTujuan(newTujuan.length ? newTujuan : ['']);
+    };
+    const handleChangeTujuan = (index: number, value: string) => {
+        const newTujuan = [...listTujuan];
+        newTujuan[index] = value;
+        setListTujuan(newTujuan);
+    };
 
     // --- LOGIKA FILTER ---
     const filteredPD = useMemo(() =>
@@ -166,7 +181,6 @@ export default function FormPengajuan({
             daftarSubKegiatan.find((s) => s.id === parseInt(selectedSubKeg)),
         [selectedSubKeg, daftarSubKegiatan]);
 
-    // Label Helpers
     const pdLabel = daftarPD.find(p => p.id.toString() === selectedPD)?.nama || "Pilih Perangkat Daerah";
     const bidangLabel = daftarBidang.find(b => b.id.toString() === selectedBidang)?.nama || "Pilih Bidang / Bagian";
     const subKegLabel = activeSubKeg ? `${activeSubKeg.kodeKegiatan} - ${activeSubKeg.nama}` : "Pilih Sub Kegiatan";
@@ -175,28 +189,51 @@ export default function FormPengajuan({
         e.preventDefault();
         if (!selectedSubKeg) return alert("Mohon lengkapi informasi anggaran!");
 
+        // Ambil array tujuan yang tidak kosong
+        const validTujuan = listTujuan.filter(t => t.trim() !== "");
+        if (validTujuan.length === 0) return alert("Mohon isi minimal satu kota tujuan!");
+
         setLoading(true);
         const formData = new FormData(e.currentTarget);
+
         const data = {
             uraian: formData.get("uraian") as string,
             pdId: selectedPD,
             subKegiatanId: selectedSubKeg,
             tglMulai: formData.get("tglMulai") as string,
             tglSelesai: formData.get("tglSelesai") as string,
-            tujuan: formData.get("tujuan") as string,
+            // KIRIM SEBAGAI ARRAY, JANGAN DI .join(', ')
+            tujuan: validTujuan,
             jenisPerjadin: formData.get("jenisPerjadin") as string,
             pegawai: formData.getAll("pegawai") as string[],
         };
 
+        // PANGGIL ACTION
         const res = await createPengajuan(data);
+
+        // Jika ada error yang dikembalikan (return {error: ...})
         if (res?.error) {
             alert(res.error);
+            setLoading(false);
+        }
+
+        try {
+            const res = await createPengajuan(data);
+            if (res?.error) {
+                alert(res.error);
+            } else {
+                alert("Pengajuan berhasil dibuat!");
+                // Gunakan router.push atau window.location
+            }
+        } catch (error) {
+            alert("Terjadi kesalahan sistem.");
+        } finally {
             setLoading(false);
         }
     };
 
     return (
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6" ref={formRef}>
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-4 max-w-7xl mx-auto" ref={formRef}>
             <div className="lg:col-span-2 space-y-6">
 
                 {/* SEKSI ANGGARAN */}
@@ -254,7 +291,7 @@ export default function FormPengajuan({
                     </div>
 
                     {activeSubKeg && (
-                        <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 flex justify-between items-center animate-in fade-in slide-in-from-top-1">
+                        <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 flex justify-between items-center">
                             <div>
                                 <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">Sisa Anggaran</p>
                                 <p className="text-xl font-black text-indigo-700">
@@ -303,33 +340,63 @@ export default function FormPengajuan({
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                            <label className="text-sm font-semibold text-slate-700 ml-1">Kota Tujuan</label>
-                            <div className="relative">
-                                <MapPin className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
-                                <input name="tujuan" placeholder="Masukkan Kota Tujuan" required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
-                            </div>
-                        </div>
+                    {/* SEKSI MULTI-TUJUAN */}
+                    <div className="space-y-3">
+                        <label className="text-sm font-semibold text-slate-700 ml-1 flex items-center justify-between">
+                            Kota Tujuan
+                            <button
+                                type="button"
+                                onClick={handleAddTujuan}
+                                className="text-[10px] flex items-center gap-1 bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg hover:bg-indigo-100 transition-colors"
+                            >
+                                <Plus className="w-3 h-3" /> Tambah Lokasi
+                            </button>
+                        </label>
 
-                        <div className="space-y-1.5">
-                            <label className="text-sm font-semibold text-slate-700 ml-1">Jenis Perjalanan</label>
-                            <div className="flex gap-3">
-                                <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
-                                    <input type="radio" name="jenisPerjadin" value="Dalam Provinsi" className="hidden" />
-                                    <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Dalam Provinsi</span>
-                                </label>
-                                <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
-                                    <input type="radio" name="jenisPerjadin" value="Luar Provinsi" defaultChecked className="hidden" />
-                                    <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Luar Provinsi</span>
-                                </label>
-                            </div>
+                        <div className="space-y-2">
+                            {listTujuan.map((tujuan, index) => (
+                                <div key={index} className="flex gap-2 animate-in slide-in-from-left-2 duration-200">
+                                    <div className="relative flex-1">
+                                        <MapPin className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
+                                        <input
+                                            value={tujuan}
+                                            onChange={(e) => handleChangeTujuan(index, e.target.value)}
+                                            placeholder={`Kota Tujuan ${index + 1}`}
+                                            required
+                                            className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500"
+                                        />
+                                    </div>
+                                    {listTujuan.length > 1 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRemoveTujuan(index)}
+                                            className="p-3 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
+                                        >
+                                            <Trash2 className="w-5 h-5" />
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <label className="text-sm font-semibold text-slate-700 ml-1">Jenis Perjalanan</label>
+                        <div className="flex gap-3">
+                            <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
+                                <input type="radio" name="jenisPerjadin" value="Dalam Provinsi" className="hidden" />
+                                <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Dalam Provinsi</span>
+                            </label>
+                            <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
+                                <input type="radio" name="jenisPerjadin" value="Luar Provinsi" defaultChecked className="hidden" />
+                                <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Luar Provinsi</span>
+                            </label>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* SEKSI PELAKSANA */}
+            {/* KOLOM KANAN: PILIH PELAKSANA */}
             <div className="space-y-6">
                 <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col h-[600px]">
                     <div className="flex items-center justify-between mb-4">
@@ -337,9 +404,6 @@ export default function FormPengajuan({
                             <Users className="w-5 h-5" />
                             <span>Pilih Pelaksana</span>
                         </div>
-                        <span className="bg-slate-100 text-slate-500 text-[10px] px-2 py-1 rounded-full font-bold">
-                            {filteredPegawai.length} Pegawai
-                        </span>
                     </div>
 
                     <div className="relative mb-4">
@@ -351,42 +415,23 @@ export default function FormPengajuan({
                             value={searchPegawai}
                             onChange={(e) => setSearchPegawai(e.target.value)}
                         />
-                        {searchPegawai && (
-                            <X
-                                className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 cursor-pointer hover:text-slate-600"
-                                onClick={() => setSearchPegawai("")}
-                            />
-                        )}
                     </div>
 
-                    <div className="flex-1 overflow-y-auto pr-2 space-y-2 custom-scrollbar">
-                        {filteredPegawai.length > 0 ? (
-                            filteredPegawai.map((p) => (
-                                <label key={p.nip} className="flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-50 border border-slate-100 cursor-pointer transition-all group has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200">
-                                    <div className="relative flex items-center justify-center">
-                                        <input
-                                            type="checkbox"
-                                            name="pegawai"
-                                            value={p.nip}
-                                            className="peer w-5 h-5 rounded-lg border-slate-300 text-indigo-600 focus:ring-indigo-500 transition-all"
-                                        />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-bold text-slate-700 leading-tight truncate group-hover:text-indigo-600 transition-colors">
-                                            {p.nama}
-                                        </p>
-                                        <p className="text-[10px] text-slate-400 font-semibold mt-0.5 tracking-wider uppercase">
-                                            {p.nip} • {p.jabatan}
-                                        </p>
-                                    </div>
-                                </label>
-                            ))
-                        ) : (
-                            <div className="flex flex-col items-center justify-center h-full text-slate-400 italic text-sm">
-                                <Search className="w-8 h-8 mb-2 opacity-20" />
-                                Pegawai tidak ditemukan
-                            </div>
-                        )}
+                    <div className="flex-1 overflow-y-auto pr-2 space-y-2">
+                        {filteredPegawai.map((p) => (
+                            <label key={p.nip} className="flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-50 border border-slate-100 cursor-pointer transition-all group has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200">
+                                <input
+                                    type="checkbox"
+                                    name="pegawai"
+                                    value={p.nip}
+                                    className="w-5 h-5 rounded-lg border-slate-300 text-indigo-600"
+                                />
+                                <div className="min-w-0">
+                                    <p className="text-sm font-bold text-slate-700 truncate group-hover:text-indigo-600">{p.nama}</p>
+                                    <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{p.nip}</p>
+                                </div>
+                            </label>
+                        ))}
                     </div>
                 </div>
 
@@ -395,12 +440,7 @@ export default function FormPengajuan({
                     disabled={loading}
                     className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 hover:-translate-y-1 active:translate-y-0 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                    {loading ? (
-                        <>
-                            <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                            Memproses...
-                        </>
-                    ) : "Buat Pengajuan"}
+                    {loading ? "Memproses..." : "Buat Pengajuan"}
                 </button>
             </div>
         </form>

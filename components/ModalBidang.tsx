@@ -10,13 +10,15 @@ interface PerangkatDaerah {
 interface Bidang {
     id: number;
     nama: string;
+    kodeSurat?: string; // Tambahkan field kodeSurat
     perangkatDaerahId: number;
 }
 
 interface ModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit: (data: { nama: string, perangkatDaerahId: string }) => void;
+    // Update signature onSubmit untuk menyertakan kodeSurat
+    onSubmit: (data: { nama: string, perangkatDaerahId: string, kodeSurat: string }) => void;
     initialData?: Bidang | null;
     perangkatDaerahList: PerangkatDaerah[];
     loading: boolean;
@@ -25,6 +27,7 @@ interface ModalProps {
 export default function ModalBidang({ isOpen, onClose, onSubmit, initialData, perangkatDaerahList, loading }: ModalProps) {
     const [nama, setNama] = useState("");
     const [pdId, setPdId] = useState("");
+    const [kodeSurat, setKodeSurat] = useState(""); // State baru untuk kode surat
 
     // State untuk Searchable Select
     const [searchTerm, setSearchTerm] = useState("");
@@ -35,9 +38,11 @@ export default function ModalBidang({ isOpen, onClose, onSubmit, initialData, pe
         if (initialData) {
             setNama(initialData.nama);
             setPdId(initialData.perangkatDaerahId.toString());
+            setKodeSurat(initialData.kodeSurat || ""); // Set initial value kode surat
         } else {
             setNama("");
             setPdId("");
+            setKodeSurat(""); // Reset kode surat
         }
         setSearchTerm("");
         setIsDropdownOpen(false);
@@ -131,12 +136,25 @@ export default function ModalBidang({ isOpen, onClose, onSubmit, initialData, pe
                             onChange={(e) => setNama(e.target.value)}
                         />
                     </div>
+
+                    {/* Field Baru: Kode Surat */}
+                    <div>
+                        <label className="block text-sm font-semibold text-slate-700 mb-1.5">Kode Surat</label>
+                        <input
+                            type="text"
+                            className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm font-mono"
+                            placeholder="Contoh: 000.1.2.3"
+                            value={kodeSurat}
+                            onChange={(e) => setKodeSurat(e.target.value)}
+                        />
+                        <p className="text-[10px] text-slate-400 mt-1 italic leading-tight">*Kode ini akan muncul otomatis pada penomoran SPD bidang terkait.</p>
+                    </div>
                 </div>
                 <div className="p-6 bg-slate-50 border-t flex gap-3">
                     <button onClick={onClose} className="flex-1 px-4 py-2.5 text-slate-600 font-medium hover:bg-slate-100 rounded-xl transition-all">Batal</button>
                     <button
                         disabled={loading || !nama || !pdId}
-                        onClick={() => onSubmit({ nama, perangkatDaerahId: pdId })}
+                        onClick={() => onSubmit({ nama, perangkatDaerahId: pdId, kodeSurat })}
                         className="flex-1 px-4 py-2.5 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/20"
                     >
                         {loading && <Loader2 className="w-4 h-4 animate-spin" />}
