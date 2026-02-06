@@ -126,9 +126,10 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
                     } else {
                         showToast('success', "Pengajuan Berhasil Disetujui!");
                     }
-                } catch (error: any) {
+                } catch (error: unknown) {
                     Swal.close();
-                    showToast('error', error.message || "Gagal memproses pengajuan.");
+                    const message = error instanceof Error ? error.message : "Gagal memproses pengajuan.";
+                    showToast('error', message);
                 }
             });
         }

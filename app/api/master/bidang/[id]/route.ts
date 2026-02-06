@@ -42,10 +42,11 @@ export async function PATCH(
         });
 
         return NextResponse.json(updated);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("PATCH_ERROR:", error);
+        const message = error instanceof Error ? error.message : "Unknown error";
         return NextResponse.json(
-            { error: "Gagal memperbarui data: " + error.message },
+            { error: "Gagal memperbarui data: " + message },
             { status: 500 }
         );
     }

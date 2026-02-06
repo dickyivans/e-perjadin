@@ -18,11 +18,12 @@ import {
 import { submitReporting } from "../baru/actions";
 import { showToast } from "@/lib/swal";
 import Swal from 'sweetalert2';
+import type { PengajuanDetailData, PegawaiBasic } from "./types";
 
 interface ReportingButtonsProps {
     id: string;
-    pegawai: any[];
-    data: any;
+    pegawai: PegawaiBasic[];
+    data: PengajuanDetailData;
 }
 
 interface TravelItem {
@@ -107,7 +108,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
     };
 
     // Fungsi untuk update data pegawai tertentu
-    const updatePegawaiData = (index: number, field: keyof PegawaiData, value: any) => {
+    const updatePegawaiData = (index: number, field: keyof PegawaiData, value: PegawaiData[keyof PegawaiData]) => {
         const newData = [...pegawaiDataList];
         newData[index] = { ...newData[index], [field]: value };
         setPegawaiDataList(newData);
@@ -411,7 +412,7 @@ const StepKendaraan = ({ items, setItems, pegawaiNama }: {
         }
     };
 
-    const updateItem = (index: number, field: keyof TravelItem, value: any) => {
+    const updateItem = (index: number, field: keyof TravelItem, value: TravelItem[keyof TravelItem]) => {
         const newItems = [...items];
         newItems[index] = { ...newItems[index], [field]: value };
         setItems(newItems);
@@ -523,7 +524,7 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
         }
     };
 
-    const updateItem = (index: number, field: keyof HotelItem, value: any) => {
+    const updateItem = (index: number, field: keyof HotelItem, value: HotelItem[keyof HotelItem]) => {
         const newItems = [...items];
         newItems[index] = { ...newItems[index], [field]: value };
         setItems(newItems);

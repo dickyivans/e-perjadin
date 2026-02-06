@@ -17,9 +17,10 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { getDisplayStatus } from "@/lib/utils";
+import { getDisplayStatus, type PengajuanStatusInput } from "@/lib/utils";
 import { ApprovalButtons } from "@/app/dashboard/pengajuan/[id]/ApprovalButtons";
 import { ReportingButtons } from "@/app/dashboard/pengajuan/[id]/ReportingButtons";
+import type { PengajuanDetailData } from "@/app/dashboard/pengajuan/[id]/types";
 import { UploadKuitansiButton } from "@/app/dashboard/pengajuan/[id]/UploadKuitansiButton";
 import { getSession } from "@/lib/auth";
 
@@ -79,9 +80,9 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
      * Mengonversi objek Prisma (termasuk Decimal) menjadi Plain Object
      * agar bisa dilewatkan ke Client Component (ReportingButtons).
      */
-    const data = JSON.parse(JSON.stringify(rawData));
+    const data = JSON.parse(JSON.stringify(rawData)) as PengajuanDetailData;
 
-    const displayStatus = getDisplayStatus(data);
+    const displayStatus = getDisplayStatus(data as PengajuanStatusInput);
 
     const getStatusStyles = (status: string) => {
         switch (status) {
@@ -110,8 +111,8 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                     {displayStatus === 'PELAPORAN' && (
                         <ReportingButtons
                             id={data.id}
-                            pegawai={data.pegawai.map((p: any) => p.pegawai)}
-                            data={data} // Pastikan seluruh objek data dikirim
+                            pegawai={data.pegawai.map((p) => p.pegawai)}
+                            data={data}
                         />
                     )}
                 </div>
@@ -181,7 +182,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {data.tujuan && data.tujuan.length > 0 ? (
-                                    data.tujuan.map((t: any, idx: number) => (
+                                    data.tujuan.map((t, idx) => (
                                         <span key={idx} className="px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 shadow-sm">
                                             {t.namaKota}
                                         </span>
@@ -252,7 +253,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                 {data.kendaraan.length === 0 ? (
                                     <p className="text-center text-xs font-bold text-slate-300 uppercase py-4 tracking-widest">Tidak ada data transportasi</p>
                                 ) : (
-                                    data.kendaraan.map((v: any) => (
+                                    data.kendaraan.map((v) => (
                                         <div key={v.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
                                             <div className="flex items-center gap-4 min-w-0">
                                                 <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shrink-0"><Car size={24}/></div>
@@ -271,7 +272,11 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                             </div>
                                             <div className="flex items-center gap-3 shrink-0">
                                                 <p className="font-bold text-slate-900 text-sm">Rp {Number(v.harga).toLocaleString('id-ID')}</p>
-                                                
+                                                {v.tiketUrl && (
+                                                    <a href={v.tiketUrl} target="_blank" rel="noopener noreferrer" className="p-2 bg-indigo-50 text-indigo-600 rounded-xl hover:bg-indigo-100 transition-colors" title="Lihat tiket">
+                                                        <ExternalLink size={16} />
+                                                    </a>
+                                                )}
                                             </div>
                                         </div>
                                     ))
@@ -287,7 +292,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                 {data.penginapan.length === 0 ? (
                                     <p className="text-center text-xs font-bold text-slate-300 uppercase py-4 tracking-widest">Tidak ada data hotel</p>
                                 ) : (
-                                    data.penginapan.map((h: any) => (
+                                    data.penginapan.map((h) => (
                                         <div key={h.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
                                             <div className="flex items-center gap-4 min-w-0">
                                                 <div className="w-12 h-12 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 shrink-0"><Hotel size={24}/></div>
@@ -323,7 +328,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                         <div className="absolute top-0 right-0 p-4 opacity-10"><UserCheck size={80}/></div>
                         <h3 className="font-bold mb-6 flex items-center gap-3 text-indigo-400 text-sm relative z-10 uppercase tracking-widest">Personel</h3>
                         <div className="space-y-3 relative z-10">
-                            {data.pegawai.map((p: any) => (
+                            {data.pegawai.map((p) => (
                                 <div key={p.pegawaiNip} className="p-4 bg-slate-800/40 rounded-3xl border border-slate-700/50 flex items-center gap-4 hover:bg-slate-800 transition-colors group">
                                     <div className="w-9 h-9 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-xs shrink-0">{p.pegawai.nama.charAt(0)}</div>
                                     <div className="min-w-0">

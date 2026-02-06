@@ -6,7 +6,7 @@ export async function GET() {
         const data = await prisma.bidang.findMany({
             orderBy: { nama: 'asc' },
             include: {
-                perangkatDaerah: { select: { nama: true } },
+                perangkatDaerah: { select: { id: true, nama: true } },
                 _count: { select: { pegawai: true, subKegiatan: true } }
             }
         });

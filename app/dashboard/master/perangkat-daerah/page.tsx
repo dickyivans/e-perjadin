@@ -4,8 +4,10 @@ import { Plus, Search, Edit2, Trash2, Loader2, ChevronLeft, ChevronRight } from 
 import ModalOPD from '@/components/ModalOPD';
 import Swal from 'sweetalert2';
 
+interface PerangkatDaerah { id: number; nama: string; _count: { bidang: number, pegawai: number } }
+
 export default function PerangkatDaerahPage() {
-    const [data, setData] = useState<any[]>([]);
+    const [data, setData] = useState<PerangkatDaerah[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
 
@@ -14,7 +16,7 @@ export default function PerangkatDaerahPage() {
     const itemsPerPage = 10;
 
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedData, setSelectedData] = useState<any>(null);
+    const [selectedData, setSelectedData] = useState<PerangkatDaerah | null>(null);
     const [modalLoading, setModalLoading] = useState(false);
 
     const Toast = Swal.mixin({
@@ -45,7 +47,7 @@ export default function PerangkatDaerahPage() {
         setCurrentPage(1);
     }, [searchTerm]);
 
-    const handleOpenModal = (item: any = null) => {
+    const handleOpenModal = (item: PerangkatDaerah | null = null) => {
         setSelectedData(item);
         setIsModalOpen(true);
     };

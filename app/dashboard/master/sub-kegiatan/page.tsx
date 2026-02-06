@@ -4,9 +4,20 @@ import { Plus, Search, Edit2, Trash2, Loader2, ChevronLeft, ChevronRight, Filter
 import ModalSubKegiatan from '@/components/ModalSubKegiatan';
 import Swal from 'sweetalert2';
 
+interface Bidang { id: number; nama: string; perangkatDaerahId: number; perangkatDaerah: { id: number; nama: string } }
+interface SubKegiatan {
+    id: number;
+    nama: string;
+    kodeKegiatan: string;
+    paguAnggaran: number;
+    paguTerpakai?: number;
+    bidangId: number;
+    bidang: Bidang;
+}
+
 export default function SubKegiatanPage() {
-    const [data, setData] = useState<any[]>([]);
-    const [bidangList, setBidangList] = useState<any[]>([]);
+    const [data, setData] = useState<SubKegiatan[]>([]);
+    const [bidangList, setBidangList] = useState<Bidang[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
 
@@ -19,7 +30,7 @@ export default function SubKegiatanPage() {
     const itemsPerPage = 10;
 
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedData, setSelectedData] = useState<any>(null);
+    const [selectedData, setSelectedData] = useState<SubKegiatan | null>(null);
     const [modalLoading, setModalLoading] = useState(false);
 
     const Toast = Swal.mixin({
@@ -62,7 +73,7 @@ export default function SubKegiatanPage() {
     const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
     const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
-    const handleSubmit = async (formData: any) => {
+    const handleSubmit = async (formData: { nama: string; bidangId: string; kodeKegiatan: string; paguAnggaran: number }) => {
         setModalLoading(true);
         const url = selectedData ? `/api/master/sub-kegiatan/${selectedData.id}` : '/api/master/sub-kegiatan';
         const method = selectedData ? 'PATCH' : 'POST';
@@ -156,7 +167,7 @@ export default function SubKegiatanPage() {
                                     {bidangList.filter(b => b.nama.toLowerCase().includes(bidangSearchTerm.toLowerCase())).map(b => (
                                         <div key={b.id} onClick={() => { setFilterBidang(b.id.toString()); setIsBidangDropdownOpen(false); setBidangSearchTerm(""); }} className={`px-4 py-2.5 text-sm cursor-pointer transition-colors hover:bg-slate-50 ${filterBidang === b.id.toString() ? 'bg-indigo-50 text-indigo-600 font-bold' : 'text-slate-600'}`}>
                                             <div className="font-bold">{b.nama}</div>
-                                            <div className="text-xs text-slate-400 mt-0.5">{b.perangkatDaerah.nama}</div>
+                                            <div className="text-xs text-slate-400 mt-0.5">{b.perangkatDaerah?.nama}</div>
                                         </div>
                                     ))}
                                 </div>
@@ -189,8 +200,8 @@ export default function SubKegiatanPage() {
                                         <div className="font-bold text-slate-700 leading-relaxed text-sm">{item.nama}</div>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <div className="text-slate-600 font-bold text-xs">{item.bidang.nama}</div>
-                                        <div className="text-slate-400 text-xs mt-0.5 font-medium">{item.bidang.perangkatDaerah.nama}</div>
+                                        <div className="text-slate-600 font-bold text-xs">{item.bidang?.nama}</div>
+                                        <div className="text-slate-400 text-xs mt-0.5 font-medium">{item.bidang?.perangkatDaerah?.nama}</div>
                                     </td>
                                     {/* PENTING: Gunakan whitespace-nowrap di sini agar nominal Rp
                             tidak turun ke bawah meski layar menyempit.
@@ -200,7 +211,7 @@ export default function SubKegiatanPage() {
                                             Rp {new Intl.NumberFormat('id-ID').format(item.paguAnggaran)}
                                         </div>
                                         <div className="text-xs text-slate-400 mt-1 font-bold">
-                                            Terpakai: Rp {new Intl.NumberFormat('id-ID').format(item.paguTerpakai)}
+                                            Terpakai: Rp {new Intl.NumberFormat('id-ID').format(item.paguTerpakai || 0)}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 text-center">

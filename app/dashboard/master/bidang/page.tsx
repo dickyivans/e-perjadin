@@ -4,9 +4,12 @@ import { Plus, Search, Edit2, Trash2, Loader2, ChevronLeft, ChevronRight, Filter
 import ModalBidang from '@/components/ModalBidang';
 import Swal from 'sweetalert2';
 
+interface PerangkatDaerah { id: number; nama: string }
+interface Bidang { id: number; nama: string; perangkatDaerahId: number; kodeSurat?: string; perangkatDaerah: PerangkatDaerah; _count: { subKegiatan: number; } }
+
 export default function BidangPage() {
-    const [data, setData] = useState<any[]>([]);
-    const [pdList, setPdList] = useState<any[]>([]);
+    const [data, setData] = useState<Bidang[]>([]);
+    const [pdList, setPdList] = useState<PerangkatDaerah[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
 
@@ -21,7 +24,7 @@ export default function BidangPage() {
     const itemsPerPage = 10;
 
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedData, setSelectedData] = useState<any>(null);
+    const [selectedData, setSelectedData] = useState<Bidang | null>(null);
     const [modalLoading, setModalLoading] = useState(false);
 
     const Toast = Swal.mixin({

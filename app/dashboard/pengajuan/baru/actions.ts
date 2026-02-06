@@ -52,12 +52,13 @@ export async function createPengajuan(data: {
         });
 
         revalidatePath("/dashboard/pengajuan");
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Database Error:", error);
-        if (error.code === 'P2002') {
+        const err = error as { code?: string; message?: string };
+        if (err.code === 'P2002') {
             return { error: "Terjadi kesalahan data unik pada database." };
         }
-        return { error: `Gagal menyimpan: ${error.message}` };
+        return { error: `Gagal menyimpan: ${err.message ?? 'Unknown error'}` };
     }
 
     redirect("/dashboard/pengajuan");
@@ -162,8 +163,30 @@ export async function submitReporting(
             // await tx.kendaraan.deleteMany({ where: { pengajuanId: id } });
             // await tx.penginapan.deleteMany({ where: { pengajuanId: id } });
 
-            const allKendaraan: any[] = [];
-            const allPenginapan: any[] = [];
+            interface KendaraanCreateInput {
+                pengajuanId: string;
+                pegawaiNip: string;
+                jenis: string;
+                dari: string;
+                tujuan: string;
+                namaTravel?: string;
+                tiketUrl?: string;
+                harga: number;
+            }
+            interface PenginapanCreateInput {
+                pengajuanId: string;
+                pegawaiNip: string;
+                namaHotel: string;
+                kota: string;
+                checkIn: Date;
+                checkOut: Date;
+                jumlahMalam: number;
+                hargaPerMalam: number;
+                totalHarga: number;
+                bookingUrl?: string;
+            }
+            const allKendaraan: KendaraanCreateInput[] = [];
+            const allPenginapan: PenginapanCreateInput[] = [];
             let totalBiayaSeluruhPegawai = 0;
 
             // 3. Mapping data & perhitungan biaya
@@ -284,16 +307,15 @@ export async function submitReporting(
         revalidatePath(`/dashboard/pengajuan/${id}`);
         return { success: true };
 
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Critical Error:", error);
-
-        if (error.code === 'P2028') {
+        const err = error as { code?: string; message?: string };
+        if (err.code === 'P2028') {
             return { error: "Transaksi database timeout. Silakan coba lagi." };
         }
-        if (error.code === 'P6005') {
+        if (err.code === 'P6005') {
             return { error: "Transaksi terlalu lama. Coba kurangi jumlah data." };
         }
-
-        return { error: `Gagal: ${error.message}` };
+        return { error: `Gagal: ${err.message ?? 'Unknown error'}` };
     }
 }

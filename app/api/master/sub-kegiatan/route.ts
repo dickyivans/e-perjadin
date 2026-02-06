@@ -7,7 +7,7 @@ export async function GET() {
             orderBy: { nama: 'asc' },
             include: {
                 bidang: {
-                    include: { perangkatDaerah: { select: { nama: true } } }
+                    include: { perangkatDaerah: { select: { id: true, nama: true } } }
                 }
             }
         });
@@ -37,9 +37,10 @@ export async function POST(req: Request) {
             }
         });
         return NextResponse.json(newItem);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("POST_SUB_KEGIATAN_ERROR:", error);
-        if (error.code === 'P2002') {
+        const err = error as { code?: string };
+        if (err.code === 'P2002') {
             return NextResponse.json({ error: "Kode Kegiatan sudah terdaftar!" }, { status: 400 });
         }
         return NextResponse.json({ error: "Gagal menambah data" }, { status: 500 });
