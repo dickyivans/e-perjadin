@@ -142,7 +142,7 @@ export default function FormPengajuan({
     // --- HANDLERS MULTI TUJUAN (MAKSIMAL 2) ---
     const handleAddTujuan = () => {
         if (listTujuan.length >= 2) {
-            alert("Maksimal hanya 2 kota tujuan!");
+            alert("Maksimal hanya 2 lokasi!");
             return;
         }
         setListTujuan([...listTujuan, '']);
@@ -199,7 +199,7 @@ export default function FormPengajuan({
 
         // Ambil array tujuan yang tidak kosong
         const validTujuan = listTujuan.filter(t => t.trim() !== "");
-        if (validTujuan.length === 0) return alert("Mohon isi minimal satu kota tujuan!");
+        if (validTujuan.length === 0) return alert("Mohon isi minimal satu lokasi!");
 
         setLoading(true);
         const formData = new FormData(e.currentTarget);
@@ -340,7 +340,7 @@ export default function FormPengajuan({
                     {/* SEKSI MULTI-TUJUAN (MAKSIMAL 2) */}
                     <div className="space-y-3">
                         <label className="text-sm font-semibold text-slate-700 ml-1 flex items-center justify-between">
-                            <span>Kota Tujuan <span className="text-xs text-slate-400 font-normal">(Maks. 2)</span></span>
+                            <span>Lokasi Tujuan <span className="text-xs text-slate-400 font-normal">(Maks. 2)</span></span>
                             {listTujuan.length < 2 && (
                                 <button
                                     type="button"
@@ -360,7 +360,7 @@ export default function FormPengajuan({
                                         <input
                                             value={tujuan}
                                             onChange={(e) => handleChangeTujuan(index, e.target.value)}
-                                            placeholder={`Tujuan ${index + 1}`}
+                                            placeholder={`Contoh: Kota Pontianak/Kecamatan Kapuas`}
                                             required
                                             className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500"
                                         />
@@ -383,11 +383,11 @@ export default function FormPengajuan({
                         <label className="text-sm font-semibold text-slate-700 ml-1">Jenis Perjalanan</label>
                         <div className="flex gap-3">
                             <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
-                                <input type="radio" name="jenisPerjadin" value="Dalam Provinsi" className="hidden" />
+                                <input type="radio" name="jenisPerjadin" value="Dalam Provinsi" defaultChecked className="hidden" />
                                 <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Dalam Provinsi</span>
                             </label>
                             <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
-                                <input type="radio" name="jenisPerjadin" value="Luar Provinsi" defaultChecked className="hidden" />
+                                <input type="radio" name="jenisPerjadin" value="Luar Provinsi" className="hidden" />
                                 <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Luar Provinsi</span>
                             </label>
                         </div>
