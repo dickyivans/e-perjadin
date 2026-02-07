@@ -14,6 +14,7 @@ import {
     Layers,
     Tag,
     MapPin,
+    PlusCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -105,7 +106,15 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
 
                 <div className="flex flex-wrap gap-3">
                     {displayStatus === 'PENGAJUAN' && (
-                        <ApprovalButtons id={data.id} canApprove={canApprove} />
+                        <>
+                            <Link
+                                href={`/dashboard/pengajuan/${data.id}/create-sppd`}
+                                className="flex items-center gap-2 bg-white border border-slate-200 hover:border-indigo-600 hover:text-indigo-600 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm"
+                            >
+                                <PlusCircle className="w-4 h-4" /> Buat Dokumen SPPD
+                            </Link>
+                            <ApprovalButtons id={data.id} canApprove={canApprove} />
+                        </>
                     )}
 
                     {displayStatus === 'PELAPORAN' && (
@@ -351,11 +360,13 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                 </div>
                             </div>
                             <div className="px-4 py-2 border-l-2 border-indigo-100 ml-6 space-y-6 text-xs">
-                                <div>
+                                <div className="relative">
+                                    <span className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-indigo-500"></span>
                                     <span className="text-slate-400 block uppercase font-black text-[9px] tracking-widest">Berangkat</span>
                                     <span className="font-bold text-slate-700">{new Date(data.tglMulai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                                 </div>
-                                <div>
+                                <div className="relative">
+                                    <span className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-slate-300"></span>
                                     <span className="text-slate-400 block uppercase font-black text-[9px] tracking-widest">Kembali</span>
                                     <span className="font-bold text-slate-700">{new Date(data.tglSelesai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
                                 </div>

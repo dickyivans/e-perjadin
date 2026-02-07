@@ -35,12 +35,11 @@ export async function createPengajuan(data: {
                 jenisPerjadin: jenisPerjadin,
                 noSuratTugas: "-",
                 noSPPD: "-",
-                asal: "Kabupaten Sanggau",
+                asal: "Sanggau",
                 status: "PENGAJUAN",
                 tujuan: {
-                    connectOrCreate: tujuan.map((lokasi) => ({
-                        where: { namaKota: lokasi },
-                        create: { namaKota: lokasi },
+                    create: tujuan.map((lokasi) => ({
+                        namaKota: lokasi,
                     })),
                 },
                 pegawai: {

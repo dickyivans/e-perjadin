@@ -11,6 +11,12 @@ generator client {
 model PerangkatDaerah {
   id        Int         @id @default(autoincrement())
   nama      String      @unique
+  alamat    String?     @db.Text
+  kodepos   String?     @db.VarChar(10)
+  telp      String?     @db.VarChar(20)
+  faks      String?     @db.VarChar(20)
+  website   String?     @db.VarChar(255)
+  email     String?     @db.VarChar(255)
   bidang    Bidang[]
   pengajuan Pengajuan[]
   pegawai   Pegawai[]
@@ -112,7 +118,7 @@ model Pengajuan {
 
 model TujuanPerjadin {
   id          String    @id @default(cuid())
-  namaKota    String    @unique
+  namaKota    String
   pengajuanId String
   pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id], onDelete: Cascade)
 }

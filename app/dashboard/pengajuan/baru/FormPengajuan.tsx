@@ -114,7 +114,7 @@ export default function FormPengajuan({
                                       }: FormProps) {
     const [loading, setLoading] = useState(false);
 
-    // State Multi-Tujuan
+    // State Multi-Tujuan (MAKSIMAL 2)
     const [listTujuan, setListTujuan] = useState<string[]>(['']);
 
     // State Pilihan ID
@@ -139,12 +139,20 @@ export default function FormPengajuan({
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // --- HANDLERS MULTI TUJUAN ---
-    const handleAddTujuan = () => setListTujuan([...listTujuan, '']);
+    // --- HANDLERS MULTI TUJUAN (MAKSIMAL 2) ---
+    const handleAddTujuan = () => {
+        if (listTujuan.length >= 2) {
+            alert("Maksimal hanya 2 kota tujuan!");
+            return;
+        }
+        setListTujuan([...listTujuan, '']);
+    };
+
     const handleRemoveTujuan = (index: number) => {
         const newTujuan = listTujuan.filter((_, i) => i !== index);
         setListTujuan(newTujuan.length ? newTujuan : ['']);
     };
+
     const handleChangeTujuan = (index: number, value: string) => {
         const newTujuan = [...listTujuan];
         newTujuan[index] = value;
@@ -202,20 +210,10 @@ export default function FormPengajuan({
             subKegiatanId: selectedSubKeg,
             tglMulai: formData.get("tglMulai") as string,
             tglSelesai: formData.get("tglSelesai") as string,
-            // KIRIM SEBAGAI ARRAY, JANGAN DI .join(', ')
             tujuan: validTujuan,
             jenisPerjadin: formData.get("jenisPerjadin") as string,
             pegawai: formData.getAll("pegawai") as string[],
         };
-
-        // PANGGIL ACTION
-        const res = await createPengajuan(data);
-
-        // Jika ada error yang dikembalikan (return {error: ...})
-        if (res?.error) {
-            alert(res.error);
-            setLoading(false);
-        }
 
         try {
             const res = await createPengajuan(data);
@@ -223,7 +221,6 @@ export default function FormPengajuan({
                 alert(res.error);
             } else {
                 alert("Pengajuan berhasil dibuat!");
-                // Gunakan router.push atau window.location
             }
         } catch (error) {
             alert("Terjadi kesalahan sistem.");
@@ -340,17 +337,19 @@ export default function FormPengajuan({
                         </div>
                     </div>
 
-                    {/* SEKSI MULTI-TUJUAN */}
+                    {/* SEKSI MULTI-TUJUAN (MAKSIMAL 2) */}
                     <div className="space-y-3">
                         <label className="text-sm font-semibold text-slate-700 ml-1 flex items-center justify-between">
-                            Kota Tujuan
-                            <button
-                                type="button"
-                                onClick={handleAddTujuan}
-                                className="text-[10px] flex items-center gap-1 bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg hover:bg-indigo-100 transition-colors"
-                            >
-                                <Plus className="w-3 h-3" /> Tambah Lokasi
-                            </button>
+                            <span>Kota Tujuan <span className="text-xs text-slate-400 font-normal">(Maks. 2)</span></span>
+                            {listTujuan.length < 2 && (
+                                <button
+                                    type="button"
+                                    onClick={handleAddTujuan}
+                                    className="text-[10px] flex items-center gap-1 bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg hover:bg-indigo-100 transition-colors"
+                                >
+                                    <Plus className="w-3 h-3" /> Tambah Lokasi
+                                </button>
+                            )}
                         </label>
 
                         <div className="space-y-2">
@@ -361,7 +360,7 @@ export default function FormPengajuan({
                                         <input
                                             value={tujuan}
                                             onChange={(e) => handleChangeTujuan(index, e.target.value)}
-                                            placeholder={`Kota Tujuan ${index + 1}`}
+                                            placeholder={`Tujuan ${index + 1}`}
                                             required
                                             className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500"
                                         />
