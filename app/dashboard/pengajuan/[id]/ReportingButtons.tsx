@@ -1,21 +1,41 @@
 "use client";
 
-import { useTransition } from "react";
-import { UploadCloud, Loader2 } from "lucide-react";
+import React, { useState, useTransition } from 'react';
+import {
+    FileText,
+    Car,
+    Hotel,
+    PlusCircle,
+    CheckCircle2,
+    ChevronRight,
+    ChevronLeft,
+    Upload,
+    X,
+    Loader2,
+    Trash2,
+    User
+} from 'lucide-react';
 import { submitReporting } from "../baru/actions";
 import { showToast } from "@/lib/swal";
 import Swal from 'sweetalert2';
+import type { PengajuanDetailData, PegawaiBasic } from "./types";
 
-// Definisi Interface untuk Type Safety
-interface TravelFormData {
+interface ReportingButtonsProps {
+    id: string;
+    pegawai: PegawaiBasic[];
+    data: PengajuanDetailData;
+}
+
+interface TravelItem {
     jenis: string;
     namaTravel: string;
-    rute: string;
+    dari: string;
+    tujuan: string;
     harga: number;
     file?: File;
 }
 
-interface HotelFormData {
+interface HotelItem {
     namaHotel: string;
     kota: string;
     jumlahMalam: number;
@@ -25,18 +45,76 @@ interface HotelFormData {
     file?: File;
 }
 
-interface ReportingFormValues {
-    fileLpd: File;
-    travelData: TravelFormData[];
-    hotelData: HotelFormData[];
+interface PegawaiData {
+    pegawaiNip: string;
+    nama: string;
     isTanpaHotel: boolean;
     biayaTambahan: number;
-    ketTambahan: string;
+    keteranganTambahan: string;
+    kendaraan: TravelItem[];
+    penginapan: HotelItem[];
 }
 
-export function ReportingButtons({ id }: { id: string }) {
+export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [step, setStep] = useState(1);
     const [isPending, startTransition] = useTransition();
+    const [currentPegawaiIndex, setCurrentPegawaiIndex] = useState(0);
 
+    // State untuk semua data form
+    const [fileLpd, setFileLpd] = useState<File | null>(null);
+
+    // State untuk data per pegawai
+    const [pegawaiDataList, setPegawaiDataList] = useState<PegawaiData[]>(
+        pegawai.map(p => ({
+            pegawaiNip: p.nip,
+            nama: p.nama,
+            isTanpaHotel: false,
+            biayaTambahan: 0,
+            keteranganTambahan: '',
+            kendaraan: [{ jenis: '', namaTravel: '', dari: '', tujuan: '', harga: 0 }],
+            penginapan: [{ namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]
+        }))
+    );
+
+    const steps = [
+        { id: 1, name: 'Laporan', icon: FileText },
+        { id: 2, name: 'Kendaraan', icon: Car },
+        { id: 3, name: 'Hotel', icon: Hotel },
+        { id: 4, name: 'Biaya Tambahan', icon: PlusCircle },
+        { id: 5, name: 'Finalisasi', icon: CheckCircle2 },
+    ];
+
+    const currentPegawai = pegawaiDataList[currentPegawaiIndex];
+
+    const nextStep = () => {
+        if (step === 4 && currentPegawaiIndex < pegawai.length - 1) {
+            // Jika step 4 dan masih ada pegawai lain, kembali ke step 2 untuk pegawai berikutnya
+            setCurrentPegawaiIndex(prev => prev + 1);
+            setStep(2);
+        } else {
+            setStep((prev) => Math.min(prev + 1, 5));
+        }
+    };
+
+    const prevStep = () => {
+        if (step === 2 && currentPegawaiIndex > 0) {
+            // Jika step 2 dan ada pegawai sebelumnya, kembali ke step 4 pegawai sebelumnya
+            setCurrentPegawaiIndex(prev => prev - 1);
+            setStep(4);
+        } else {
+            setStep((prev) => Math.max(prev - 1, 1));
+        }
+    };
+
+    // Fungsi untuk update data pegawai tertentu
+    const updatePegawaiData = (index: number, field: keyof PegawaiData, value: PegawaiData[keyof PegawaiData]) => {
+        const newData = [...pegawaiDataList];
+        newData[index] = { ...newData[index], [field]: value };
+        setPegawaiDataList(newData);
+    };
+
+    // Fungsi upload file
     const uploadFile = async (file: File): Promise<string> => {
         const formData = new FormData();
         formData.append("file", file);
@@ -46,278 +124,641 @@ export function ReportingButtons({ id }: { id: string }) {
         return data.url;
     };
 
-    const handleReport = async () => {
-        const { value: formValues } = await Swal.fire<ReportingFormValues>({
-            title: 'Laporan Perjalanan Dinas',
-            width: '850px',
-            padding: '1.5rem',
-            customClass: {
-                popup: 'rounded-[2.5rem] shadow-2xl border-none',
-                title: 'text-2xl font-black text-slate-800 tracking-tight mb-2',
-                actions: 'flex gap-3 mt-4',
-                confirmButton: 'bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-emerald-100 transition-all order-2',
-                cancelButton: 'bg-slate-100 hover:bg-slate-200 text-slate-500 px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all order-1'
-            },
-            buttonsStyling: false,
-            showCancelButton: true,
-            confirmButtonText: 'Simpan Laporan',
-            cancelButtonText: 'Batal',
-            html: `
-        <style>
-            .custom-scroll::-webkit-scrollbar { width: 6px; }
-            .custom-scroll::-webkit-scrollbar-track { background: transparent; }
-            .custom-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-            .custom-scroll::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
-        </style>
-        <div class="text-left space-y-8 h-[60vh] overflow-y-auto pr-4 custom-scroll pb-6">
-          
-          <div class="space-y-3">
-             <div class="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
-                Laporan Kegiatan (LPD)
-             </div>
-             <div class="p-6 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200 hover:border-indigo-300 transition-colors">
-                <input type="file" id="file-lpd" accept=".pdf" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 cursor-pointer">
-             </div>
-          </div>
+    // Fungsi submit
+    const handleSubmit = async () => {
+        if (!fileLpd) {
+            showToast('error', 'File LPD wajib diunggah');
+            return;
+        }
 
-          <div class="space-y-4">
-             <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                <div class="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest">
-                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                   Rincian Transportasi & Tiket
-                </div>
-                <button type="button" id="add-travel" class="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl hover:bg-indigo-600 hover:text-white transition-all">
-                   + Tambah Tiket
-                </button>
-             </div>
-             <div id="travel-list" class="space-y-3">
-                <div class="travel-item bg-white p-5 rounded-[1.5rem] border border-slate-100 shadow-sm relative group animate-in slide-in-from-top-2">
-                   <div class="grid grid-cols-12 gap-3 mb-3">
-                      <div class="col-span-3 space-y-1">
-                         <label class="text-[9px] font-bold text-slate-400 uppercase ml-1">Jenis</label>
-                         <input placeholder="Pesawat/Travel" class="t-jenis w-full text-xs p-3 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
-                      </div>
-                      <div class="col-span-3 space-y-1">
-                         <label class="text-[9px] font-bold text-slate-400 uppercase ml-1">Nama</label>
-                         <input placeholder="Audy Travel/Lion Air" class="t-nama w-full text-xs p-3 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
-                      </div>
-                      <div class="col-span-3 space-y-1">
-                         <label class="text-[9px] font-bold text-slate-400 uppercase ml-1">Rute</label>
-                         <input placeholder="PNK-SGU" class="t-rute w-full text-xs p-3 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
-                      </div>
-                      <div class="col-span-3 space-y-1">
-                         <label class="text-[9px] font-bold text-slate-400 uppercase ml-1">Harga (Rp)</label>
-                         <input type="number" placeholder="0" class="t-harga w-full text-xs p-3 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
-                      </div>
-                   </div>
-                   <div class="space-y-1">
-                      <label class="text-[9px] font-bold text-indigo-400 uppercase ml-1 flex items-center gap-1">Upload File Tiket</label>
-                      <input type="file" class="t-file block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1">
-                   </div>
-                </div>
-             </div>
-          </div>
-
-          <div class="space-y-4">
-             <div class="flex justify-between items-center border-b border-slate-100 pb-2">
-                <div class="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest">
-                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                   Rincian Hotel & Booking
-                </div>
-                <div class="flex items-center gap-3">
-                   <label class="flex items-center gap-2 cursor-pointer group">
-                      <input type="checkbox" id="no-hotel-check" class="w-4 h-4 rounded border-slate-300 text-indigo-600">
-                      <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Opsi 30%</span>
-                   </label>
-                   <button type="button" id="add-hotel" class="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl hover:bg-indigo-600 hover:text-white transition-all">
-                      + Tambah Hotel
-                   </button>
-                </div>
-             </div>
-             <div id="hotel-list" class="space-y-4">
-                <div class="hotel-item bg-white p-5 rounded-[1.5rem] border border-slate-100 shadow-sm space-y-4 animate-in slide-in-from-top-2 relative group">
-                   <div class="grid grid-cols-2 gap-4">
-                      <div class="space-y-1">
-                         <label class="text-[9px] font-bold text-slate-400 uppercase ml-1">Nama Hotel</label>
-                         <input placeholder="Nama Hotel" class="h-nama w-full text-xs p-3 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
-                      </div>
-                      <div class="space-y-1">
-                         <label class="text-[9px] font-bold text-slate-400 uppercase ml-1">Kota</label>
-                         <input placeholder="Kota" class="h-kota w-full text-xs p-3 bg-slate-50 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold">
-                      </div>
-                   </div>
-                   <div class="grid grid-cols-4 gap-4">
-                      <input type="number" placeholder="Malam" class="h-malam w-full text-xs p-3 bg-slate-50 border-none rounded-xl font-bold">
-                      <input type="number" placeholder="Harga/Malam" class="h-harga w-full text-xs p-3 bg-slate-50 border-none rounded-xl font-bold">
-                      <input type="date" class="h-in w-full text-xs p-3 bg-slate-50 border-none rounded-xl font-bold">
-                      <input type="date" class="h-out w-full text-xs p-3 bg-slate-50 border-none rounded-xl font-bold">
-                   </div>
-                   <div class="space-y-1">
-                      <label class="text-[9px] font-bold text-indigo-400 uppercase ml-1 flex items-center gap-1">Upload Bukti Bill</label>
-                      <input type="file" class="h-file block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1">
-                   </div>
-                </div>
-             </div>
-          </div>
-
-          <div class="space-y-4 pt-4 border-t border-slate-100">
-             <div class="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                Biaya Tambahan & Uang Harian
-             </div>
-             <div class="bg-indigo-50/50 p-6 rounded-[2rem] border border-indigo-100/50 grid grid-cols-12 gap-4">
-                <div class="col-span-5 space-y-1">
-                   <label class="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Total Biaya Tambahan (Rp)</label>
-                   <input type="number" id="biaya-tambahan" placeholder="0" class="w-full text-sm p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-black text-indigo-700 shadow-sm">
-                </div>
-                <div class="col-span-7 space-y-1">
-                   <label class="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Keterangan Tambahan</label>
-                   <input id="ket-tambahan" placeholder="Contoh: Uang Harian & Representasi" class="w-full text-xs p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium shadow-sm">
-                </div>
-             </div>
-          </div>
-
-        </div>
-      `,
-            didOpen: () => {
-                const addDelBtn = (el: HTMLElement) => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'delete-btn absolute -right-2 -top-2 w-8 h-8 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-all z-10';
-                    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
-                    btn.onclick = () => el.remove();
-                    el.appendChild(btn);
-                };
-
-                document.getElementById('add-travel')?.addEventListener('click', () => {
-                    const list = document.getElementById('travel-list');
-                    const newItem = list?.firstElementChild?.cloneNode(true) as HTMLElement;
-                    newItem.querySelectorAll('input').forEach(i => (i as HTMLInputElement).value = '');
-                    newItem.querySelectorAll('.delete-btn').forEach(b => b.remove());
-                    addDelBtn(newItem);
-                    list?.appendChild(newItem);
+        startTransition(async () => {
+            try {
+                Swal.fire({
+                    title: 'Memproses Data...',
+                    html: '<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest animate-pulse">Sedang mengunggah berkas...</p>',
+                    didOpen: () => Swal.showLoading(),
+                    allowOutsideClick: false
                 });
 
-                document.getElementById('add-hotel')?.addEventListener('click', () => {
-                    const list = document.getElementById('hotel-list');
-                    const newItem = list?.firstElementChild?.cloneNode(true) as HTMLElement;
-                    newItem.querySelectorAll('input').forEach(i => (i as HTMLInputElement).value = '');
-                    newItem.querySelectorAll('.delete-btn').forEach(b => b.remove());
-                    addDelBtn(newItem);
-                    list?.appendChild(newItem);
+                const urlLpd = await uploadFile(fileLpd);
+
+                // Proses data untuk setiap pegawai
+                const dataPegawai = await Promise.all(
+                    pegawaiDataList.map(async (pegawaiData) => {
+                        // Upload file kendaraan
+                        const kendaraanFinal = await Promise.all(
+                            pegawaiData.kendaraan.map(async (k) => {
+                                let tiketUrl: string | undefined = undefined;
+                                if (k.file) {
+                                    tiketUrl = await uploadFile(k.file);
+                                }
+                                return {
+                                    jenis: k.jenis,
+                                    namaTravel: k.namaTravel || '',
+                                    dari: k.dari,
+                                    tujuan: k.tujuan,
+                                    harga: Number(k.harga) || 0,
+                                    tiketUrl
+                                };
+                            })
+                        );
+
+                        // Upload file penginapan (jika tidak tanpa hotel)
+                        const penginapanFinal = pegawaiData.isTanpaHotel ? [] : await Promise.all(
+                            pegawaiData.penginapan.map(async (h) => {
+                                let bookingUrl: string | undefined = undefined;
+                                if (h.file) {
+                                    bookingUrl = await uploadFile(h.file);
+                                }
+                                return {
+                                    namaHotel: h.namaHotel,
+                                    kota: h.kota,
+                                    checkIn: h.checkIn,
+                                    checkOut: h.checkOut,
+                                    jumlahMalam: Number(h.jumlahMalam) || 0,
+                                    hargaPerMalam: Number(h.hargaPerMalam) || 0,
+                                    bookingUrl
+                                };
+                            })
+                        );
+
+                        return {
+                            pegawaiNip: pegawaiData.pegawaiNip,
+                            isTanpaHotel: pegawaiData.isTanpaHotel,
+                            biayaTambahan: Number(pegawaiData.biayaTambahan) || 0,
+                            keteranganTambahan: pegawaiData.keteranganTambahan,
+                            kendaraan: kendaraanFinal,
+                            penginapan: penginapanFinal
+                        };
+                    })
+                );
+
+                const res = await submitReporting(id, {
+                    urlLaporan: urlLpd,
+                    dataPegawai: dataPegawai
                 });
 
-                document.getElementById('no-hotel-check')?.addEventListener('change', (e: Event) => {
-                    const list = document.getElementById('hotel-list');
-                    const isChecked = (e.target as HTMLInputElement).checked;
-                    if (list) {
-                        list.style.opacity = isChecked ? '0.3' : '1';
-                        list.style.pointerEvents = isChecked ? 'none' : 'auto';
-                    }
-                });
-            },
-            preConfirm: (): ReportingFormValues | void => {
-                const fileLpd = (document.getElementById('file-lpd') as HTMLInputElement).files?.[0];
-                if (!fileLpd) return Swal.showValidationMessage('File LPD wajib diunggah');
+                Swal.close();
+                if (res?.error) {
+                    showToast('error', res.error);
+                } else {
+                    showToast('success', "Laporan Berhasil Disimpan!");
+                    setIsOpen(false);
+                    // Reset form
+                    setStep(1);
+                    setCurrentPegawaiIndex(0);
+                    setFileLpd(null);
+                    setPegawaiDataList(
+                        pegawai.map(p => ({
+                            pegawaiNip: p.nip,
+                            nama: p.nama,
+                            isTanpaHotel: false,
+                            biayaTambahan: 0,
+                            keteranganTambahan: '',
+                            kendaraan: [{ jenis: '', namaTravel: '', dari: '', tujuan: '', harga: 0 }],
+                            penginapan: [{ namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]
+                        }))
+                    );
+                }
 
-                const travelData: TravelFormData[] = Array.from(document.querySelectorAll('.travel-item')).map(item => ({
-                    jenis: (item.querySelector('.t-jenis') as HTMLInputElement).value,
-                    namaTravel: (item.querySelector('.t-nama') as HTMLInputElement).value,
-                    rute: (item.querySelector('.t-rute') as HTMLInputElement).value,
-                    harga: Number((item.querySelector('.t-harga') as HTMLInputElement).value) || 0,
-                    file: (item.querySelector('.t-file') as HTMLInputElement).files?.[0]
-                }));
-
-                const isTanpaHotel = (document.getElementById('no-hotel-check') as HTMLInputElement).checked;
-                const hotelData: HotelFormData[] = isTanpaHotel ? [] : Array.from(document.querySelectorAll('.hotel-item')).map(item => ({
-                    namaHotel: (item.querySelector('.h-nama') as HTMLInputElement).value,
-                    kota: (item.querySelector('.h-kota') as HTMLInputElement).value,
-                    jumlahMalam: Number((item.querySelector('.h-malam') as HTMLInputElement).value) || 0,
-                    hargaPerMalam: Number((item.querySelector('.h-harga') as HTMLInputElement).value) || 0,
-                    checkIn: (item.querySelector('.h-in') as HTMLInputElement).value,
-                    checkOut: (item.querySelector('.h-out') as HTMLInputElement).value,
-                    file: (item.querySelector('.h-file') as HTMLInputElement).files?.[0]
-                }));
-
-                const biayaTambahan = Number((document.getElementById('biaya-tambahan') as HTMLInputElement).value) || 0;
-                const ketTambahan = (document.getElementById('ket-tambahan') as HTMLInputElement).value;
-
-                return { fileLpd, travelData, hotelData, isTanpaHotel, biayaTambahan, ketTambahan };
+            } catch (error: unknown) {
+                Swal.close();
+                const errorMessage = error instanceof Error ? error.message : "Gagal memproses laporan";
+                showToast('error', errorMessage);
             }
         });
-
-        if (formValues) {
-            startTransition(async () => {
-                try {
-                    Swal.fire({
-                        title: 'Memproses Data...',
-                        html: '<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest animate-pulse">Sedang mengunggah berkas...</p>',
-                        didOpen: () => Swal.showLoading(),
-                        allowOutsideClick: false
-                    });
-
-                    const urlLpd = await uploadFile(formValues.fileLpd);
-
-                    const kendaraanFinal = await Promise.all(formValues.travelData.map(async (t) => {
-                        let tiketUrl: string | null = null;
-                        if (t.file) tiketUrl = await uploadFile(t.file);
-                        return {
-                            jenis: t.jenis,
-                            namaTravel: t.namaTravel,
-                            dari: t.rute.split('-')[0] || '',
-                            tujuan: t.rute.split('-')[1] || '',
-                            harga: t.harga,
-                            // PERBAIKAN: Gunakan nullish coalescing untuk mengubah null ke undefined
-                            tiketUrl: tiketUrl ?? undefined
-                        };
-                    }));
-
-                    const hotelFinal = await Promise.all(formValues.hotelData.map(async (h) => {
-                        let bookingUrl: string | null = null;
-                        if (h.file) bookingUrl = await uploadFile(h.file);
-                        return {
-                            namaHotel: h.namaHotel,
-                            kota: h.kota,
-                            jumlahMalam: h.jumlahMalam,
-                            hargaPerMalam: h.hargaPerMalam,
-                            checkIn: h.checkIn,
-                            checkOut: h.checkOut,
-                            // PERBAIKAN: Gunakan nullish coalescing untuk mengubah null ke undefined
-                            bookingUrl: bookingUrl ?? undefined
-                        };
-                    }));
-
-                    const res = await submitReporting(id, {
-                        urlLaporan: urlLpd,
-                        isTanpaHotel: formValues.isTanpaHotel,
-                        kendaraan: kendaraanFinal,
-                        penginapan: hotelFinal,
-                        biayaTambahan: formValues.biayaTambahan,
-                        keteranganTambahan: formValues.ketTambahan
-                    });
-
-                    Swal.close();
-                    if (res?.error) showToast('error', res.error);
-                    else showToast('success', "Laporan Berhasil Disimpan!");
-
-                } catch (error: unknown) {
-                    Swal.close();
-                    const errorMessage = error instanceof Error ? error.message : "Gagal memproses laporan";
-                    showToast('error', errorMessage);
-                }
-            });
-        }
     };
 
     return (
-        <button
-            onClick={handleReport}
-            disabled={isPending}
-            className="px-6 py-2.5 bg-emerald-600 text-white rounded-2xl font-black text-[11px] uppercase tracking-widest hover:bg-emerald-700 shadow-xl shadow-emerald-100 flex items-center gap-2 transition-all active:scale-95 disabled:opacity-50"
-        >
-            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
-            Input Laporan
-        </button>
+        <>
+            <button
+                onClick={() => setIsOpen(true)}
+                disabled={isPending}
+                className="px-6 py-2.5 bg-indigo-600 text-white rounded-full font-bold text-sm shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
+            >
+                {isPending ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+                Lengkapi Laporan
+            </button>
+
+            {isOpen && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
+                    <div className="bg-white w-full max-w-4xl rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+
+                        {/* HEADER & STEPS INDICATOR */}
+                        <div className="px-8 pt-8 pb-6 border-b border-slate-100 bg-slate-50/50">
+                            <div className="flex justify-between items-center mb-8">
+                                <div>
+                                    <h2 className="text-2xl font-black text-slate-800">Pelaporan Kegiatan</h2>
+                                    <p className="text-xs text-slate-500 font-medium">Lengkapi rincian biaya riil perjalanan dinas</p>
+                                    {step >= 2 && step <= 4 && (
+                                        <div className="mt-2 flex items-center gap-2 text-indigo-600">
+                                            <User size={14} />
+                                            <span className="text-xs font-bold">
+                        {currentPegawai.nama} ({currentPegawaiIndex + 1}/{pegawai.length})
+                      </span>
+                                        </div>
+                                    )}
+                                </div>
+                                <button
+                                    onClick={() => setIsOpen(false)}
+                                    className="p-2 hover:bg-slate-200 rounded-full transition-colors"
+                                >
+                                    <X size={20} className="text-slate-400" />
+                                </button>
+                            </div>
+
+                            {/* Step Progress Bar */}
+                            <div className="relative flex justify-between items-center">
+                                <div className="absolute top-1/2 left-0 w-full h-0.5 bg-slate-200 -translate-y-1/2 z-0" />
+                                <div
+                                    className="absolute top-1/2 left-0 h-0.5 bg-indigo-500 -translate-y-1/2 z-0 transition-all duration-500"
+                                    style={{ width: `${((step - 1) / (steps.length - 1)) * 100}%` }}
+                                />
+
+                                {steps.map((s) => {
+                                    const Icon = s.icon;
+                                    const isActive = step >= s.id;
+                                    const isCurrent = step === s.id;
+
+                                    return (
+                                        <div key={s.id} className="relative z-10 flex flex-col items-center gap-2">
+                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 shadow-md ${
+                                                isCurrent ? 'bg-indigo-600 text-white scale-110 ring-4 ring-indigo-100' :
+                                                    isActive ? 'bg-indigo-500 text-white' : 'bg-white text-slate-400 border border-slate-200'
+                                            }`}>
+                                                <Icon size={18} />
+                                            </div>
+                                            <span className={`text-[10px] font-black uppercase tracking-tighter ${isActive ? 'text-indigo-600' : 'text-slate-400'}`}>
+                        {s.name}
+                      </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* CONTENT AREA */}
+                        <div className="flex-1 overflow-y-auto p-8 bg-white">
+                            <div className="max-w-2xl mx-auto">
+                                {step === 1 && <StepUploadLaporan fileLpd={fileLpd} setFileLpd={setFileLpd} />}
+                                {step === 2 && (
+                                    <StepKendaraan
+                                        items={currentPegawai.kendaraan}
+                                        setItems={(items) => updatePegawaiData(currentPegawaiIndex, 'kendaraan', items)}
+                                        pegawaiNama={currentPegawai.nama}
+                                    />
+                                )}
+                                {step === 3 && (
+                                    <StepHotel
+                                        items={currentPegawai.penginapan}
+                                        setItems={(items) => updatePegawaiData(currentPegawaiIndex, 'penginapan', items)}
+                                        isTanpaHotel={currentPegawai.isTanpaHotel}
+                                        setIsTanpaHotel={(val) => updatePegawaiData(currentPegawaiIndex, 'isTanpaHotel', val)}
+                                        pegawaiNama={currentPegawai.nama}
+                                    />
+                                )}
+                                {step === 4 && (
+                                    <StepBiayaTambahan
+                                        biaya={currentPegawai.biayaTambahan}
+                                        setBiaya={(val) => updatePegawaiData(currentPegawaiIndex, 'biayaTambahan', val)}
+                                        ket={currentPegawai.keteranganTambahan}
+                                        setKet={(val) => updatePegawaiData(currentPegawaiIndex, 'keteranganTambahan', val)}
+                                        pegawaiNama={currentPegawai.nama}
+                                    />
+                                )}
+                                {step === 5 && <StepFinalisasi pegawaiList={pegawaiDataList} />}
+                            </div>
+                        </div>
+
+                        {/* FOOTER NAVIGATION */}
+                        <div className="px-8 py-6 border-t border-slate-100 bg-slate-50 flex justify-between items-center">
+                            <button
+                                onClick={prevStep}
+                                disabled={step === 1}
+                                className={`flex items-center gap-2 px-6 py-2 rounded-2xl font-bold text-sm transition-all ${
+                                    step === 1 ? 'opacity-0 pointer-events-none' : 'text-slate-500 hover:bg-slate-200'
+                                }`}
+                            >
+                                <ChevronLeft size={18} /> Sebelumnya
+                            </button>
+
+                            <div className="flex gap-3">
+                                {step < 5 ? (
+                                    <button
+                                        onClick={nextStep}
+                                        className="flex items-center gap-2 px-8 py-2 bg-slate-900 text-white rounded-2xl font-bold text-sm hover:bg-slate-800 transition-all shadow-lg"
+                                    >
+                                        {step === 4 && currentPegawaiIndex < pegawai.length - 1 ? (
+                                            <>Pegawai Selanjutnya <ChevronRight size={18} /></>
+                                        ) : (
+                                            <>Lanjut <ChevronRight size={18} /></>
+                                        )}
+                                    </button>
+                                ) : (
+                                    <button
+                                        className="flex items-center gap-2 px-8 py-2 bg-indigo-600 text-white rounded-2xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 disabled:opacity-50"
+                                        onClick={handleSubmit}
+                                        disabled={isPending}
+                                    >
+                                        {isPending ? <Loader2 size={18} className="animate-spin" /> : <>Simpan & Selesai <CheckCircle2 size={18} /></>}
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
-}
+};
+
+// --- SUB-COMPONENTS UNTUK TIAP STEP ---
+
+const StepUploadLaporan = ({ fileLpd, setFileLpd }: { fileLpd: File | null, setFileLpd: (f: File | null) => void }) => (
+    <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
+        <div className="p-8 border-4 border-dashed border-slate-100 rounded-[2rem] text-center group hover:border-indigo-100 transition-colors">
+            <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-500 mx-auto mb-4 group-hover:scale-110 transition-transform">
+                <Upload size={32} />
+            </div>
+            <h4 className="font-bold text-slate-800 mb-1">Upload Laporan Perjalanan Dinas</h4>
+            <p className="text-sm text-slate-500 mb-6">Format PDF, maksimal 5MB</p>
+            {fileLpd && <p className="text-xs text-emerald-600 font-bold mb-4">✓ {fileLpd.name}</p>}
+            <input
+                type="file"
+                className="hidden"
+                id="file-laporan"
+                accept=".pdf"
+                onChange={(e) => setFileLpd(e.target.files?.[0] || null)}
+            />
+            <label htmlFor="file-laporan" className="px-6 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 cursor-pointer hover:bg-slate-50 transition-colors inline-block">
+                Pilih File
+            </label>
+        </div>
+    </div>
+);
+
+const StepKendaraan = ({ items, setItems, pegawaiNama }: {
+    items: TravelItem[],
+    setItems: (items: TravelItem[]) => void,
+    pegawaiNama: string
+}) => {
+    const addItem = () => {
+        setItems([...items, { jenis: '', namaTravel: '', dari: '', tujuan: '', harga: 0 }]);
+    };
+
+    const removeItem = (index: number) => {
+        if (items.length > 1) {
+            setItems(items.filter((_, i) => i !== index));
+        }
+    };
+
+    const updateItem = (index: number, field: keyof TravelItem, value: TravelItem[keyof TravelItem]) => {
+        const newItems = [...items];
+        newItems[index] = { ...newItems[index], [field]: value };
+        setItems(newItems);
+    };
+
+    return (
+        <div className="space-y-4 animate-in slide-in-from-right-4 duration-300">
+            <div className="flex justify-between items-center mb-4">
+                <div>
+                    <h4 className="font-bold text-slate-800">Rincian Tiket / Bahan Bakar</h4>
+                    <p className="text-xs text-slate-500 mt-1">Untuk: <span className="font-bold text-indigo-600">{pegawaiNama}</span></p>
+                </div>
+                <button
+                    onClick={addItem}
+                    className="text-[10px] font-black uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg hover:bg-indigo-600 hover:text-white transition-all"
+                >
+                    + Tambah Tiket
+                </button>
+            </div>
+            {items.map((item, index) => (
+                <div key={index} className="p-5 bg-slate-50 rounded-2xl border border-slate-100 relative group">
+                    {items.length > 1 && (
+                        <button
+                            onClick={() => removeItem(index)}
+                            className="absolute -right-2 -top-2 w-8 h-8 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-all z-10"
+                        >
+                            <Trash2 size={14} />
+                        </button>
+                    )}
+                    <div className="grid grid-cols-12 gap-3 mb-3">
+                        <div className="col-span-3 space-y-1">
+                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Jenis</label>
+                            <input
+                                placeholder="Pesawat/Travel"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                value={item.jenis}
+                                onChange={(e) => updateItem(index, 'jenis', e.target.value)}
+                            />
+                        </div>
+                        <div className="col-span-3 space-y-1">
+                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Nama</label>
+                            <input
+                                placeholder="Audy Travel/Lion Air"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                value={item.namaTravel}
+                                onChange={(e) => updateItem(index, 'namaTravel', e.target.value)}
+                            />
+                        </div>
+                        <div className="col-span-3 space-y-1">
+                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Dari</label>
+                            <input
+                                placeholder="Pontianak"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                value={item.dari}
+                                onChange={(e) => updateItem(index, 'dari', e.target.value)}
+                            />
+                        </div>
+                        <div className="col-span-3 space-y-1">
+                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Tujuan</label>
+                            <input
+                                placeholder="Sanggau"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                value={item.tujuan}
+                                onChange={(e) => updateItem(index, 'tujuan', e.target.value)}
+                            />
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Harga (Rp)</label>
+                            <input
+                                type="number"
+                                placeholder="0"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                value={item.harga || ''}
+                                onChange={(e) => updateItem(index, 'harga', Number(e.target.value))}
+                            />
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-[9px] font-bold text-indigo-400 uppercase ml-1">Upload File Tiket</label>
+                            <input
+                                type="file"
+                                className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1"
+                                onChange={(e) => updateItem(index, 'file', e.target.files?.[0])}
+                            />
+                            {item.file && <p className="text-[10px] text-emerald-600 font-bold mt-1">✓ {item.file.name}</p>}
+                        </div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+};
+
+const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama }: {
+    items: HotelItem[],
+    setItems: (items: HotelItem[]) => void,
+    isTanpaHotel: boolean,
+    setIsTanpaHotel: (v: boolean) => void,
+    pegawaiNama: string
+}) => {
+    const addItem = () => {
+        setItems([...items, { namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]);
+    };
+
+    const removeItem = (index: number) => {
+        if (items.length > 1) {
+            setItems(items.filter((_, i) => i !== index));
+        }
+    };
+
+    const updateItem = (index: number, field: keyof HotelItem, value: HotelItem[keyof HotelItem]) => {
+        const newItems = [...items];
+        newItems[index] = { ...newItems[index], [field]: value };
+        setItems(newItems);
+    };
+
+    return (
+        <div className="space-y-4 animate-in slide-in-from-right-4 duration-300">
+            <div className="flex justify-between items-center mb-4">
+                <div>
+                    <h4 className="font-bold text-slate-800">Rincian Biaya Penginapan</h4>
+                    <p className="text-xs text-slate-500 mt-1">Untuk: <span className="font-bold text-indigo-600">{pegawaiNama}</span></p>
+                </div>
+                <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={isTanpaHotel}
+                            onChange={(e) => setIsTanpaHotel(e.target.checked)}
+                            className="w-4 h-4 rounded border-slate-300 text-indigo-600"
+                        />
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Opsi 30% (Rp 300.000)</span>
+                    </label>
+                    <button
+                        onClick={addItem}
+                        disabled={isTanpaHotel}
+                        className="text-[10px] font-black uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg hover:bg-indigo-600 hover:text-white transition-all disabled:opacity-30"
+                    >
+                        + Tambah Hotel
+                    </button>
+                </div>
+            </div>
+
+            {isTanpaHotel ? (
+                <div className="p-6 bg-amber-50 rounded-2xl border border-amber-200 text-center">
+                    <p className="text-sm text-amber-800 font-bold">Mode Opsi 30% Aktif</p>
+                    <p className="text-xs text-amber-600 mt-1">Biaya penginapan akan dihitung Rp 300.000</p>
+                </div>
+            ) : (
+                <div>
+                    {items.map((item, index) => (
+                        <div key={index} className="p-5 bg-slate-50 rounded-2xl border border-slate-100 space-y-4 mb-4 relative group">
+                            {items.length > 1 && (
+                                <button
+                                    onClick={() => removeItem(index)}
+                                    className="absolute -right-2 -top-2 w-8 h-8 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-all z-10"
+                                >
+                                    <Trash2 size={14} />
+                                </button>
+                            )}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-1">
+                                    <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Nama Hotel</label>
+                                    <input
+                                        placeholder="Nama Hotel"
+                                        className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                        value={item.namaHotel}
+                                        onChange={(e) => updateItem(index, 'namaHotel', e.target.value)}
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Kota</label>
+                                    <input
+                                        placeholder="Kota"
+                                        className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                        value={item.kota}
+                                        onChange={(e) => updateItem(index, 'kota', e.target.value)}
+                                    />
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-4 gap-4">
+                                <input
+                                    type="number"
+                                    placeholder="Malam"
+                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-bold"
+                                    value={item.jumlahMalam || ''}
+                                    onChange={(e) => updateItem(index, 'jumlahMalam', Number(e.target.value))}
+                                />
+                                <input
+                                    type="number"
+                                    placeholder="Harga/Malam"
+                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-bold"
+                                    value={item.hargaPerMalam || ''}
+                                    onChange={(e) => updateItem(index, 'hargaPerMalam', Number(e.target.value))}
+                                />
+                                <input
+                                    type="date"
+                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-bold"
+                                    value={item.checkIn}
+                                    onChange={(e) => updateItem(index, 'checkIn', e.target.value)}
+                                />
+                                <input
+                                    type="date"
+                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-bold"
+                                    value={item.checkOut}
+                                    onChange={(e) => updateItem(index, 'checkOut', e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <label className="text-[9px] font-bold text-indigo-400 uppercase ml-1">Upload Bukti Bill</label>
+                                <input
+                                    type="file"
+                                    className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1"
+                                    onChange={(e) => updateItem(index, 'file', e.target.files?.[0])}
+                                />
+                                {item.file && <p className="text-[10px] text-emerald-600 font-bold mt-1">✓ {item.file.name}</p>}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
+const StepBiayaTambahan = ({ biaya, setBiaya, ket, setKet, pegawaiNama }: {
+    biaya: number,
+    setBiaya: (n: number) => void,
+    ket: string,
+    setKet: (s: string) => void,
+    pegawaiNama: string
+}) => (
+    <div className="space-y-4 animate-in slide-in-from-right-4 duration-300">
+        <div className="flex justify-between items-center mb-2">
+            <div>
+                <h4 className="font-bold text-slate-800">Biaya Representasi / Lainnya</h4>
+                <p className="text-xs text-slate-500 mt-1">Untuk: <span className="font-bold text-indigo-600">{pegawaiNama}</span></p>
+            </div>
+        </div>
+        <div className="bg-indigo-50/50 p-6 rounded-[2rem] border border-indigo-100/50 space-y-4">
+            <div className="space-y-1">
+                <label className="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Total Biaya Tambahan (Rp)</label>
+                <input
+                    type="number"
+                    placeholder="0"
+                    className="w-full text-sm p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-black text-indigo-700 shadow-sm"
+                    value={biaya || ''}
+                    onChange={(e) => setBiaya(Number(e.target.value))}
+                />
+            </div>
+            <div className="space-y-1">
+                <label className="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Keterangan Tambahan</label>
+                <input
+                    placeholder="Contoh: Uang Harian & Representasi"
+                    className="w-full text-xs p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium shadow-sm"
+                    value={ket}
+                    onChange={(e) => setKet(e.target.value)}
+                />
+            </div>
+        </div>
+    </div>
+);
+
+const StepFinalisasi = ({ pegawaiList }: { pegawaiList: PegawaiData[] }) => {
+    const calculateTotal = (pegawai: PegawaiData) => {
+        const totalKendaraan = pegawai.kendaraan.reduce((sum, k) => sum + (Number(k.harga) || 0), 0);
+        let totalPenginapan = 0;
+
+        if (pegawai.isTanpaHotel) {
+            totalPenginapan = 300000;
+        } else {
+            totalPenginapan = pegawai.penginapan.reduce((sum, h) =>
+                sum + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0
+            );
+        }
+
+        return totalKendaraan + totalPenginapan + (Number(pegawai.biayaTambahan) || 0);
+    };
+
+    const grandTotal = pegawaiList.reduce((sum, p) => sum + calculateTotal(p), 0);
+
+    return (
+        <div className="space-y-6 animate-in zoom-in duration-300">
+            <div className="text-center pb-6 border-b border-slate-200">
+                <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <CheckCircle2 size={48} />
+                </div>
+                <h4 className="text-xl font-black text-slate-800 mb-2">Ringkasan Laporan</h4>
+                <p className="text-sm text-slate-500 px-10">
+                    Pastikan semua data sudah sesuai sebelum menyimpan
+                </p>
+            </div>
+
+            <div className="space-y-4">
+                {pegawaiList.map((pegawai, idx) => (
+                    <div key={idx} className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+                        <div className="flex justify-between items-start mb-3">
+                            <div>
+                                <h5 className="font-bold text-slate-800 text-sm">{pegawai.nama}</h5>
+                                <p className="text-xs text-slate-500">{pegawai.pegawaiNip}</p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-xs text-slate-400 uppercase font-bold">Total</p>
+                                <p className="text-lg font-black text-indigo-600">
+                                    Rp {calculateTotal(pegawai).toLocaleString('id-ID')}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-3 text-xs">
+                            <div className="bg-white p-3 rounded-xl">
+                                <p className="text-slate-400 font-bold mb-1">Transportasi</p>
+                                <p className="font-bold text-slate-700">
+                                    Rp {pegawai.kendaraan.reduce((s, k) => s + (Number(k.harga) || 0), 0).toLocaleString('id-ID')}
+                                </p>
+                            </div>
+                            <div className="bg-white p-3 rounded-xl">
+                                <p className="text-slate-400 font-bold mb-1">Penginapan</p>
+                                <p className="font-bold text-slate-700">
+                                    Rp {(pegawai.isTanpaHotel ? 300000 :
+                                        pegawai.penginapan.reduce((s, h) => s + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0)
+                                ).toLocaleString('id-ID')}
+                                </p>
+                            </div>
+                            <div className="bg-white p-3 rounded-xl">
+                                <p className="text-slate-400 font-bold mb-1">Lain-lain</p>
+                                <p className="font-bold text-slate-700">
+                                    Rp {(Number(pegawai.biayaTambahan) || 0).toLocaleString('id-ID')}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-2xl p-6 text-white">
+                <div className="flex justify-between items-center">
+                    <div>
+                        <p className="text-xs uppercase font-bold opacity-90">Total Keseluruhan</p>
+                        <p className="text-sm opacity-75 mt-1">{pegawaiList.length} Pegawai</p>
+                    </div>
+                    <p className="text-3xl font-black">
+                        Rp {grandTotal.toLocaleString('id-ID')}
+                    </p>
+                </div>
+            </div>
+        </div>
+    );
+};

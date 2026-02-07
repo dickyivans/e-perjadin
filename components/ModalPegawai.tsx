@@ -197,7 +197,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                                     <GraduationCap className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400" />
                                     <input
                                         type="text"
-                                        placeholder="Contoh: Penata - III/c"
+                                        placeholder="Contoh: Penata  (III/c)"
                                         className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-2xl text-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all"
                                         value={formData.pangkatGol}
                                         onChange={(e) => setFormData({...formData, pangkatGol: e.target.value})}
