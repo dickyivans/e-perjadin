@@ -1,39 +1,18 @@
+// dashboard/pengajuan/baru/action.ts
 "use server";
 
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-
-interface KendaraanInput {
-    jenis: string;
-    dari: string;
-    tujuan: string;
-    namaTravel?: string;
-    harga: number;
-    tiketUrl?: string;
-}
-
-interface PenginapanInput {
-    namaHotel: string;
-    kota: string;
-    checkIn: string | Date;
-    checkOut: string | Date;
-    jumlahMalam: number;
-    hargaPerMalam: number;
-    bookingUrl?: string;
-}
-
-/**
- * Menerima data pengajuan baru
- */
 export async function createPengajuan(data: {
     uraian: string;
     pdId: string;
     subKegiatanId: string;
     tglMulai: string;
     tglSelesai: string;
-    tujuan: string;
+    tujuan: string[];
     jenisPerjadin: string;
     pegawai: string[];
 }) {
@@ -42,66 +21,63 @@ export async function createPengajuan(data: {
     try {
         const mulai = new Date(tglMulai);
         const selesai = new Date(tglSelesai);
-
-        if (isNaN(mulai.getTime()) || isNaN(selesai.getTime())) {
-            return { error: "Format tanggal tidak valid." };
-        }
-
         const diffTime = selesai.getTime() - mulai.getTime();
         const jumlahHari = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
 
-        if (jumlahHari <= 0) {
-            return { error: "Tanggal selesai harus setelah tanggal mulai." };
-        }
-
-        if (pegawai.length === 0) {
-            return { error: "Pilih minimal satu orang pelaksana." };
-        }
-
-        if (!subKegiatanId) {
-            return { error: "Harap pilih sub kegiatan anggaran." };
-        }
-
-        await prisma.$transaction(async (tx) => {
-            const pengajuan = await tx.pengajuan.create({
-                data: {
-                    uraianKegiatan: uraian,
-                    perangkatDaerahId: parseInt(pdId),
-                    subKegiatanId: parseInt(subKegiatanId),
-                    tglMulai: mulai,
-                    tglSelesai: selesai,
-                    tujuan: tujuan,
-                    jumlahHari: jumlahHari,
-                    jenisPerjadin: jenisPerjadin,
-                    noSuratTugas: "-",
-                    noSPPD: "-",
-                    asal: "Kabupaten Sanggau",
-                    status: "PENGAJUAN",
+        await prisma.pengajuan.create({
+            data: {
+                uraianKegiatan: uraian,
+                perangkatDaerahId: parseInt(pdId),
+                subKegiatanId: parseInt(subKegiatanId),
+                tglMulai: mulai,
+                tglSelesai: selesai,
+                jumlahHari: jumlahHari,
+                jenisPerjadin: jenisPerjadin,
+                noSuratTugas: "-",
+                noSPPD: "-",
+                asal: "Sanggau",
+                status: "PENGAJUAN",
+                tujuan: {
+                    create: tujuan.map((lokasi) => ({
+                        namaKota: lokasi,
+                    })),
                 },
-            });
-
-            const pegawaiData = pegawai.map((nip) => ({
-                pengajuanId: pengajuan.id,
-                pegawaiNip: nip,
-            }));
-
-            await tx.pegawaiOnPengajuan.createMany({
-                data: pegawaiData,
-            });
+                pegawai: {
+                    create: pegawai.map((nip) => ({
+                        pegawai: { connect: { nip: nip } },
+                    })),
+                },
+            },
         });
 
-    } catch (error) {
+        revalidatePath("/dashboard/pengajuan");
+    } catch (error: unknown) {
         console.error("Database Error:", error);
-        return { error: "Gagal menyimpan data ke database." };
+        const err = error as { code?: string; message?: string };
+        if (err.code === 'P2002') {
+            return { error: "Terjadi kesalahan data unik pada database." };
+        }
+        return { error: `Gagal menyimpan: ${err.message ?? 'Unknown error'}` };
     }
 
-    revalidatePath("/dashboard/pengajuan");
     redirect("/dashboard/pengajuan");
 }
 
-/**
- * APPROVE: Menerima ID dan data file
- */
+export async function rejectPengajuan(id: string) {
+    try {
+        await prisma.pengajuan.update({
+            where: { id },
+            data: { status: "DITOLAK" }
+        });
+        revalidatePath(`/dashboard/pengajuan/${id}`);
+        revalidatePath("/dashboard/pengajuan");
+        return { success: true };
+    } catch (error) {
+        console.error("Reject Error:", error);
+        return { error: "Gagal menolak pengajuan." };
+    }
+}
+
 export async function approvePengajuan(
     id: string,
     formData: {
@@ -113,7 +89,7 @@ export async function approvePengajuan(
 ) {
     try {
         if (!formData.urlSuratTugas || !formData.urlSPPD) {
-            return { error: "URL File tidak ditemukan. Upload gagal?" };
+            return { error: "File belum terunggah sempurna." };
         }
 
         await prisma.pengajuan.update({
@@ -132,151 +108,213 @@ export async function approvePengajuan(
         return { success: true };
     } catch (error) {
         console.error("Approve Error:", error);
-        return { error: "Gagal memperbarui database untuk persetujuan." };
+        return { error: "Gagal memperbarui status pengajuan." };
     }
 }
 
-/**
- * REJECT: Menolak pengajuan
- */
-export async function rejectPengajuan(id: string) {
-    try {
-        await prisma.pengajuan.update({
-            where: { id },
-            data: { status: "DITOLAK" }
-        });
-        revalidatePath(`/dashboard/pengajuan/${id}`);
-        revalidatePath("/dashboard/pengajuan");
-        return { success: true };
-    } catch (error) {
-        return { error: "Gagal menolak pengajuan." };
-    }
+interface DataPegawaiInput {
+    pegawaiNip: string;
+    isTanpaHotel: boolean;
+    biayaTambahan: number | string;
+    keteranganTambahan: string;
+    kendaraan: {
+        jenis: string;
+        dari: string;
+        tujuan: string;
+        namaTravel?: string;
+        harga: number;
+        tiketUrl?: string; // URL sudah di-upload sebelumnya
+    }[];
+    penginapan: {
+        namaHotel: string;
+        kota: string;
+        checkIn: string | Date;
+        checkOut: string | Date;
+        jumlahMalam: number;
+        hargaPerMalam: number;
+        bookingUrl?: string; // URL sudah di-upload sebelumnya
+    }[];
 }
 
-/**
- * SUBMIT REPORTING: Laporan setelah perjalanan selesai
- * Penggunaan 'any' telah diganti dengan interface KendaraanInput dan PenginapanInput
- */
 export async function submitReporting(
     id: string,
     data: {
-        urlLaporan: string;
-        isTanpaHotel: boolean;
-        biayaTambahan: number;
-        keteranganTambahan: string;
-        kendaraan: KendaraanInput[];
-        penginapan: PenginapanInput[];
+        urlLaporan: string; // URL sudah di-upload sebelumnya
+        dataPegawai: DataPegawaiInput[];
     }
 ) {
     try {
+        // VALIDASI: Semua URL harus sudah ada (sudah diupload di frontend)
+        if (!data.urlLaporan) {
+            return { error: "File laporan belum diunggah." };
+        }
+
+        // Mulai transaksi database (hanya operasi DB, tanpa upload file)
         await prisma.$transaction(async (tx) => {
-            // 1. Kalkulasi Biaya Kendaraan
-            const totalKendaraan = data.kendaraan.reduce((sum, v) => sum + (v.harga || 0), 0);
-
-            // 2. Kalkulasi Biaya Penginapan
-            let totalPenginapan = 0;
-            if (data.isTanpaHotel) {
-                totalPenginapan = 450000;
-            } else {
-                totalPenginapan = data.penginapan.reduce((sum, p) => sum + (p.hargaPerMalam * p.jumlahMalam), 0);
-            }
-
-            // 3. Total Biaya Akhir
-            const totalBiayaRiil = totalKendaraan + totalPenginapan + (Number(data.biayaTambahan) || 0);
-
-            // 4. Ambil data pengajuan
-            const pengajuanLama = await tx.pengajuan.findUnique({
+            // 1. Ambil data pengajuan dasar
+            const pengajuan = await tx.pengajuan.findUnique({
                 where: { id },
                 select: { subKegiatanId: true, noSPPD: true }
             });
+            if (!pengajuan) throw new Error("Data pengajuan tidak ditemukan");
 
-            if (!pengajuanLama) throw new Error("Data pengajuan tidak ditemukan");
+            // 2. Bersihkan data lama
+            // await tx.kendaraan.deleteMany({ where: { pengajuanId: id } });
+            // await tx.penginapan.deleteMany({ where: { pengajuanId: id } });
 
-            // 5. Update Status Pengajuan
-            await tx.pengajuan.update({
-                where: { id },
-                data: {
-                    status: "PENCAIRAN",
-                    urlLaporan: data.urlLaporan,
-                    biayaTambahan: Number(data.biayaTambahan) || 0,
-                    keteranganTambahan: data.keteranganTambahan,
-                    totalBiayaRiil: totalBiayaRiil,
-                },
-            });
-
-            // 6. Update Pagu Terpakai
-            await tx.subKegiatan.update({
-                where: { id: pengajuanLama.subKegiatanId },
-                data: {
-                    paguTerpakai: { increment: totalBiayaRiil }
-                }
-            });
-
-            // 7. Catat Log Anggaran
-            await tx.logAnggaran.create({
-                data: {
-                    subKegiatanId: pengajuanLama.subKegiatanId,
-                    pengajuanId: id,
-                    jumlah: totalBiayaRiil,
-                    tipe: "PENGURANGAN",
-                    keterangan: `Realisasi biaya SPPD No: ${pengajuanLama.noSPPD}`
-                }
-            });
-
-            // 8. Kelola Relasi Kendaraan & Penginapan
-            await tx.kendaraan.deleteMany({ where: { pengajuanId: id } });
-            await tx.penginapan.deleteMany({ where: { pengajuanId: id } });
-
-            if (data.kendaraan.length > 0) {
-                await tx.kendaraan.createMany({
-                    data: data.kendaraan.map((v) => ({
-                        pengajuanId: id,
-                        jenis: v.jenis,
-                        dari: v.dari,
-                        tujuan: v.tujuan,
-                        namaTravel: v.namaTravel || "-",
-                        harga: v.harga,
-                        tiketUrl: v.tiketUrl || ""
-                    })),
-                });
+            interface KendaraanCreateInput {
+                pengajuanId: string;
+                pegawaiNip: string;
+                jenis: string;
+                dari: string;
+                tujuan: string;
+                namaTravel?: string;
+                tiketUrl?: string;
+                harga: number;
             }
+            interface PenginapanCreateInput {
+                pengajuanId: string;
+                pegawaiNip: string;
+                namaHotel: string;
+                kota: string;
+                checkIn: Date;
+                checkOut: Date;
+                jumlahMalam: number;
+                hargaPerMalam: number;
+                totalHarga: number;
+                bookingUrl?: string;
+            }
+            const allKendaraan: KendaraanCreateInput[] = [];
+            const allPenginapan: PenginapanCreateInput[] = [];
+            let totalBiayaSeluruhPegawai = 0;
 
-            if (data.isTanpaHotel) {
-                await tx.penginapan.create({
-                    data: {
+            // 3. Mapping data & perhitungan biaya
+            for (const item of data.dataPegawai) {
+                const totalK = item.kendaraan.reduce((sum, v) => sum + (Number(v.harga) || 0), 0);
+                let totalP = 0;
+
+                if (item.isTanpaHotel) {
+                    totalP = 300000;
+                    allPenginapan.push({
                         pengajuanId: id,
-                        namaHotel: "Tanpa Hotel (Flat 30%)",
+                        pegawaiNip: item.pegawaiNip,
+                        namaHotel: "Tanpa Hotel",
                         kota: "-",
                         checkIn: new Date(),
                         checkOut: new Date(),
                         jumlahMalam: 1,
-                        hargaPerMalam: 450000,
-                        totalHarga: 450000,
-                    },
-                });
-            } else if (data.penginapan.length > 0) {
-                await tx.penginapan.createMany({
-                    data: data.penginapan.map((p) => ({
+                        hargaPerMalam: 300000,
+                        totalHarga: 300000,
+                    });
+                } else {
+                    const validPenginapan = (item.penginapan || []).filter(p => {
+                        const checkIn = p.checkIn ? new Date(p.checkIn) : null;
+                        const checkOut = p.checkOut ? new Date(p.checkOut) : null;
+                        const isValidDate = (d: Date | null) => d && !isNaN(d.getTime());
+                        const hasValidDates = isValidDate(checkIn) && isValidDate(checkOut);
+                        const hasHotelInfo = (p.namaHotel && String(p.namaHotel).trim()) || (p.jumlahMalam && Number(p.jumlahMalam) > 0);
+                        return hasValidDates && hasHotelInfo;
+                    });
+                    validPenginapan.forEach(p => {
+                        const checkIn = new Date(p.checkIn);
+                        const checkOut = new Date(p.checkOut);
+                        const jumlahMalam = Number(p.jumlahMalam) || 1;
+                        const hargaPerMalam = Number(p.hargaPerMalam) || 0;
+                        const subTotalP = hargaPerMalam * jumlahMalam;
+                        totalP += subTotalP;
+                        allPenginapan.push({
+                            pengajuanId: id,
+                            pegawaiNip: item.pegawaiNip,
+                            namaHotel: (p.namaHotel && String(p.namaHotel).trim()) || "-",
+                            kota: (p.kota && String(p.kota).trim()) || "-",
+                            checkIn,
+                            checkOut,
+                            jumlahMalam,
+                            hargaPerMalam,
+                            totalHarga: subTotalP,
+                            bookingUrl: p.bookingUrl || ""
+                        });
+                    });
+                }
+
+                (item.kendaraan || []).filter(v => (v.jenis && String(v.jenis).trim()) || (Number(v.harga) || 0) > 0).forEach(v => {
+                    allKendaraan.push({
+                        jenis: (v.jenis && String(v.jenis).trim()) || "-",
+                        dari: (v.dari && String(v.dari).trim()) || "-",
+                        tujuan: (v.tujuan && String(v.tujuan).trim()) || "-",
+                        namaTravel: v.namaTravel || "",
+                        tiketUrl: v.tiketUrl || "",
+                        harga: Number(v.harga) || 0,
                         pengajuanId: id,
-                        namaHotel: p.namaHotel,
-                        kota: p.kota,
-                        checkIn: new Date(p.checkIn),
-                        checkOut: new Date(p.checkOut),
-                        jumlahMalam: p.jumlahMalam,
-                        hargaPerMalam: p.hargaPerMalam,
-                        totalHarga: p.hargaPerMalam * p.jumlahMalam,
-                        bookingUrl: p.bookingUrl || ""
-                    })),
+                        pegawaiNip: item.pegawaiNip
+                    });
                 });
+
+                totalBiayaSeluruhPegawai += (totalK + totalP + (Number(item.biayaTambahan) || 0));
             }
+
+            // 4. Batch Insert (parallel - reduces round-trips)
+            await Promise.all([
+                allPenginapan.length > 0 ? tx.penginapan.createMany({ data: allPenginapan }) : Promise.resolve(),
+                allKendaraan.length > 0 ? tx.kendaraan.createMany({ data: allKendaraan }) : Promise.resolve(),
+            ]);
+
+            // 5. Batch update pegawai (single query instead of N queries)
+            if (data.dataPegawai.length > 0) {
+                const valueTuples = data.dataPegawai.map(item =>
+                    Prisma.sql`(${id}, ${item.pegawaiNip}, ${Number(item.biayaTambahan) || 0}, ${item.keteranganTambahan ?? ''})`
+                );
+                await tx.$executeRaw`
+                    UPDATE "PegawaiOnPengajuan" AS p
+                    SET "biayaTambahan" = v."biaya"::integer, "keteranganTambahan" = NULLIF(v."ket", '')
+                    FROM (VALUES ${Prisma.join(valueTuples, ", ")}) AS v("pengajuanId", "pegawaiNip", "biaya", "ket")
+                    WHERE p."pengajuanId" = v."pengajuanId" AND p."pegawaiNip" = v."pegawaiNip"
+                `;
+            }
+
+            // 6. Update pengajuan, subKegiatan, logAnggaran (parallel - reduces round-trips)
+            await Promise.all([
+                tx.pengajuan.update({
+                    where: { id },
+                    data: {
+                        status: "PENCAIRAN",
+                        urlLaporan: data.urlLaporan,
+                        totalBiayaRiil: totalBiayaSeluruhPegawai,
+                    },
+                }),
+                tx.subKegiatan.update({
+                    where: { id: pengajuan.subKegiatanId },
+                    data: { paguTerpakai: { increment: totalBiayaSeluruhPegawai } }
+                }),
+                tx.logAnggaran.create({
+                    data: {
+                        subKegiatanId: pengajuan.subKegiatanId,
+                        pengajuanId: id,
+                        jumlah: totalBiayaSeluruhPegawai,
+                        tipe: "PENGURANGAN",
+                        keterangan: `Realisasi kolektif SPPD No: ${pengajuan.noSPPD}`
+                    }
+                }),
+            ]);
+
+        }, {
+            timeout: 15000,
+            maxWait: 10000
         });
 
-        revalidatePath(`/dashboard/pengajuan/${id}`);
         revalidatePath("/dashboard/pengajuan");
-        revalidatePath("/dashboard/anggaran");
+        revalidatePath(`/dashboard/pengajuan/${id}`);
         return { success: true };
-    } catch (error) {
-        console.error("Reporting Error:", error);
-        return { error: "Gagal memproses laporan." };
+
+    } catch (error: unknown) {
+        console.error("Critical Error:", error);
+        const err = error as { code?: string; message?: string };
+        if (err.code === 'P2028') {
+            return { error: "Transaksi database timeout. Silakan coba lagi." };
+        }
+        if (err.code === 'P6005') {
+            return { error: "Transaksi terlalu lama. Coba kurangi jumlah data." };
+        }
+        return { error: `Gagal: ${err.message ?? 'Unknown error'}` };
     }
 }

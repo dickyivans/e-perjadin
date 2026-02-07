@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma"; // Pastikan file ini ada di folder lib Anda
+import { prisma } from "@/lib/prisma";
 
 export async function GET() {
     try {
@@ -19,11 +19,21 @@ export async function GET() {
 
 export async function POST(req: Request) {
     try {
-        const { nama } = await req.json();
+        const body = await req.json();
+        const { nama, alamat, kodepos, telp, faks, website, email } = body;
+
         if (!nama) return NextResponse.json({ error: "Nama wajib diisi" }, { status: 400 });
 
         const newItem = await prisma.perangkatDaerah.create({
-            data: { nama }
+            data: {
+                nama,
+                alamat,
+                kodepos,
+                telp,
+                faks,
+                website,
+                email
+            }
         });
         return NextResponse.json(newItem);
     } catch (error) {

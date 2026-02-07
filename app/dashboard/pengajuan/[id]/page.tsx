@@ -13,20 +13,25 @@ import {
     Ticket,
     Layers,
     Tag,
-    Timer, // Tambahan icon untuk status
+    MapPin,
+    PlusCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { getDisplayStatus } from "@/lib/utils";
+import { getDisplayStatus, type PengajuanStatusInput } from "@/lib/utils";
 import { ApprovalButtons } from "@/app/dashboard/pengajuan/[id]/ApprovalButtons";
 import { ReportingButtons } from "@/app/dashboard/pengajuan/[id]/ReportingButtons";
+import type { PengajuanDetailData } from "@/app/dashboard/pengajuan/[id]/types";
 import { UploadKuitansiButton } from "@/app/dashboard/pengajuan/[id]/UploadKuitansiButton";
-
 import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function DetailPengajuanPage({ params }: { params: Promise<{ id: string }> }) {
+interface PageProps {
+    params: Promise<{ id: string }>;
+}
+
+export default async function DetailPengajuanPage({ params }: PageProps) {
     const { id } = await params;
     const session = await getSession();
 
@@ -34,20 +39,17 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
         redirect("/login");
     }
 
-    // Normalisasi role ke Huruf Besar untuk pengecekan aman
     const userRole = session.role?.toUpperCase();
-
-    // Logika akses diperketat
     const canApprove = ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG'].includes(userRole);
 
-    // FIX 1: Update Include untuk mengambil Bidang via SubKegiatan
-    const data = await prisma.pengajuan.findUnique({
+    const rawData = await prisma.pengajuan.findUnique({
         where: { id: id },
         include: {
             perangkatDaerah: true,
+            tujuan: true,
             subKegiatan: {
                 include: {
-                    bidang: true // Mengambil data bidang dari relasi sub kegiatan
+                    bidang: true
                 }
             },
             pegawai: {
@@ -55,15 +57,34 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                     pegawai: true
                 }
             },
-            kendaraan: true,
-            penginapan: true
+            kendaraan: {
+                include: {
+                    pegawai: true
+                }
+            },
+            penginapan: {
+                include: {
+                    pegawai: true
+                }
+            },
+            biayaPegawai: {
+                include: {
+                    pegawai: true
+                }
+            }
         }
     });
 
-    if (!data) notFound();
-    const displayStatus = getDisplayStatus(data);
+    if (!rawData) notFound();
 
-    // Fungsi pembantu warna status untuk badge
+    /** * PERBAIKAN ISSUE DECIMAL:
+     * Mengonversi objek Prisma (termasuk Decimal) menjadi Plain Object
+     * agar bisa dilewatkan ke Client Component (ReportingButtons).
+     */
+    const data = JSON.parse(JSON.stringify(rawData)) as PengajuanDetailData;
+
+    const displayStatus = getDisplayStatus(data as PengajuanStatusInput);
+
     const getStatusStyles = (status: string) => {
         switch (status) {
             case 'PENGAJUAN': return 'bg-amber-100 text-amber-700 border-amber-200';
@@ -84,13 +105,25 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                 </Link>
 
                 <div className="flex flex-wrap gap-3">
-                    {/* HANYA munculkan ApprovalButtons jika statusnya PENGAJUAN */}
                     {displayStatus === 'PENGAJUAN' && (
-                        <ApprovalButtons id={data.id} canApprove={canApprove} />
+                        <>
+                            <Link
+                                href={`/dashboard/pengajuan/${data.id}/create-sppd`}
+                                className="flex items-center gap-2 bg-white border border-slate-200 hover:border-indigo-600 hover:text-indigo-600 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm"
+                            >
+                                <PlusCircle className="w-4 h-4" /> Buat Dokumen SPPD
+                            </Link>
+                            <ApprovalButtons id={data.id} canApprove={canApprove} />
+                        </>
                     )}
 
-                    {/* Tombol pelaporan biasanya untuk USER yang punya pengajuan tersebut */}
-                    {displayStatus === 'PELAPORAN' && <ReportingButtons id={data.id} />}
+                    {displayStatus === 'PELAPORAN' && (
+                        <ReportingButtons
+                            id={data.id}
+                            pegawai={data.pegawai.map((p) => p.pegawai)}
+                            data={data}
+                        />
+                    )}
                 </div>
             </div>
 
@@ -112,7 +145,6 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
 
                     {/* --- INFO UTAMA --- */}
                     <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm relative overflow-hidden group">
-                        {/* DETAIL STATUS BADGE */}
                         <div className="absolute top-8 right-8 flex items-center gap-2">
                             <div className={`px-4 py-1.5 rounded-full border font-black text-[10px] uppercase tracking-widest flex items-center gap-2 shadow-sm ${getStatusStyles(displayStatus)}`}>
                                 <div className={`w-1.5 h-1.5 rounded-full animate-pulse bg-current`}></div>
@@ -150,8 +182,27 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                                 </p>
                             </div>
                         </div>
-                        <br/>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                        {/* SEKSI TUJUAN */}
+                        <div className="mt-4 p-6 bg-slate-50/80 rounded-[2rem] border border-slate-100">
+                            <div className="flex items-center gap-2 mb-2">
+                                <MapPin className="w-3 h-3 text-slate-400" />
+                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Lokasi Tujuan</p>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {data.tujuan && data.tujuan.length > 0 ? (
+                                    data.tujuan.map((t, idx) => (
+                                        <span key={idx} className="px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 shadow-sm">
+                                            {t.namaKota}
+                                        </span>
+                                    ))
+                                ) : (
+                                    <p className="text-sm font-bold text-slate-400">-</p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
                             <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">No. Surat Tugas</p>
                                 <p className="font-bold text-slate-700 text-sm">{data.noSuratTugas || '-'}</p>
@@ -163,12 +214,11 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                         </div>
                     </div>
 
-                    {/* --- DOKUMEN KELENGKAPAN --- */}
+                    {/* --- DOKUMEN --- */}
                     <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm">
                         <h3 className="font-bold text-slate-900 mb-6 flex items-center gap-3 text-sm">
                             <UploadCloud className="w-5 h-5 text-indigo-500" /> Dokumen Digital Utama
                         </h3>
-
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {displayStatus === 'PENGAJUAN' ? (
                                 <div className="col-span-2 p-10 border-2 border-dashed border-slate-100 rounded-[2.5rem] text-center">
@@ -179,40 +229,24 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                                 <>
                                     <a href={data.urlSuratTugas || '#'} target="_blank" className="group p-5 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between hover:bg-indigo-600 transition-all">
                                         <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-slate-400 group-hover:text-indigo-600 transition-colors"><FileText size={18} /></div>
+                                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition-colors"><FileText size={18} /></div>
                                             <div>
                                                 <p className="text-[9px] font-black text-slate-400 group-hover:text-indigo-200 uppercase transition-colors">File Surat Tugas</p>
-                                                <p className="text-xs font-bold text-slate-700 group-hover:text-white truncate max-w-[120px] transition-colors">ST-{data.id.slice(0, 5)}</p>
+                                                <p className="text-xs font-bold text-slate-700 group-hover:text-white">ST-{data.id.slice(0, 5)}</p>
                                             </div>
                                         </div>
-                                        <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-white transition-colors" />
+                                        <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-white" />
                                     </a>
-
                                     <a href={data.urlSPPD || '#'} target="_blank" className="group p-5 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between hover:bg-indigo-600 transition-all">
                                         <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm text-slate-400 group-hover:text-indigo-600 transition-colors"><FileText size={18} /></div>
+                                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition-colors"><FileText size={18} /></div>
                                             <div>
                                                 <p className="text-[9px] font-black text-slate-400 group-hover:text-indigo-200 uppercase transition-colors">File SPPD</p>
-                                                <p className="text-xs font-bold text-slate-700 group-hover:text-white truncate max-w-[120px] transition-colors">SPPD-{data.id.slice(0, 5)}</p>
+                                                <p className="text-xs font-bold text-slate-700 group-hover:text-white">SPPD-{data.id.slice(0, 5)}</p>
                                             </div>
                                         </div>
-                                        <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-white transition-colors" />
+                                        <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-white" />
                                     </a>
-
-                                    {data.urlLaporan && (
-                                        <a href={data.urlLaporan} target="_blank" className="col-span-1 sm:col-span-2 group p-5 bg-emerald-50 rounded-3xl border border-emerald-100 flex items-center justify-between hover:bg-emerald-600 transition-all">
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center text-emerald-600 shadow-sm">
-                                                    <FileText size={18} />
-                                                </div>
-                                                <div>
-                                                    <p className="text-[9px] font-black text-emerald-600 group-hover:text-emerald-100 uppercase tracking-widest">Laporan Perjalanan Dinas</p>
-                                                    <p className="text-xs font-bold text-emerald-900 group-hover:text-white">LPD Terverifikasi</p>
-                                                </div>
-                                            </div>
-                                            <ExternalLink className="w-4 h-4 text-emerald-400 group-hover:text-white" />
-                                        </a>
-                                    )}
                                 </>
                             )}
                         </div>
@@ -225,28 +259,37 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                                 <h3 className="font-bold text-slate-900 flex items-center gap-3 text-sm"><Car className="w-5 h-5 text-indigo-500" /> Transportasi</h3>
                             </div>
                             <div className="p-8 space-y-4">
-                                {data.kendaraan.map((v) => (
-                                    <div key={v.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shrink-0"><Car size={24}/></div>
-                                            <div>
-                                                <div className="flex items-center gap-2">
-                                                    <p className="text-sm font-bold text-slate-800">{v.namaTravel}</p>
-                                                    <span className="text-[9px] font-black px-2 py-0.5 bg-slate-100 text-slate-400 rounded-md uppercase tracking-wider">{v.jenis}</span>
+                                {data.kendaraan.length === 0 ? (
+                                    <p className="text-center text-xs font-bold text-slate-300 uppercase py-4 tracking-widest">Tidak ada data transportasi</p>
+                                ) : (
+                                    data.kendaraan.map((v) => (
+                                        <div key={v.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
+                                            <div className="flex items-center gap-4 min-w-0">
+                                                <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shrink-0"><Car size={24}/></div>
+                                                <div className="min-w-0">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <p className="text-sm font-bold text-slate-800">{v.namaTravel || '-'}</p>
+                                                        <span className="text-[9px] font-black px-2 py-0.5 bg-slate-100 text-slate-400 rounded-md uppercase tracking-wider">{v.jenis}</span>
+                                                    </div>
+                                                    <p className="text-[11px] text-slate-500 font-medium">{v.dari} → {v.tujuan} ({v.pegawai?.nama})</p>
+                                                    {v.tiketUrl && (
+                                                        <a href={v.tiketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-2 text-[10px] font-bold text-indigo-600 hover:text-indigo-700 hover:underline">
+                                                            <Ticket size={12} /> Lihat Tiket
+                                                        </a>
+                                                    )}
                                                 </div>
-                                                <p className="text-[11px] text-slate-500 font-medium">{v.dari} → {v.tujuan}</p>
+                                            </div>
+                                            <div className="flex items-center gap-3 shrink-0">
+                                                <p className="font-bold text-slate-900 text-sm">Rp {Number(v.harga).toLocaleString('id-ID')}</p>
+                                                {v.tiketUrl && (
+                                                    <a href={v.tiketUrl} target="_blank" rel="noopener noreferrer" className="p-2 bg-indigo-50 text-indigo-600 rounded-xl hover:bg-indigo-100 transition-colors" title="Lihat tiket">
+                                                        <ExternalLink size={16} />
+                                                    </a>
+                                                )}
                                             </div>
                                         </div>
-                                        <div className="flex items-center justify-between sm:justify-end gap-6">
-                                            <p className="font-bold text-slate-900 text-sm italic">Rp {Number(v.harga).toLocaleString('id-ID')}</p>
-                                            {v.tiketUrl && (
-                                                <a href={v.tiketUrl} target="_blank" className="flex items-center gap-2 text-[10px] font-black text-indigo-600 hover:text-indigo-700 bg-indigo-50 px-4 py-2.5 rounded-xl transition-all uppercase tracking-widest border border-indigo-100">
-                                                    <Ticket size={12}/> Tiket
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
+                                    ))
+                                )}
                             </div>
                         </div>
 
@@ -260,18 +303,25 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                                 ) : (
                                     data.penginapan.map((h) => (
                                         <div key={h.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
-                                            <div className="flex items-center gap-4">
+                                            <div className="flex items-center gap-4 min-w-0">
                                                 <div className="w-12 h-12 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 shrink-0"><Hotel size={24}/></div>
-                                                <div>
+                                                <div className="min-w-0">
                                                     <p className="text-sm font-bold text-slate-800">{h.namaHotel}</p>
-                                                    <p className="text-[11px] text-slate-500 font-medium">{h.kota} • {h.jumlahMalam} Malam</p>
+                                                    <p className="text-[11px] text-slate-500 font-medium">{h.kota} • {h.pegawai?.nama}</p>
+                                                    {h.bookingUrl && (
+                                                        <a href={h.bookingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-2 text-[10px] font-bold text-amber-600 hover:text-amber-700 hover:underline">
+                                                            <Ticket size={12} /> Lihat Bukti Bill
+                                                        </a>
+                                                    )}
                                                 </div>
                                             </div>
-                                            <div className="flex items-center justify-between sm:justify-end gap-6">
-                                                <div className="text-right">
-                                                    <p className="font-bold text-slate-900 text-sm">Rp {Number(h.totalHarga).toLocaleString('id-ID')}</p>
-                                                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">@{Number(h.hargaPerMalam).toLocaleString('id-ID')}</p>
-                                                </div>
+                                            <div className="flex items-center gap-3 shrink-0">
+                                                <p className="font-bold text-slate-900 text-sm">Rp {Number(h.totalHarga).toLocaleString('id-ID')}</p>
+                                                {h.bookingUrl && (
+                                                    <a href={h.bookingUrl} target="_blank" rel="noopener noreferrer" className="p-2 bg-amber-50 text-amber-600 rounded-xl hover:bg-amber-100 transition-colors" title="Lihat bukti bill">
+                                                        <ExternalLink size={16} />
+                                                    </a>
+                                                )}
                                             </div>
                                         </div>
                                     ))
@@ -289,7 +339,7 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                         <div className="space-y-3 relative z-10">
                             {data.pegawai.map((p) => (
                                 <div key={p.pegawaiNip} className="p-4 bg-slate-800/40 rounded-3xl border border-slate-700/50 flex items-center gap-4 hover:bg-slate-800 transition-colors group">
-                                    <div className="w-9 h-9 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-xs shrink-0 group-hover:scale-110 transition-transform">{p.pegawai.nama.charAt(0)}</div>
+                                    <div className="w-9 h-9 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-xs shrink-0">{p.pegawai.nama.charAt(0)}</div>
                                     <div className="min-w-0">
                                         <p className="font-bold text-xs truncate">{p.pegawai.nama}</p>
                                         <p className="text-[10px] text-slate-400 font-mono tracking-tighter">{p.pegawai.nip}</p>
@@ -324,11 +374,10 @@ export default async function DetailPengajuanPage({ params }: { params: Promise<
                         </div>
                     </div>
 
-                    {/* HANYA muncul jika status PENCAIRAN (Admin biasanya yang upload kuitansi) */}
                     {displayStatus === 'PENCAIRAN' && (
                         <UploadKuitansiButton
                             id={data.id}
-                            currentUrl={data.urlBuktiKuitansi}
+                            currentUrl={data.urlBuktiKuitansi ?? undefined}
                         />
                     )}
                 </div>

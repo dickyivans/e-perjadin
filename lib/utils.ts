@@ -7,13 +7,13 @@ export function cn(...inputs: ClassValue[]) {
 // lib/utils.ts
 import { StatusPengajuan } from "@prisma/client";
 
-interface PengajuanStatus {
+export interface PengajuanStatusInput {
   status: StatusPengajuan;
-  tglSelesai: Date;
+  tglSelesai: Date | string;
   urlLaporan?: string | null;
 }
 
-export function getDisplayStatus(item: PengajuanStatus) {
+export function getDisplayStatus(item: PengajuanStatusInput) {
   const hariIni = new Date();
   if (item.status === 'PERJALANAN_DINAS' && hariIni > new Date(item.tglSelesai) && !item.urlLaporan) {
     return 'PELAPORAN';

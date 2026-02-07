@@ -21,8 +21,8 @@ export interface SubKegiatan {
     nama: string;
     kodeKegiatan: string;
     bidangId: number;
-    paguAnggaran: any;
-    paguTerpakai: any;
+    paguAnggaran: number;
+    paguTerpakai: number;
 }
 
 export interface ActionResponse {

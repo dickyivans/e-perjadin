@@ -99,7 +99,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             roles: ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG']
         },
         {
-            name: 'Daftar Pengajuan',
+            name: 'Perjalanan Dinas',
             icon: FileText,
             path: '/dashboard/pengajuan',
             roles: ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG', 'USER']

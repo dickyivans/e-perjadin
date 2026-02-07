@@ -113,7 +113,7 @@ export default function PegawaiPage() {
     const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
     const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
-    const handleSubmit = async (formData: any) => {
+    const handleSubmit = async (formData: { nip: string; nama: string; jabatan: string; pangkatGol: string; password?: string; role: string; perangkatDaerahId: string; bidangId: string }) => {
         setModalLoading(true);
         const nip = selectedData?.nip || formData.nip;
         const url = selectedData ? `/api/master/pegawai/${nip}` : '/api/master/pegawai';

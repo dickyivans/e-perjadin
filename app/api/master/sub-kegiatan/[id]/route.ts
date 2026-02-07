@@ -48,7 +48,7 @@ export async function PATCH(
         });
 
         return NextResponse.json(updated);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("PATCH_SUB_KEGIATAN_ERROR:", error);
         return NextResponse.json(
             { error: "Gagal memperbarui data" },
@@ -73,7 +73,7 @@ export async function DELETE(
         });
 
         return NextResponse.json({ message: "Sub Kegiatan berhasil dihapus" });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("DELETE_SUB_KEGIATAN_ERROR:", error);
         return NextResponse.json(
             { error: "Gagal menghapus data. Pastikan data tidak terikat dengan tabel lain." },
