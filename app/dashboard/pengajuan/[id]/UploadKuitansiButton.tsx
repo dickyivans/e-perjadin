@@ -40,8 +40,9 @@ export function UploadKuitansiButton({ id, currentUrl }: { id: string, currentUr
 
             showToast('success', "Bukti kuitansi berhasil diunggah!");
             router.refresh();
-        } catch (error: any) {
-            showToast('error', error.message || "Terjadi kesalahan");
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Terjadi kesalahan";
+            showToast('error', message);
         } finally {
             setIsUploading(false);
         }

@@ -15,32 +15,14 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-// 1. Definisikan tipe data eksplisit
+// 1. Definisikan tipe data eksplisit dengan relasi 'tujuan' yang baru
 type PengajuanWithRelations = Prisma.PengajuanGetPayload<{
-    select: {
-        id: true,
-        status: true,
-        noSuratTugas: true,
-        uraianKegiatan: true,
-        tujuan: true,
-        tglMulai: true,
-        tglSelesai: true,
-        urlLaporan: true,
-        createdAt: true,
-        perangkatDaerahId: true,
-        perangkatDaerah: {
-            select: {
-                nama: true
-            }
-        },
+    include: {
+        perangkatDaerah: { select: { nama: true } },
+        tujuan: true, // Sertakan relasi tujuan
         pegawai: {
-            select: {
-                pegawai: {
-                    select: {
-                        nama: true,
-                        nip: true
-                    }
-                }
+            include: {
+                pegawai: { select: { nama: true, nip: true } }
             }
         }
     }
@@ -86,7 +68,8 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
             OR: [
                 { uraianKegiatan: { contains: params.q, mode: 'insensitive' } },
                 { noSuratTugas: { contains: params.q, mode: 'insensitive' } },
-                { tujuan: { contains: params.q, mode: 'insensitive' } },
+                // Pencarian berdasarkan nama kota di relasi tujuan
+                { tujuan: { some: { namaKota: { contains: params.q, mode: 'insensitive' } } } },
             ]
         });
     }
@@ -102,37 +85,19 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
 
     if (andConditions.length > 0) where.AND = andConditions;
 
-    // 2. Gunakan as unknown as ... untuk memaksa TypeScript menerima tipe data kustom
+    // 2. Fetch data dengan include yang benar
     const [pengajuan, totalCount] = await Promise.all([
         (prisma.pengajuan.findMany({
             where,
             take: pageSize,
             skip: skip,
             orderBy: { createdAt: 'desc' },
-            select: {
-                id: true,
-                status: true,
-                noSuratTugas: true,
-                uraianKegiatan: true,
+            include: {
+                perangkatDaerah: { select: { nama: true } },
                 tujuan: true,
-                tglMulai: true,
-                tglSelesai: true,
-                urlLaporan: true,
-                createdAt: true,
-                perangkatDaerahId: true,
-                perangkatDaerah: {
-                    select: {
-                        nama: true
-                    }
-                },
                 pegawai: {
-                    select: {
-                        pegawai: {
-                            select: {
-                                nama: true,
-                                nip: true
-                            }
-                        }
+                    include: {
+                        pegawai: { select: { nama: true, nip: true } }
                     }
                 }
             }
@@ -199,6 +164,9 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                         {pengajuan.length > 0 ? (
                             pengajuan.map((item) => {
                                 const displayStatus = getDisplayStatus(item);
+                                // Karena item.tujuan sekarang adalah array of objects [{namaKota: '...'}, ...]
+                                const listTujuan = item.tujuan || [];
+
                                 return (
                                     <tr key={item.id} className="group hover:bg-slate-50/80 transition-all">
                                         <td className="px-8 py-6">
@@ -224,9 +192,19 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                                             </div>
                                         </td>
                                         <td className="px-8 py-6 text-sm font-bold text-slate-700">
-                                            <div className="flex items-center gap-2">
-                                                <MapPin className="w-3.5 h-3.5 text-slate-300" />
-                                                <span className="whitespace-nowrap">{item.tujuan}</span>
+                                            <div className="flex items-start gap-2">
+                                                <MapPin className="w-3.5 h-3.5 text-slate-300 mt-0.5 flex-shrink-0" />
+                                                <div className="flex flex-col gap-1">
+                                                    {/* Merender namaKota dari object pertama */}
+                                                    <span className="whitespace-nowrap">
+                                                        {listTujuan.length > 0 ? listTujuan[0].namaKota : '-'}
+                                                    </span>
+                                                    {listTujuan.length > 1 && (
+                                                        <span className="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded w-fit font-black uppercase">
+                                                            +{listTujuan.length - 1} Lokasi Lainnya
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
                                             <div className="text-[10px] text-slate-400 font-medium mt-1 ml-5">
                                                 {item.tglMulai ? new Date(item.tglMulai).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}

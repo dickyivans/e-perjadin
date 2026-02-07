@@ -14,7 +14,15 @@ export async function PATCH(
         const body = await req.json();
         const { nama, jabatan, pangkatGol, password, role, perangkatDaerahId, bidangId } = body;
 
-        const updateData: any = {
+        const updateData: {
+            nama: string;
+            jabatan: string;
+            pangkatGol: string;
+            role: string;
+            perangkatDaerahId: number;
+            bidangId: number | null;
+            password?: string;
+        } = {
             nama,
             jabatan,
             pangkatGol,
@@ -33,10 +41,11 @@ export async function PATCH(
         });
 
         return NextResponse.json(updatedPegawai);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Error updating pegawai:", error);
+        const message = error instanceof Error ? error.message : "Unknown error";
         return NextResponse.json(
-            { error: 'Gagal memperbarui data pegawai: ' + error.message },
+            { error: 'Gagal memperbarui data pegawai: ' + message },
             { status: 500 }
         );
     }
@@ -55,7 +64,7 @@ export async function DELETE(
         });
 
         return NextResponse.json({ message: 'Pegawai berhasil dihapus' });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Error deleting pegawai:", error);
         return NextResponse.json(
             { error: 'Data tidak bisa dihapus karena memiliki riwayat pengajuan' },
