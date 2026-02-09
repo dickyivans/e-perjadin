@@ -12,22 +12,48 @@ export async function GET() {
         });
         return NextResponse.json(data);
     } catch (error) {
+        console.error("GET Bidang Error:", error);
         return NextResponse.json({ error: "Gagal mengambil data bidang" }, { status: 500 });
     }
 }
 
 export async function POST(req: Request) {
     try {
-        const { nama, perangkatDaerahId, kodeSurat } = await req.json();
+        const body = await req.json();
+        const { nama, perangkatDaerahId, kodeSurat } = body;
+
+        // Validasi input
+        if (!nama || !perangkatDaerahId) {
+            return NextResponse.json({ error: "Nama dan Perangkat Daerah wajib diisi" }, { status: 400 });
+        }
+
         const newItem = await prisma.bidang.create({
             data: {
                 nama: nama,
-                kodeSurat: kodeSurat, // Tambahkan ini
+                kodeSurat: kodeSurat || null, // Pastikan jika kosong dikirim sebagai null
                 perangkatDaerahId: parseInt(perangkatDaerahId)
+            },
+            include: {
+                perangkatDaerah: { select: { id: true, nama: true } },
+                _count: { select: { pegawai: true, subKegiatan: true } }
             }
         });
+
         return NextResponse.json(newItem);
-    } catch (error) {
-        return NextResponse.json({ error: "Gagal menambah bidang." }, { status: 500 });
+    } catch (error: any) {
+        console.error("POST Bidang Error Detail:", error);
+
+        // Jika error karena ID duplikat (Unique Constraint)
+        if (error.code === 'P2002') {
+            return NextResponse.json(
+                { error: "Gagal menambah data. Terjadi konflik ID atau data unik sudah ada." },
+                { status: 409 }
+            );
+        }
+
+        return NextResponse.json(
+            { error: "Gagal menambah bidang.", details: error.message },
+            { status: 500 }
+        );
     }
 }
