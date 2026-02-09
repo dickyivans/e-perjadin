@@ -19,12 +19,62 @@ export async function createPengajuan(data: {
     const { uraian, pdId, subKegiatanId, tglMulai, tglSelesai, tujuan, jenisPerjadin, pegawai } = data;
 
     try {
+        // Validasi input
+        if (!uraian || !pdId || !subKegiatanId || !tglMulai || !tglSelesai || !jenisPerjadin) {
+            return { error: "Semua field wajib diisi." };
+        }
+
+        if (!tujuan || tujuan.length === 0) {
+            return { error: "Minimal satu lokasi tujuan harus diisi." };
+        }
+
+        if (!pegawai || pegawai.length === 0) {
+            return { error: "Minimal satu pelaksana harus dipilih." };
+        }
+
+        // Parse tanggal
         const mulai = new Date(tglMulai);
         const selesai = new Date(tglSelesai);
+
+        // Validasi tanggal
+        if (isNaN(mulai.getTime()) || isNaN(selesai.getTime())) {
+            return { error: "Format tanggal tidak valid." };
+        }
+
+        if (selesai < mulai) {
+            return { error: "Tanggal selesai tidak boleh lebih awal dari tanggal mulai." };
+        }
+
+        // Hitung jumlah hari
         const diffTime = selesai.getTime() - mulai.getTime();
         const jumlahHari = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
 
-        await prisma.pengajuan.create({
+        // Validasi perangkat daerah exists
+        const pdExists = await prisma.perangkatDaerah.findUnique({
+            where: { id: parseInt(pdId) }
+        });
+        if (!pdExists) {
+            return { error: "Perangkat Daerah tidak ditemukan." };
+        }
+
+        // Validasi sub kegiatan exists
+        const subKegExists = await prisma.subKegiatan.findUnique({
+            where: { id: parseInt(subKegiatanId) }
+        });
+        if (!subKegExists) {
+            return { error: "Sub Kegiatan tidak ditemukan." };
+        }
+
+        // Validasi pegawai exists
+        const pegawaiExists = await prisma.pegawai.findMany({
+            where: { nip: { in: pegawai } }
+        });
+        if (pegawaiExists.length !== pegawai.length) {
+            return { error: "Beberapa pegawai tidak ditemukan di database." };
+        }
+
+        // Create pengajuan dengan transaksi
+        const result = await prisma.pengajuan.create({
             data: {
                 uraianKegiatan: uraian,
                 perangkatDaerahId: parseInt(pdId),
@@ -48,19 +98,33 @@ export async function createPengajuan(data: {
                     })),
                 },
             },
+            include: {
+                tujuan: true,
+                pegawai: true
+            }
         });
 
         revalidatePath("/dashboard/pengajuan");
+
+        // Return success instead of redirect
+        return { success: true, id: result.id };
     } catch (error: unknown) {
         console.error("Database Error:", error);
         const err = error as { code?: string; message?: string };
+
+        // Handle specific Prisma errors
         if (err.code === 'P2002') {
             return { error: "Terjadi kesalahan data unik pada database." };
         }
+        if (err.code === 'P2003') {
+            return { error: "Data relasi tidak ditemukan. Pastikan semua data referensi valid." };
+        }
+        if (err.code === 'P2025') {
+            return { error: "Data yang direferensikan tidak ditemukan." };
+        }
+
         return { error: `Gagal menyimpan: ${err.message ?? 'Unknown error'}` };
     }
-
-    redirect("/dashboard/pengajuan");
 }
 
 export async function rejectPengajuan(id: string) {

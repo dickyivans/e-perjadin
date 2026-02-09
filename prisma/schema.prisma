@@ -1,173 +1,135 @@
-datasource db {
-  provider = "postgresql"
-}
-
 generator client {
   provider = "prisma-client-js"
 }
 
-// --- MASTER DATA ---
+datasource db {
+  provider = "postgresql"
+}
 
 model PerangkatDaerah {
   id        Int         @id @default(autoincrement())
   nama      String      @unique
-  alamat    String?     @db.Text
+  alamat    String?
+  email     String?     @db.VarChar(255)
+  faks      String?     @db.VarChar(20)
   kodepos   String?     @db.VarChar(10)
   telp      String?     @db.VarChar(20)
-  faks      String?     @db.VarChar(20)
   website   String?     @db.VarChar(255)
-  email     String?     @db.VarChar(255)
   bidang    Bidang[]
-  pengajuan Pengajuan[]
   pegawai   Pegawai[]
+  pengajuan Pengajuan[]
 }
 
 model Bidang {
   id                Int             @id @default(autoincrement())
   nama              String
-  kodeSurat         String?
   perangkatDaerahId Int
+  kodeSurat         String?
   perangkatDaerah   PerangkatDaerah @relation(fields: [perangkatDaerahId], references: [id])
-
-  subKegiatan       SubKegiatan[]
   pegawai           Pegawai[]
+  subKegiatan       SubKegiatan[]
 }
 
 model SubKegiatan {
-  id            Int         @id @default(autoincrement())
-  nama          String
-  kodeKegiatan  String      @unique
-
-  paguAnggaran  Decimal     @db.Decimal(15, 2) @default(0)
-  paguTerpakai  Decimal     @db.Decimal(15, 2) @default(0)
-
-  bidangId      Int
-  bidang        Bidang      @relation(fields: [bidangId], references: [id])
-
-  pengajuan     Pengajuan[]
-  logs          LogAnggaran[]
+  id           Int           @id @default(autoincrement())
+  nama         String
+  kodeKegiatan String        @unique
+  paguAnggaran Decimal       @default(0) @db.Decimal(15, 2)
+  paguTerpakai Decimal       @default(0) @db.Decimal(15, 2)
+  bidangId     Int
+  logs         LogAnggaran[]
+  pengajuan    Pengajuan[]
+  bidang       Bidang        @relation(fields: [bidangId], references: [id])
 }
 
 model Pegawai {
-  nip               String   @id
+  nip               String                 @id
   nama              String
   jabatan           String
   pangkatGol        String
   password          String
-  role              String   @default("USER")
-
-  perangkatDaerahId Int
-  perangkatDaerah   PerangkatDaerah @relation(fields: [perangkatDaerahId], references: [id])
-
+  role              String                 @default("USER")
   bidangId          Int?
-  bidang            Bidang?         @relation(fields: [bidangId], references: [id])
-
-  loginAttempts Int       @default(0)
-  lockUntil     DateTime?
-
-  // Relasi Transaksi
-  pengajuan         PegawaiOnPengajuan[]
-  kendaraan         Kendaraan[]
-  penginapan        Penginapan[]
+  perangkatDaerahId Int
+  lockUntil         DateTime?
+  loginAttempts     Int                    @default(0)
   biayaTambahan     BiayaTambahanPegawai[]
+  kendaraan         Kendaraan[]
+  bidang            Bidang?                @relation(fields: [bidangId], references: [id])
+  perangkatDaerah   PerangkatDaerah        @relation(fields: [perangkatDaerahId], references: [id])
+  pengajuan         PegawaiOnPengajuan[]
+  penginapan        Penginapan[]
 
   @@index([nip])
 }
 
-// --- TRANSAKSI & PENGAJUAN ---
-
 model Pengajuan {
-  id                    String              @id @default(cuid())
-  perangkatDaerahId     Int
-  perangkatDaerah       PerangkatDaerah     @relation(fields: [perangkatDaerahId], references: [id])
-
-  // Field global (opsional, bisa digunakan untuk biaya admin/umum)
-  biayaTambahanGlobal   Decimal?            @db.Decimal(15, 2) @default(0)
-  keteranganTambahan    String?             @db.Text
-
-  subKegiatanId         Int
-  subKegiatan           SubKegiatan         @relation(fields: [subKegiatanId], references: [id])
-
-  noSuratTugas          String
-  urlSuratTugas         String?
-  noSPPD                String
-  urlSPPD               String?
-  urlLaporan            String?
-  urlBuktiKuitansi      String?
-  totalBiayaRiil        Decimal?            @db.Decimal(15, 2)
-
-  tglMulai              DateTime
-  tglSelesai            DateTime
-  jumlahHari            Int
-  asal                  String
-  tujuan                TujuanPerjadin[]
-  jenisPerjadin         String
-  uraianKegiatan        String              @db.Text
-  status                StatusPengajuan     @default(PENGAJUAN)
-
-  // Relasi
-  pegawai               PegawaiOnPengajuan[]
-  kendaraan             Kendaraan[]
-  penginapan            Penginapan[]
-  biayaPegawai          BiayaTambahanPegawai[]
-
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
-  logs                  LogAnggaran[]
+  id                  String                 @id @default(cuid())
+  perangkatDaerahId   Int
+  noSuratTugas        String
+  urlSuratTugas       String?
+  noSPPD              String
+  urlSPPD             String?
+  tglMulai            DateTime
+  tglSelesai          DateTime
+  jumlahHari          Int
+  asal                String
+  jenisPerjadin       String
+  uraianKegiatan      String
+  status              StatusPengajuan        @default(PENGAJUAN)
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  totalBiayaRiil      Decimal?               @db.Decimal(15, 2)
+  urlBuktiKuitansi    String?
+  urlLaporan          String?
+  subKegiatanId       Int
+  keteranganTambahan  String?
+  biayaTambahanGlobal Decimal?               @default(0) @db.Decimal(15, 2)
+  biayaPegawai        BiayaTambahanPegawai[]
+  kendaraan           Kendaraan[]
+  logs                LogAnggaran[]
+  pegawai             PegawaiOnPengajuan[]
+  perangkatDaerah     PerangkatDaerah        @relation(fields: [perangkatDaerahId], references: [id])
+  subKegiatan         SubKegiatan            @relation(fields: [subKegiatanId], references: [id])
+  penginapan          Penginapan[]
+  tujuan              TujuanPerjadin[]
 }
 
 model TujuanPerjadin {
   id          String    @id @default(cuid())
-  namaKota    String
+  namaKota    String    @unique
   pengajuanId String
   pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id], onDelete: Cascade)
 }
 
-enum StatusPengajuan {
-  PENGAJUAN
-  PERJALANAN_DINAS
-  PELAPORAN
-  PENCAIRAN
-  DITOLAK
-}
-
 model PegawaiOnPengajuan {
-  pengajuanId String
-  pegawaiNip  String
-  pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id])
-  pegawai     Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+  pengajuanId        String
+  pegawaiNip         String
   biayaTambahan      Int?      @default(0)
-  keteranganTambahan String?   @db.Text
+  keteranganTambahan String?
+  pegawai            Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+  pengajuan          Pengajuan @relation(fields: [pengajuanId], references: [id])
 
   @@id([pengajuanId, pegawaiNip])
 }
 
 model Kendaraan {
-  id            String    @id @default(cuid())
-  pengajuanId   String
-  pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
-
-  // Update: Relasi ke Pegawai
-  pegawaiNip    String
-  pegawai       Pegawai   @relation(fields: [pegawaiNip], references: [nip])
-
-  jenis         String
-  dari          String
-  tujuan        String
-  namaTravel    String?
-  tiketUrl      String?
-  harga         Decimal   @db.Decimal(12, 2)
+  id          String    @id @default(cuid())
+  pengajuanId String
+  jenis       String
+  dari        String
+  tujuan      String
+  namaTravel  String?
+  tiketUrl    String?
+  harga       Decimal   @db.Decimal(12, 2)
+  pegawaiNip  String
+  pegawai     Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+  pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id])
 }
 
 model Penginapan {
   id            String    @id @default(cuid())
   pengajuanId   String
-  pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
-
-  // Update: Relasi ke Pegawai
-  pegawaiNip    String
-  pegawai       Pegawai   @relation(fields: [pegawaiNip], references: [nip])
-
   namaHotel     String
   kota          String
   checkIn       DateTime
@@ -176,31 +138,37 @@ model Penginapan {
   hargaPerMalam Decimal   @db.Decimal(12, 2)
   totalHarga    Decimal   @db.Decimal(12, 2)
   bookingUrl    String?
-}
-
-// Model Baru: Biaya Tambahan / Uang Harian per Individu
-model BiayaTambahanPegawai {
-  id            String    @id @default(cuid())
-  pengajuanId   String
-  pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
-
   pegawaiNip    String
   pegawai       Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+  pengajuan     Pengajuan @relation(fields: [pengajuanId], references: [id])
+}
 
-  jumlah        Decimal   @db.Decimal(15, 2)
-  keterangan    String?   @db.Text
+model BiayaTambahanPegawai {
+  id          String    @id @default(cuid())
+  pengajuanId String
+  pegawaiNip  String
+  jumlah      Decimal   @db.Decimal(15, 2)
+  keterangan  String?
+  pegawai     Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+  pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id])
 }
 
 model LogAnggaran {
   id            String      @id @default(cuid())
   subKegiatanId Int
-  subKegiatan   SubKegiatan @relation(fields: [subKegiatanId], references: [id])
-
   pengajuanId   String?
-  pengajuan     Pengajuan?  @relation(fields: [pengajuanId], references: [id])
-
   jumlah        Decimal     @db.Decimal(15, 2)
   tipe          String      @default("PENGURANGAN")
   keterangan    String
   createdAt     DateTime    @default(now())
+  pengajuan     Pengajuan?  @relation(fields: [pengajuanId], references: [id])
+  subKegiatan   SubKegiatan @relation(fields: [subKegiatanId], references: [id])
+}
+
+enum StatusPengajuan {
+  PENGAJUAN
+  PERJALANAN_DINAS
+  PELAPORAN
+  PENCAIRAN
+  DITOLAK
 }

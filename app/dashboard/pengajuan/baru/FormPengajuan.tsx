@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { createPengajuan } from './actions';
 import {
     Info, Users, MapPin, Calendar, Landmark,
-    Search, CheckCircle2, ChevronDown, X, Plus, Trash2
+    Search, ChevronDown, Plus, Trash2
 } from 'lucide-react';
 import { Pegawai, PerangkatDaerah, Bidang, SubKegiatan } from './types';
 
@@ -112,6 +113,7 @@ export default function FormPengajuan({
                                           daftarBidang,
                                           daftarSubKegiatan
                                       }: FormProps) {
+    const router = useRouter();
     const [loading, setLoading] = useState(false);
 
     // State Multi-Tujuan (MAKSIMAL 2)
@@ -195,35 +197,54 @@ export default function FormPengajuan({
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+
+        // Validasi anggaran
         if (!selectedSubKeg) return alert("Mohon lengkapi informasi anggaran!");
 
-        // Ambil array tujuan yang tidak kosong
+        // Validasi tujuan
         const validTujuan = listTujuan.filter(t => t.trim() !== "");
         if (validTujuan.length === 0) return alert("Mohon isi minimal satu lokasi!");
 
-        setLoading(true);
+        // Validasi pegawai
         const formData = new FormData(e.currentTarget);
+        const pegawaiList = formData.getAll("pegawai") as string[];
+        if (pegawaiList.length === 0) return alert("Mohon pilih minimal satu pelaksana!");
+
+        // Validasi tanggal
+        const tglMulai = formData.get("tglMulai") as string;
+        const tglSelesai = formData.get("tglSelesai") as string;
+        if (new Date(tglSelesai) < new Date(tglMulai)) {
+            return alert("Tanggal selesai tidak boleh lebih awal dari tanggal mulai!");
+        }
+
+        setLoading(true);
 
         const data = {
             uraian: formData.get("uraian") as string,
             pdId: selectedPD,
             subKegiatanId: selectedSubKeg,
-            tglMulai: formData.get("tglMulai") as string,
-            tglSelesai: formData.get("tglSelesai") as string,
+            tglMulai,
+            tglSelesai,
             tujuan: validTujuan,
             jenisPerjadin: formData.get("jenisPerjadin") as string,
-            pegawai: formData.getAll("pegawai") as string[],
+            pegawai: pegawaiList,
         };
 
         try {
+            console.log("Submitting data:", data);
             const res = await createPengajuan(data);
+
             if (res?.error) {
-                alert(res.error);
-            } else {
-                alert("Pengajuan berhasil dibuat!");
+                console.error("Server error:", res.error);
+                alert(`Error: ${res.error}`);
+            } else if (res?.success) {
+                router.push("/dashboard/pengajuan");
+                router.refresh(); // Refresh to show updated data
             }
         } catch (error) {
-            alert("Terjadi kesalahan sistem.");
+            console.error("Submit error:", error);
+            const errorMessage = error instanceof Error ? error.message : "Terjadi kesalahan sistem.";
+            alert(`Terjadi kesalahan: ${errorMessage}`);
         } finally {
             setLoading(false);
         }
