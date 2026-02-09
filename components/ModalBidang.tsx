@@ -131,7 +131,7 @@ export default function ModalBidang({ isOpen, onClose, onSubmit, initialData, pe
                         <input
                             type="text"
                             className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all text-sm"
-                            placeholder="Contoh: BIDANG SEKRETARIAT"
+                            placeholder="Contoh: Bidang Sekretariat"
                             value={nama}
                             onChange={(e) => setNama(e.target.value)}
                         />
