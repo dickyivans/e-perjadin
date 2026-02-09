@@ -15,11 +15,10 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-// 1. Definisikan tipe data eksplisit dengan relasi 'tujuan' yang baru
 type PengajuanWithRelations = Prisma.PengajuanGetPayload<{
     include: {
         perangkatDaerah: { select: { nama: true } },
-        tujuan: true, // Sertakan relasi tujuan
+        tujuan: true,
         pegawai: {
             include: {
                 pegawai: { select: { nama: true, nip: true } }
@@ -51,29 +50,39 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
     const where: Prisma.PengajuanWhereInput = {};
     const andConditions: Prisma.PengajuanWhereInput[] = [];
 
+    // LOGIC FILTER BERDASARKAN ROLE
     if (session.role === "USER") {
         andConditions.push({ pegawai: { some: { pegawaiNip: session.nip } } });
     } else if (session.role === "ADMIN_BIDANG") {
-        andConditions.push({ subKegiatan: { bidangId: session.bidangId || 0 } });
+        // PERUBAHAN DI SINI:
+        // Tampilkan jika milik bidangnya ATAU jika NIP admin tersebut ada di daftar pegawai pengajuan
+        andConditions.push({
+            OR: [
+                { subKegiatan: { bidangId: session.bidangId || 0 } },
+                { pegawai: { some: { pegawaiNip: session.nip } } }
+            ]
+        });
     } else if (session.role === "ADMIN_DINAS") {
         andConditions.push({ perangkatDaerahId: session.perangkatDaerahId });
     }
 
+    // Filter Status
     if (params.status && params.status !== "ALL") {
         andConditions.push({ status: params.status as StatusPengajuan });
     }
 
+    // Filter Pencarian
     if (params.q) {
         andConditions.push({
             OR: [
                 { uraianKegiatan: { contains: params.q, mode: 'insensitive' } },
                 { noSuratTugas: { contains: params.q, mode: 'insensitive' } },
-                // Pencarian berdasarkan nama kota di relasi tujuan
                 { tujuan: { some: { namaKota: { contains: params.q, mode: 'insensitive' } } } },
             ]
         });
     }
 
+    // Filter Tanggal
     if (params.from || params.to) {
         andConditions.push({
             tglMulai: {
@@ -85,7 +94,6 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
 
     if (andConditions.length > 0) where.AND = andConditions;
 
-    // 2. Fetch data dengan include yang benar
     const [pengajuan, totalCount] = await Promise.all([
         (prisma.pengajuan.findMany({
             where,
@@ -135,7 +143,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                     <h1 className="text-3xl font-black text-slate-900 tracking-tight">Daftar Perjalanan Dinas</h1>
                     <p className="text-slate-500 font-medium italic">
                         {session.role === 'USER' && "Menampilkan perjalanan dinas pribadi."}
-                        {session.role === 'ADMIN_BIDANG' && "Menampilkan data perjalanan bidang Anda."}
+                        {session.role === 'ADMIN_BIDANG' && "Menampilkan data bidang & perjalanan pribadi Anda."}
                         {session.role === 'ADMIN_DINAS' && "Menampilkan data perjalanan satu dinas."}
                     </p>
                 </div>
@@ -164,7 +172,6 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                         {pengajuan.length > 0 ? (
                             pengajuan.map((item) => {
                                 const displayStatus = getDisplayStatus(item);
-                                // Karena item.tujuan sekarang adalah array of objects [{namaKota: '...'}, ...]
                                 const listTujuan = item.tujuan || [];
 
                                 return (
@@ -195,7 +202,6 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                                             <div className="flex items-start gap-2">
                                                 <MapPin className="w-3.5 h-3.5 text-slate-300 mt-0.5 flex-shrink-0" />
                                                 <div className="flex flex-col gap-1">
-                                                    {/* Merender namaKota dari object pertama */}
                                                     <span className="whitespace-nowrap">
                                                         {listTujuan.length > 0 ? listTujuan[0].namaKota : '-'}
                                                     </span>
@@ -238,6 +244,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                     </table>
                 </div>
 
+                {/* Pagination */}
                 <div className="px-8 py-5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
                     <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
                         Menampilkan {pengajuan.length} dari {totalCount} Data
