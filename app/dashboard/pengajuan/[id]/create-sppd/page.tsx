@@ -38,11 +38,9 @@ export default async function CreateSPPDPage({ params }: PageProps) {
         }
     });
 
-    // 2. Logika Format Tujuan (Kecamatan -> Kec. dan Aturan "dan")
+    // 2. Logika Format Tujuan (Mempertahankan nama asli dan Aturan "dan")
     const formatTujuan = (tujuanList: { namaKota: string }[]) => {
-        const cleanedTujuan = tujuanList.map(t =>
-            t.namaKota.replace(/Kecamatan/gi, "Kec.")
-        );
+        const cleanedTujuan = tujuanList.map(t => t.namaKota);
 
         if (cleanedTujuan.length === 0) return "-";
         if (cleanedTujuan.length === 1) return cleanedTujuan[0];
