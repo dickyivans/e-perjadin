@@ -328,6 +328,33 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                 )}
                             </div>
                         </div>
+
+                        {/* --- BIAYA TAMBAHAN --- */}
+                        <div className="bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden shadow-sm">
+                            <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50">
+                                <h3 className="font-bold text-slate-900 flex items-center gap-3 text-sm"><PlusCircle className="w-5 h-5 text-emerald-500" /> Biaya Tambahan Pegawai</h3>
+                            </div>
+                            <div className="p-8 space-y-4">
+                                {data.biayaPegawai.length === 0 ? (
+                                    <p className="text-center text-xs font-bold text-slate-300 uppercase py-4 tracking-widest">Tidak ada data biaya tambahan</p>
+                                ) : (
+                                    data.biayaPegawai.map((b) => (
+                                        <div key={b.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
+                                            <div className="flex items-center gap-4 min-w-0">
+                                                <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 shrink-0"><PlusCircle size={24}/></div>
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-bold text-slate-800">{b.keterangan || 'Biaya Tambahan'}</p>
+                                                    <p className="text-[11px] text-slate-500 font-medium">{b.pegawai?.nama}</p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3 shrink-0">
+                                                <p className="font-bold text-slate-900 text-sm">Rp {Number(b.jumlah).toLocaleString('id-ID')}</p>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
