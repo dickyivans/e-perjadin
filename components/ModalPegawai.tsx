@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Loader2, User, Lock, IdCard, Briefcase, GraduationCap, Search, ChevronDown, Check } from 'lucide-react';
+import { X, Loader2, User, Lock, IdCard, Briefcase, GraduationCap, Search, ChevronDown, Check, Eye, EyeOff } from 'lucide-react';
 
 interface PerangkatDaerah {
     id: number;
@@ -58,6 +58,10 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
         bidangId: initialData?.bidangId?.toString() || ""
     });
 
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
     const [pdSearch, setPdSearch] = useState("");
     const [isPdOpen, setIsPdOpen] = useState(false);
     const [bidangSearch] = useState("");
@@ -87,6 +91,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
 
     const passwordStatus = validatePassword(formData.password);
     const isPasswordValid = Object.values(passwordStatus).every(Boolean);
+    const passwordsMatch = formData.password === confirmPassword;
 
     const isSubmitDisabled = loading ||
         !formData.nip ||
@@ -95,6 +100,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
         !formData.pangkatGol ||
         !formData.perangkatDaerahId ||
         (formData.password.length > 0 && !isPasswordValid) ||
+        (formData.password.length > 0 && !passwordsMatch) ||
         (!initialData && formData.password.length === 0);
 
     const handleNipChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -268,39 +274,109 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                             <span className="h-1 w-4 bg-indigo-500 rounded-full"></span>
                             <h4 className="text-xs font-bold text-slate-400 tracking-wider uppercase">Akses Sistem</h4>
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                            <div className="space-y-1.5">
-                                <label className="text-sm font-bold text-slate-700">Role Akses</label>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {roles.map((r) => (
-                                        <button key={r} type="button" onClick={() => setFormData({...formData, role: r})} className={`py-2.5 text-[10px] font-black rounded-xl border transition-all ${formData.role === r ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-white text-slate-500 hover:border-indigo-300 active:scale-95'}`}>
-                                            {r.replace('_', ' ')}
-                                        </button>
-                                    ))}
-                                </div>
+
+                        {/* Role Akses - Full Width */}
+                        <div className="space-y-1.5">
+                            <label className="text-sm font-bold text-slate-700">Role Akses</label>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                                {roles.map((r) => (
+                                    <button key={r} type="button" onClick={() => setFormData({...formData, role: r})} className={`py-2.5 text-[10px] font-black rounded-xl border transition-all ${formData.role === r ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-white text-slate-500 hover:border-indigo-300 active:scale-95'}`}>
+                                        {r.replace('_', ' ')}
+                                    </button>
+                                ))}
                             </div>
+                        </div>
+
+                        {/* Password Fields - Grid Layout */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div className="space-y-1.5">
                                 <label className="text-sm font-bold text-slate-700">{initialData ? 'Ubah Password' : 'Password Default'}</label>
                                 <div className="relative group">
-                                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-10" />
                                     <input
-                                        type="password"
-                                        className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-2xl text-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all"
+                                        type={showPassword ? "text" : "password"}
+                                        className="w-full pl-11 pr-11 py-3 border border-slate-200 rounded-2xl text-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all"
                                         placeholder={initialData ? "Kosongkan jika tidak diubah" : "Set password akses..."}
                                         value={formData.password}
                                         onChange={(e) => setFormData({...formData, password: e.target.value})}
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-500 transition-colors z-10"
+                                    >
+                                        {showPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+                                    </button>
                                 </div>
-                                {formData.password.length > 0 && (
-                                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 px-1">
-                                        <div className={`text-[10px] flex items-center gap-1 font-medium ${passwordStatus.length ? 'text-emerald-600' : 'text-slate-400'}`}><Check className="w-3 h-3" /> 8 Karakter</div>
-                                        <div className={`text-[10px] flex items-center gap-1 font-medium ${passwordStatus.upper ? 'text-emerald-600' : 'text-slate-400'}`}><Check className="w-3 h-3" /> Huruf Besar</div>
-                                        <div className={`text-[10px] flex items-center gap-1 font-medium ${passwordStatus.number ? 'text-emerald-600' : 'text-slate-400'}`}><Check className="w-3 h-3" /> Angka</div>
-                                        <div className={`text-[10px] flex items-center gap-1 font-medium ${passwordStatus.symbol ? 'text-emerald-600' : 'text-slate-400'}`}><Check className="w-3 h-3" /> Simbol</div>
-                                    </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="text-sm font-bold text-slate-700">Konfirmasi Password</label>
+                                <div className="relative group">
+                                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-10" />
+                                    <input
+                                        type={showConfirmPassword ? "text" : "password"}
+                                        className={`w-full pl-11 pr-11 py-3 border rounded-2xl text-sm focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all ${
+                                            confirmPassword.length > 0 && !passwordsMatch
+                                                ? 'border-rose-300 focus:border-rose-500'
+                                                : 'border-slate-200 focus:border-indigo-500'
+                                        }`}
+                                        placeholder="Ketik ulang password..."
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-500 transition-colors z-10"
+                                    >
+                                        {showConfirmPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+                                    </button>
+                                </div>
+                                {confirmPassword.length > 0 && !passwordsMatch && (
+                                    <p className="text-[10px] text-rose-600 font-medium flex items-center gap-1 mt-1">
+                                        <X className="w-3 h-3" /> Password tidak cocok
+                                    </p>
+                                )}
+                                {confirmPassword.length > 0 && passwordsMatch && formData.password.length > 0 && (
+                                    <p className="text-[10px] text-emerald-600 font-medium flex items-center gap-1 mt-1">
+                                        <Check className="w-3 h-3" /> Password cocok
+                                    </p>
                                 )}
                             </div>
                         </div>
+
+                        {/* Password Requirements */}
+                        {formData.password.length > 0 && (
+                            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                                    <div className={`text-[10px] flex items-center gap-1.5 font-medium ${passwordStatus.length ? 'text-emerald-600' : 'text-slate-400'}`}>
+                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center ${passwordStatus.length ? 'bg-emerald-100' : 'bg-slate-100'}`}>
+                                            <Check className="w-2.5 h-2.5" />
+                                        </div>
+                                        Minimal 8 Karakter
+                                    </div>
+                                    <div className={`text-[10px] flex items-center gap-1.5 font-medium ${passwordStatus.upper ? 'text-emerald-600' : 'text-slate-400'}`}>
+                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center ${passwordStatus.upper ? 'bg-emerald-100' : 'bg-slate-100'}`}>
+                                            <Check className="w-2.5 h-2.5" />
+                                        </div>
+                                        Huruf Besar (A-Z)
+                                    </div>
+                                    <div className={`text-[10px] flex items-center gap-1.5 font-medium ${passwordStatus.number ? 'text-emerald-600' : 'text-slate-400'}`}>
+                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center ${passwordStatus.number ? 'bg-emerald-100' : 'bg-slate-100'}`}>
+                                            <Check className="w-2.5 h-2.5" />
+                                        </div>
+                                        Angka (0-9)
+                                    </div>
+                                    <div className={`text-[10px] flex items-center gap-1.5 font-medium ${passwordStatus.symbol ? 'text-emerald-600' : 'text-slate-400'}`}>
+                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center ${passwordStatus.symbol ? 'bg-emerald-100' : 'bg-slate-100'}`}>
+                                            <Check className="w-2.5 h-2.5" />
+                                        </div>
+                                        Simbol (!@#$%...)
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
 
