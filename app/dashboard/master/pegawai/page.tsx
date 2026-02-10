@@ -257,13 +257,13 @@ export default function PegawaiPage() {
                     </table>
                 </div>
 
-                {/* PAGINATION: Diperbaiki logic angka di bagian bawah */}
+                {/* PAGINATION: Dengan nomor halaman */}
                 {!loading && (
                     <div className="px-8 py-5 bg-white border-t border-slate-50 flex items-center justify-between">
                         <div className="text-[10px] font-black text-slate-400 tracking-widest uppercase">
                             DATA <span className="text-slate-900">{filteredData.length > 0 ? indexOfFirstItem + 1 : 0}</span> - <span className="text-slate-900">{Math.min(indexOfLastItem, filteredData.length)}</span> DARI <span className="text-slate-900">{filteredData.length}</span>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex items-center gap-2">
                             <button
                                 onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
                                 disabled={currentPage === 1}
@@ -271,6 +271,41 @@ export default function PegawaiPage() {
                             >
                                 <ChevronLeft className="w-4 h-4" />
                             </button>
+
+                            {/* Nomor Halaman */}
+                            <div className="flex gap-1">
+                                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => {
+                                    // Tampilkan halaman pertama, terakhir, current, dan 1 halaman sebelum/sesudah current
+                                    const showPage = pageNum === 1 ||
+                                        pageNum === totalPages ||
+                                        (pageNum >= currentPage - 1 && pageNum <= currentPage + 1);
+
+                                    // Tampilkan ellipsis
+                                    const showEllipsisBefore = pageNum === currentPage - 2 && currentPage > 3;
+                                    const showEllipsisAfter = pageNum === currentPage + 2 && currentPage < totalPages - 2;
+
+                                    if (showEllipsisBefore || showEllipsisAfter) {
+                                        return <span key={pageNum} className="px-2 text-slate-400">...</span>;
+                                    }
+
+                                    if (!showPage) return null;
+
+                                    return (
+                                        <button
+                                            key={pageNum}
+                                            onClick={() => setCurrentPage(pageNum)}
+                                            className={`min-w-[36px] h-9 px-3 rounded-xl text-xs font-bold transition-all ${
+                                                currentPage === pageNum
+                                                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
+                                                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
+                                            }`}
+                                        >
+                                            {pageNum}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
                             <button
                                 onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
                                 disabled={currentPage === totalPages || totalPages === 0}
