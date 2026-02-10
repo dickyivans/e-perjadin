@@ -323,17 +323,22 @@ export async function submitReporting(
                 allKendaraan.length > 0 ? tx.kendaraan.createMany({ data: allKendaraan }) : Promise.resolve(),
             ]);
 
-            // 5. Batch update pegawai (single query instead of N queries)
-            if (data.dataPegawai.length > 0) {
-                const valueTuples = data.dataPegawai.map(item =>
-                    Prisma.sql`(${id}, ${item.pegawaiNip}, ${Number(item.biayaTambahan) || 0}, ${item.keteranganTambahan ?? ''})`
-                );
-                await tx.$executeRaw`
-                    UPDATE "PegawaiOnPengajuan" AS p
-                    SET "biayaTambahan" = v."biaya"::integer, "keteranganTambahan" = NULLIF(v."ket", '')
-                    FROM (VALUES ${Prisma.join(valueTuples, ", ")}) AS v("pengajuanId", "pegawaiNip", "biaya", "ket")
-                    WHERE p."pengajuanId" = v."pengajuanId" AND p."pegawaiNip" = v."pegawaiNip"
-                `;
+            // 5. Create BiayaTambahanPegawai entries
+            const biayaTambahanToCreate: { pengajuanId: string; pegawaiNip: string; jumlah: Prisma.Decimal; keterangan: string | null }[] = [];
+            for (const item of data.dataPegawai) {
+                if (Number(item.biayaTambahan) > 0) {
+                    biayaTambahanToCreate.push({
+                        pengajuanId: id,
+                        pegawaiNip: item.pegawaiNip,
+                        jumlah: new Prisma.Decimal(item.biayaTambahan),
+                        keterangan: item.keteranganTambahan || null,
+                    });
+                }
+            }
+            if (biayaTambahanToCreate.length > 0) {
+                await tx.biayaTambahanPegawai.createMany({
+                    data: biayaTambahanToCreate,
+                });
             }
 
             // 6. Update pengajuan, subKegiatan, logAnggaran (parallel - reduces round-trips)

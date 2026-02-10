@@ -97,7 +97,7 @@ model Pengajuan {
 
 model TujuanPerjadin {
   id          String    @id @default(cuid())
-  namaKota    String    @unique
+  namaKota    String
   pengajuanId String
   pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id], onDelete: Cascade)
 }
@@ -105,8 +105,6 @@ model TujuanPerjadin {
 model PegawaiOnPengajuan {
   pengajuanId        String
   pegawaiNip         String
-  biayaTambahan      Int?      @default(0)
-  keteranganTambahan String?
   pegawai            Pegawai   @relation(fields: [pegawaiNip], references: [nip])
   pengajuan          Pengajuan @relation(fields: [pengajuanId], references: [id])
 
