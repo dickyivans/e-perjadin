@@ -54,9 +54,18 @@ export interface PengajuanDetailData {
     tujuan: TujuanItem[];
     kendaraan: KendaraanItem[];
     penginapan: PenginapanItem[];
+    biayaPegawai: BiayaTambahanPegawaiItem[];
     perangkatDaerah: { nama: string };
     subKegiatan?: {
         nama: string;
         bidang?: { nama: string };
     };
 }
+
+export interface BiayaTambahanPegawaiItem {
+    id: string;
+    jumlah: number;
+    keterangan?: string;
+    pegawai?: PegawaiBasic;
+}
+
