@@ -68,6 +68,11 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
     const tglMulai = rawData.tglMulai.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
     const tglSelesai = rawData.tglSelesai.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
     const tanggalPerjadin = tglMulai === tglSelesai ? tglMulai : `${tglMulai} s.d. ${tglSelesai}`;
+    const bulanTahun = new Date().toLocaleDateString('id-ID', {
+        month: 'long',
+        year: 'numeric'
+    });
+    const formattedDate = `\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0 ${bulanTahun}`;
 
     // Helper to calculate cost details
     const kuitansiList: KuitansiData[] = rawData.pegawai.map((p, index) => {
@@ -93,26 +98,37 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         // 2. Penginapan
         const hotels = rawData.penginapan.filter(h => h.pegawaiNip === nip);
         const totalHotel = hotels.reduce((sum, h) => sum + Number(h.totalHarga), 0);
-        const totalNights = hotels.reduce((sum, h) => sum + h.jumlahMalam, 0);
 
         let hotelLabel = "Malam";
-        let hotelQty = totalNights;
-        let hotelRate = totalNights > 0 ? totalHotel / totalNights : 0;
+        let hotelQty = 0;
+        let hotelRate = 0;
         let hotelPersen = undefined;
 
-        // Check if using 30% option (usually indicated by price or specific flag, but logic in ReportingButtons 
-        // implies we just store the calculated cost. If the user wants to see "30%", we need to guess or have a flag.
-        // For now, if no explicit flag, I'll just show the breakdown as is.)
-        // If I can't deduce a single rate, I'll fall back to 'Paket'.
-        const distinctHotelRates = Array.from(new Set(hotels.map(h => Number(h.hargaPerMalam))));
-        if (hotels.length > 0 && distinctHotelRates.length === 1) {
-            hotelRate = distinctHotelRates[0];
-            // If manual calculation, maybe check if total != qty * rate? 
-            // But usually price is stored as total.
-        } else if (hotels.length > 0) {
-            hotelLabel = "Paket";
-            hotelQty = 1;
-            hotelRate = totalHotel;
+        // Check for "Tanpa Hotel" (30% option)
+        const isTanpaHotel = hotels.some(h => h.namaHotel === "Tanpa Hotel");
+
+        if (isTanpaHotel) {
+            // Logic: 30% of 500.000 per night
+            // Duration is usually (Days - 1)
+            hotelLabel = "Malam";
+            hotelQty = Math.max(rawData.jumlahHari - 1, 1); // Ensure at least 1 for logic, though 0 nights is possible
+            hotelRate = 500000; // Default max rate
+            hotelPersen = 30;
+            // Note: Total is taken from DB. If DB has 300k, and calc is 2 * 500k * 30% = 300k, it matches.
+        } else {
+            // Standard Logic
+            const totalNights = hotels.reduce((sum, h) => sum + h.jumlahMalam, 0);
+            hotelQty = totalNights;
+            hotelRate = totalNights > 0 ? totalHotel / totalNights : 0;
+
+            const distinctHotelRates = Array.from(new Set(hotels.map(h => Number(h.hargaPerMalam))));
+            if (hotels.length > 0 && distinctHotelRates.length === 1) {
+                hotelRate = distinctHotelRates[0];
+            } else if (hotels.length > 0) {
+                hotelLabel = "Paket";
+                hotelQty = 1;
+                hotelRate = totalHotel;
+            }
         }
 
         // 3. Uang Harian (Biaya Lain/Pegawai)
@@ -134,7 +150,7 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             voorPembayaran: undefined,
             untukPembayaran: `Biaya Perjalanan Dinas ${rawData.jenisPerjadin} a.n. ${peg.nama} ke ${tujuanList} sesuai ST No : ${rawData.noSuratTugas} dan SPPD No : 000.1.2.3/${rawData.noSPPD}, Tanggal ${tanggalPerjadin}`,
             tempat: "Sanggau",
-            tanggal: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+            tanggal: `Sanggau, ${bulanTahun}`,
 
             rincian: {
                 uangHarian: {
@@ -147,6 +163,7 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
                     jml: hotelQty,
                     satuan: hotelLabel,
                     harga: hotelRate,
+                    persen: hotelPersen,
                     total: totalHotel
                 },
                 transport: {
@@ -204,7 +221,7 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         uangSejumlah: globalGrandTotal,
         untukPembayaran: `Biaya Perjalanan Dinas ${rawData.jenisPerjadin} a.n. ${namaPenerimaPembayaran} ke ${tujuanList} sesuai ST No : ${rawData.noSuratTugas} dan SPPD No : 000.1.2.3/${rawData.noSPPD}, Tanggal ${tanggalPerjadin}`,
         tempat: "Sanggau",
-        tanggal: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+        tanggal: formattedDate,
         rincian: undefined as any, // No detailed rincian for the aggregate receipt
         bendahara: {
             nama: bendahara?.nama || "................................",

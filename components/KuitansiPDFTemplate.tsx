@@ -6,8 +6,8 @@ import { terbilang } from '@/lib/terbilang';
 
 const styles = StyleSheet.create({
     page: {
-        paddingTop: 30,
-        paddingBottom: 30,
+        paddingTop: 10,
+        paddingBottom: 10,
         paddingHorizontal: 40,
         fontSize: 9,
         fontFamily: 'Helvetica',
@@ -41,6 +41,7 @@ const styles = StyleSheet.create({
         marginBottom: 10,
     },
     row: {
+        marginBottom: 5,
         flexDirection: 'row',
         alignItems: 'flex-start',
     },
@@ -193,15 +194,18 @@ const formatCurrency = (amount: number) => `Rp ${Math.round(amount).toLocaleStri
 
 const RincianRow = ({ number, label, jml, satuan, harga, persen, total }: any) => {
     if (total <= 0) return null;
-    const calcString = `${jml} ${satuan} x ${formatCurrency(harga)} ${persen ? `${persen}%` : ''}`;
     return (
-        <View style={styles.rincianRow}>
-            <Text style={styles.rincianLabel}>{number}. {label}</Text>
-            <View style={{ flexDirection: 'row', flex: 1, justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 9 }}>{calcString}</Text>
-                <Text style={{ fontSize: 9, marginHorizontal: 5 }}>=</Text>
-            </View>
-            <Text style={styles.rincianTotal}>{formatCurrency(total)}</Text>
+        <View style={[styles.rincianRow, { flexDirection: 'row', alignItems: 'center', marginBottom: 2 }]}>
+            <Text style={{ fontSize: 9, width: 120 }}>{number}. {label}</Text>
+            <Text style={{ fontSize: 9, width: 35, textAlign: 'right', fontWeight:'bold' }}>{jml}</Text>
+            <Text style={{ fontSize: 9, width: 30, textAlign: 'left', paddingLeft: 2, fontWeight:'bold' }}>{satuan}</Text>
+            <Text style={{ fontSize: 9, width: 10, textAlign: 'center', fontWeight:'bold' }}>x</Text>
+            <Text style={{ fontSize: 9, width: 20, textAlign: 'center', fontWeight:'bold' }}>Rp</Text>
+            <Text style={{ fontSize: 9, width: 30, textAlign: 'left', fontWeight:'bold' }}>{Math.round(harga).toLocaleString('id-ID')}</Text>
+            <Text style={{ fontSize: 9, width: 30, textAlign: 'center', fontWeight:'bold' }}>{persen ? `${persen}%` : ''}</Text>
+            <Text style={{ fontSize: 9, width: 10, textAlign: 'center', fontWeight:'bold' }}>=</Text>
+            <Text style={{ fontSize: 9, width: 20, textAlign: 'center', fontWeight:'bold' }}>Rp</Text>
+            <Text style={{ fontSize: 9, flex: 1, textAlign: 'right', fontWeight:'bold' }}>{Math.round(total).toLocaleString('id-ID')}</Text>
         </View>
     );
 };
@@ -267,7 +271,7 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                                 <Polygon points="20,0 400,0 380,30 0,30" fill="none" stroke="black" strokeWidth="2" />
                                             </Svg>
                                             <Text style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, fontFamily: 'Helvetica-BoldOblique', fontSize: 9, textAlign: 'center', paddingTop: 9 }}>
-                                                {terbilang(data.uangSejumlah)} Rupiah
+                                                {terbilang(data.uangSejumlah)}Rupiah
                                             </Text>
                                         </View>
                                     </View>
@@ -281,14 +285,18 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
 
                                 {/* RINCIAN */}
                                 {data.rincian && (
-                                    <View style={{ marginLeft: 110, marginRight: 80, marginBottom: 10 }}>
+                                    <View style={{ marginLeft: 110, marginRight: 70, marginBottom: 5 }}>
                                         <Text style={{ fontSize: 9, marginBottom: 2 }}>dengan rincian :</Text>
                                         <RincianRow number="1" label="Uang Harian" {...data.rincian.uangHarian} />
                                         <RincianRow number="2" label="Uang Penginapan" {...data.rincian.penginapan} />
                                         <RincianRow number="3" label="Uang Transportasi" {...data.rincian.transport} />
-                                        <View style={{ borderTop: 1, borderColor: '#000', marginTop: 2, paddingTop: 2, flexDirection: 'row', justifyContent: 'flex-end' }}>
-                                            <Text style={{ fontSize: 9, fontFamily: 'Helvetica-Bold', marginRight: 10 }}>= Rp</Text>
-                                            <Text style={{ fontSize: 9, fontFamily: 'Helvetica-Bold', textAlign: 'right', width: 80 }}>
+
+                                        <View style={{ borderTop: 2, borderColor: '#000', marginTop: 2, paddingTop: 2, flexDirection: 'row', alignItems: 'center' }}>
+                                            {/* spacer agar = Rp sejajar dengan baris di atas */}
+                                            <Text style={{ fontSize: 9, flex: 1 }}></Text>
+                                            <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight:'bold' }}>=</Text>
+                                            <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight:'bold', paddingRight: 1 }}>Rp</Text>
+                                            <Text style={{ fontSize: 9, width: 50, textAlign: 'right', fontWeight:'bold' }}>
                                                 {Number(data.uangSejumlah).toLocaleString('id-ID')}
                                             </Text>
                                         </View>
