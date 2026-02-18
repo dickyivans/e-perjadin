@@ -15,6 +15,7 @@ import {
     Tag,
     MapPin,
     PlusCircle,
+    Receipt,
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -71,7 +72,8 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                 include: {
                     pegawai: true
                 }
-            }
+            },
+            pptk: true,
         }
     });
 
@@ -123,6 +125,15 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                             pegawai={data.pegawai.map((p) => p.pegawai)}
                             data={data}
                         />
+                    )}
+
+                    {displayStatus === 'PENCAIRAN' && (
+                        <Link
+                            href={`/dashboard/pengajuan/${data.id}/create-kuitansi`}
+                            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm shadow-emerald-200"
+                        >
+                            <Receipt className="w-4 h-4" /> Buat Kuitansi
+                        </Link>
                     )}
                 </div>
             </div>
@@ -265,7 +276,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                     data.kendaraan.map((v) => (
                                         <div key={v.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
                                             <div className="flex items-center gap-4 min-w-0">
-                                                <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shrink-0"><Car size={24}/></div>
+                                                <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shrink-0"><Car size={24} /></div>
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-2 flex-wrap">
                                                         <p className="text-sm font-bold text-slate-800">{v.namaTravel || '-'}</p>
@@ -304,7 +315,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                     data.penginapan.map((h) => (
                                         <div key={h.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
                                             <div className="flex items-center gap-4 min-w-0">
-                                                <div className="w-12 h-12 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 shrink-0"><Hotel size={24}/></div>
+                                                <div className="w-12 h-12 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 shrink-0"><Hotel size={24} /></div>
                                                 <div className="min-w-0">
                                                     <p className="text-sm font-bold text-slate-800">{h.namaHotel}</p>
                                                     <p className="text-[11px] text-slate-500 font-medium">{h.kota} • {h.pegawai?.nama}</p>
@@ -341,7 +352,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                     data.biayaPegawai.map((b) => (
                                         <div key={b.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
                                             <div className="flex items-center gap-4 min-w-0">
-                                                <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 shrink-0"><PlusCircle size={24}/></div>
+                                                <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 shrink-0"><PlusCircle size={24} /></div>
                                                 <div className="min-w-0">
                                                     <p className="text-sm font-bold text-slate-800">{b.keterangan || 'Biaya Tambahan'}</p>
                                                     <p className="text-[11px] text-slate-500 font-medium">{b.pegawai?.nama}</p>
@@ -361,7 +372,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                 {/* --- KOLOM KANAN --- */}
                 <div className="space-y-6">
                     <div className="bg-[#0f172a] text-white rounded-[2.5rem] p-8 shadow-xl relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-4 opacity-10"><UserCheck size={80}/></div>
+                        <div className="absolute top-0 right-0 p-4 opacity-10"><UserCheck size={80} /></div>
                         <h3 className="font-bold mb-6 flex items-center gap-3 text-indigo-400 text-sm relative z-10 uppercase tracking-widest">Personel</h3>
                         <div className="space-y-3 relative z-10">
                             {data.pegawai.map((p) => (
@@ -374,6 +385,21 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                 </div>
                             ))}
                         </div>
+
+                        {/* PPTK Info */}
+                        {rawData.pptk && (
+                            <div className="mt-5 pt-5 border-t border-slate-700/50 relative z-10">
+                                <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-3">PPTK</p>
+                                <div className="p-4 bg-slate-800/40 rounded-3xl border border-slate-700/50 flex items-center gap-4">
+                                    <div className="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-xs shrink-0">{rawData.pptk.nama.charAt(0)}</div>
+                                    <div className="min-w-0">
+                                        <p className="font-bold text-xs truncate">{rawData.pptk.nama}</p>
+                                        <p className="text-[10px] text-slate-400 font-mono tracking-tighter">{rawData.pptk.nip}</p>
+                                        <p className="text-[10px] text-slate-500 truncate">{rawData.pptk.jabatan}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm">

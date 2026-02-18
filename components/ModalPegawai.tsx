@@ -121,7 +121,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
 
     if (!isOpen) return null;
 
-    const roles = ["USER", "ADMIN_BIDANG", "ADMIN_DINAS", "SUPERADMIN"];
+    const roles = ["USER", "ADMIN_BIDANG", "ADMIN_DINAS", "BENDAHARA_DINAS", "SUPERADMIN"];
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
@@ -170,7 +170,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                                         placeholder="Masukkan nama lengkap beserta gelar..."
                                         className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-2xl text-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all"
                                         value={formData.nama}
-                                        onChange={(e) => setFormData({...formData, nama: e.target.value})}
+                                        onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
                                     />
                                 </div>
                             </div>
@@ -193,7 +193,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                                         placeholder="Contoh: Pranata Komputer Ahli Muda"
                                         className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-2xl text-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all"
                                         value={formData.jabatan}
-                                        onChange={(e) => setFormData({...formData, jabatan: e.target.value})}
+                                        onChange={(e) => setFormData({ ...formData, jabatan: e.target.value })}
                                     />
                                 </div>
                             </div>
@@ -206,7 +206,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                                         placeholder="Contoh: Penata  (III/c)"
                                         className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-2xl text-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all"
                                         value={formData.pangkatGol}
-                                        onChange={(e) => setFormData({...formData, pangkatGol: e.target.value})}
+                                        onChange={(e) => setFormData({ ...formData, pangkatGol: e.target.value })}
                                     />
                                 </div>
                             </div>
@@ -232,7 +232,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                                             <div className="p-2 border-b bg-slate-50"><input className="w-full px-3 py-1.5 text-xs outline-none bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500/10" placeholder="Cari PD..." value={pdSearch} onChange={(e) => setPdSearch(e.target.value)} /></div>
                                             <div className="max-h-40 overflow-y-auto p-1">
                                                 {filteredPd.length > 0 ? filteredPd.map(pd => (
-                                                    <button key={pd.id} type="button" onClick={() => { setFormData({...formData, perangkatDaerahId: pd.id.toString(), bidangId: ""}); setIsPdOpen(false); }} className="w-full px-3 py-2 text-left text-xs hover:bg-indigo-50 rounded-lg flex justify-between items-center group">
+                                                    <button key={pd.id} type="button" onClick={() => { setFormData({ ...formData, perangkatDaerahId: pd.id.toString(), bidangId: "" }); setIsPdOpen(false); }} className="w-full px-3 py-2 text-left text-xs hover:bg-indigo-50 rounded-lg flex justify-between items-center group">
                                                         <span className="truncate group-hover:text-indigo-600 transition-colors">{pd.nama}</span>
                                                         {formData.perangkatDaerahId === pd.id.toString() && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
                                                     </button>
@@ -253,9 +253,9 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                                     {isBidangOpen && (
                                         <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
                                             <div className="max-h-40 overflow-y-auto p-1">
-                                                <button onClick={() => { setFormData({...formData, bidangId: ""}); setIsBidangOpen(false); }} className="w-full px-3 py-2 text-left text-xs text-slate-400 italic hover:bg-slate-50 rounded-lg">Tanpa Bidang</button>
+                                                <button onClick={() => { setFormData({ ...formData, bidangId: "" }); setIsBidangOpen(false); }} className="w-full px-3 py-2 text-left text-xs text-slate-400 italic hover:bg-slate-50 rounded-lg">Tanpa Bidang</button>
                                                 {filteredBidangList.map(b => (
-                                                    <button key={b.id} type="button" onClick={() => { setFormData({...formData, bidangId: b.id.toString()}); setIsBidangOpen(false); }} className="w-full px-3 py-2 text-left text-xs hover:bg-indigo-50 rounded-lg flex justify-between items-center group">
+                                                    <button key={b.id} type="button" onClick={() => { setFormData({ ...formData, bidangId: b.id.toString() }); setIsBidangOpen(false); }} className="w-full px-3 py-2 text-left text-xs hover:bg-indigo-50 rounded-lg flex justify-between items-center group">
                                                         <span className="truncate group-hover:text-indigo-600 transition-colors">{b.nama}</span>
                                                         {formData.bidangId === b.id.toString() && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
                                                     </button>
@@ -280,7 +280,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                             <label className="text-sm font-bold text-slate-700">Role Akses</label>
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                                 {roles.map((r) => (
-                                    <button key={r} type="button" onClick={() => setFormData({...formData, role: r})} className={`py-2.5 text-[10px] font-black rounded-xl border transition-all ${formData.role === r ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-white text-slate-500 hover:border-indigo-300 active:scale-95'}`}>
+                                    <button key={r} type="button" onClick={() => setFormData({ ...formData, role: r })} className={`py-2.5 text-[10px] font-black rounded-xl border transition-all ${formData.role === r ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-200' : 'bg-white text-slate-500 hover:border-indigo-300 active:scale-95'}`}>
                                         {r.replace('_', ' ')}
                                     </button>
                                 ))}
@@ -298,7 +298,7 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                                         className="w-full pl-11 pr-11 py-3 border border-slate-200 rounded-2xl text-sm focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all"
                                         placeholder={initialData ? "Kosongkan jika tidak diubah" : "Set password akses..."}
                                         value={formData.password}
-                                        onChange={(e) => setFormData({...formData, password: e.target.value})}
+                                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                     />
                                     <button
                                         type="button"
@@ -316,11 +316,10 @@ export default function ModalPegawai({ isOpen, onClose, onSubmit, initialData, p
                                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-10" />
                                     <input
                                         type={showConfirmPassword ? "text" : "password"}
-                                        className={`w-full pl-11 pr-11 py-3 border rounded-2xl text-sm focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all ${
-                                            confirmPassword.length > 0 && !passwordsMatch
+                                        className={`w-full pl-11 pr-11 py-3 border rounded-2xl text-sm focus:ring-4 focus:ring-indigo-500/5 outline-none transition-all ${confirmPassword.length > 0 && !passwordsMatch
                                                 ? 'border-rose-300 focus:border-rose-500'
                                                 : 'border-slate-200 focus:border-indigo-500'
-                                        }`}
+                                            }`}
                                         placeholder="Ketik ulang password..."
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}

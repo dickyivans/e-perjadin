@@ -15,7 +15,8 @@ import {
     User,
     ShieldAlert,
     LayoutDashboard,
-    Building2
+    Building2,
+    Wallet
 } from 'lucide-react';
 import ModalPegawai from '@/components/ModalPegawai';
 import Swal from 'sweetalert2';
@@ -71,6 +72,8 @@ export default function PegawaiPage() {
                 return { color: "bg-indigo-50 text-indigo-600 border-indigo-200", icon: <Building2 className="w-3 h-3" />, label: "ADMIN DINAS" };
             case 'ADMIN_BIDANG':
                 return { color: "bg-amber-50 text-amber-600 border-amber-200", icon: <LayoutDashboard className="w-3 h-3" />, label: "ADMIN BIDANG" };
+            case 'BENDAHARA_DINAS':
+                return { color: "bg-emerald-50 text-emerald-600 border-emerald-200", icon: <Wallet className="w-3 h-3" />, label: "BENDAHARA" };
             default:
                 return { color: "bg-slate-50 text-slate-500 border-slate-200", icon: <User className="w-3 h-3" />, label: "USER" };
         }
@@ -197,62 +200,62 @@ export default function PegawaiPage() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                        <tr className="bg-white border-b border-slate-100 font-bold text-slate-400 text-[10px] tracking-widest uppercase">
-                            <th className="px-6 py-5 text-center w-20">No</th>
-                            <th className="px-6 py-5">Pegawai & Identitas</th>
-                            <th className="px-6 py-5">Jabatan & Penempatan</th>
-                            <th className="px-6 py-5 text-center">Level Akses</th>
-                            <th className="px-6 py-5 text-center">Opsi</th>
-                        </tr>
+                            <tr className="bg-white border-b border-slate-100 font-bold text-slate-400 text-[10px] tracking-widest uppercase">
+                                <th className="px-6 py-5 text-center w-20">No</th>
+                                <th className="px-6 py-5">Pegawai & Identitas</th>
+                                <th className="px-6 py-5">Jabatan & Penempatan</th>
+                                <th className="px-6 py-5 text-center">Level Akses</th>
+                                <th className="px-6 py-5 text-center">Opsi</th>
+                            </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
-                        {loading ? (
-                            <tr><td colSpan={5} className="py-20 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto text-indigo-500 opacity-20" /></td></tr>
-                        ) : currentItems.length === 0 ? (
-                            <tr><td colSpan={5} className="py-20 text-center text-slate-400 text-sm">Tidak ada data ditemukan</td></tr>
-                        ) : currentItems.map((item, idx) => {
-                            const roleStyle = getRoleBadge(item.role);
-                            return (
-                                <tr key={item.nip} className="group hover:bg-slate-50 transition-colors">
-                                    <td className="px-6 py-4 text-center text-slate-400 font-mono text-xs">{(currentPage - 1) * itemsPerPage + idx + 1}</td>
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-slate-100 flex items-center justify-center text-indigo-600 font-black text-sm shadow-sm border border-white shrink-0">
-                                                {getInitials(item.nama)}
+                            {loading ? (
+                                <tr><td colSpan={5} className="py-20 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto text-indigo-500 opacity-20" /></td></tr>
+                            ) : currentItems.length === 0 ? (
+                                <tr><td colSpan={5} className="py-20 text-center text-slate-400 text-sm">Tidak ada data ditemukan</td></tr>
+                            ) : currentItems.map((item, idx) => {
+                                const roleStyle = getRoleBadge(item.role);
+                                return (
+                                    <tr key={item.nip} className="group hover:bg-slate-50 transition-colors">
+                                        <td className="px-6 py-4 text-center text-slate-400 font-mono text-xs">{(currentPage - 1) * itemsPerPage + idx + 1}</td>
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-slate-100 flex items-center justify-center text-indigo-600 font-black text-sm shadow-sm border border-white shrink-0">
+                                                    {getInitials(item.nama)}
+                                                </div>
+                                                <div>
+                                                    <div className="font-black text-slate-800 text-sm leading-tight">{item.nama}</div>
+                                                    <div className="text-[11px] text-slate-400 font-medium mt-1">NIP. {item.nip}</div>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <div className="font-black text-slate-800 text-sm leading-tight">{item.nama}</div>
-                                                <div className="text-[11px] text-slate-400 font-medium mt-1">NIP. {item.nip}</div>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <div className="text-xs font-bold text-slate-700">{item.jabatan}</div>
+                                            <div className="text-[10px] text-slate-400 font-bold mt-1 uppercase flex items-center gap-1">
+                                                <Building2 className="w-3 h-3 shrink-0" /> <span className="truncate">{item.perangkatDaerah.nama}</span>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="text-xs font-bold text-slate-700">{item.jabatan}</div>
-                                        <div className="text-[10px] text-slate-400 font-bold mt-1 uppercase flex items-center gap-1">
-                                            <Building2 className="w-3 h-3 shrink-0" /> <span className="truncate">{item.perangkatDaerah.nama}</span>
-                                        </div>
-                                        {item.bidang && <div className="text-[10px] text-indigo-400 italic mt-0.5">• {item.bidang.nama}</div>}
-                                    </td>
-                                    <td className="px-6 py-4 text-center">
+                                            {item.bidang && <div className="text-[10px] text-indigo-400 italic mt-0.5">• {item.bidang.nama}</div>}
+                                        </td>
+                                        <td className="px-6 py-4 text-center">
                                             <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[9px] font-black tracking-wider transition-all ${roleStyle.color}`}>
                                                 {roleStyle.icon}
                                                 {roleStyle.label}
                                             </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-center">
-                                        {/* PERBAIKAN: Tombol aksi yang muncul saat hover baris (tr) */}
-                                        <div className="flex justify-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
-                                            <button onClick={() => { setSelectedData(item); setIsModalOpen(true); }} className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-white hover:shadow-md rounded-xl transition-all border border-transparent hover:border-slate-100">
-                                                <Edit2 className="w-4 h-4" />
-                                            </button>
-                                            <button onClick={() => handleDelete(item.nip)} className="p-2 text-slate-400 hover:text-rose-600 hover:bg-white hover:shadow-md rounded-xl transition-all border border-transparent hover:border-slate-100">
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            );
-                        })}
+                                        </td>
+                                        <td className="px-6 py-4 text-center">
+                                            {/* PERBAIKAN: Tombol aksi yang muncul saat hover baris (tr) */}
+                                            <div className="flex justify-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                                                <button onClick={() => { setSelectedData(item); setIsModalOpen(true); }} className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-white hover:shadow-md rounded-xl transition-all border border-transparent hover:border-slate-100">
+                                                    <Edit2 className="w-4 h-4" />
+                                                </button>
+                                                <button onClick={() => handleDelete(item.nip)} className="p-2 text-slate-400 hover:text-rose-600 hover:bg-white hover:shadow-md rounded-xl transition-all border border-transparent hover:border-slate-100">
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -294,11 +297,10 @@ export default function PegawaiPage() {
                                         <button
                                             key={pageNum}
                                             onClick={() => setCurrentPage(pageNum)}
-                                            className={`min-w-[36px] h-9 px-3 rounded-xl text-xs font-bold transition-all ${
-                                                currentPage === pageNum
+                                            className={`min-w-[36px] h-9 px-3 rounded-xl text-xs font-bold transition-all ${currentPage === pageNum
                                                     ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
                                                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
-                                            }`}
+                                                }`}
                                         >
                                             {pageNum}
                                         </button>

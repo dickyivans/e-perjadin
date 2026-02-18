@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import {prisma} from '@/lib/prisma'; //
+import { prisma } from '@/lib/prisma'; //
 import bcrypt from 'bcryptjs';
 
 export async function GET() {
@@ -28,6 +28,33 @@ export async function POST(req: Request) {
         const existingPegawai = await prisma.pegawai.findUnique({ where: { nip } });
         if (existingPegawai) {
             return NextResponse.json({ error: 'NIP sudah terdaftar' }, { status: 400 });
+        }
+
+        // Cek keunikan ADMIN_DINAS / BENDAHARA_DINAS per Perangkat Daerah
+        if (role === 'ADMIN_DINAS' || role === 'BENDAHARA_DINAS') {
+            const existing = await prisma.pegawai.findFirst({
+                where: { perangkatDaerahId: parseInt(perangkatDaerahId), role }
+            });
+            if (existing) {
+                const label = role === 'ADMIN_DINAS' ? 'Admin Dinas' : 'Bendahara Dinas';
+                return NextResponse.json(
+                    { error: `Perangkat Daerah ini sudah memiliki ${label}.` },
+                    { status: 400 }
+                );
+            }
+        }
+
+        // Cek keunikan ADMIN_BIDANG per Bidang
+        if (role === 'ADMIN_BIDANG' && bidangId) {
+            const existing = await prisma.pegawai.findFirst({
+                where: { bidangId: parseInt(bidangId), role: 'ADMIN_BIDANG' }
+            });
+            if (existing) {
+                return NextResponse.json(
+                    { error: 'Bidang ini sudah memiliki Admin Bidang.' },
+                    { status: 400 }
+                );
+            }
         }
 
         // Hash password
