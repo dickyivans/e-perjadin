@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
     },
     signatureBox: {
-        width: '32%',
+        width: '24%',
         alignItems: 'center',
     },
     signatureText: {
@@ -174,6 +174,7 @@ export interface KuitansiData {
         nama: string;
         nip: string;
         pangkatGol: string;
+        jabatan?: string;
     };
 }
 
@@ -197,15 +198,15 @@ const RincianRow = ({ number, label, jml, satuan, harga, persen, total }: any) =
     return (
         <View style={[styles.rincianRow, { flexDirection: 'row', alignItems: 'center', marginBottom: 2 }]}>
             <Text style={{ fontSize: 9, width: 120 }}>{number}. {label}</Text>
-            <Text style={{ fontSize: 9, width: 35, textAlign: 'right', fontWeight:'bold' }}>{jml}</Text>
-            <Text style={{ fontSize: 9, width: 30, textAlign: 'left', paddingLeft: 2, fontWeight:'bold' }}>{satuan}</Text>
-            <Text style={{ fontSize: 9, width: 10, textAlign: 'center', fontWeight:'bold' }}>x</Text>
-            <Text style={{ fontSize: 9, width: 20, textAlign: 'center', fontWeight:'bold' }}>Rp</Text>
-            <Text style={{ fontSize: 9, width: 30, textAlign: 'left', fontWeight:'bold' }}>{Math.round(harga).toLocaleString('id-ID')}</Text>
-            <Text style={{ fontSize: 9, width: 30, textAlign: 'center', fontWeight:'bold' }}>{persen ? `${persen}%` : ''}</Text>
-            <Text style={{ fontSize: 9, width: 10, textAlign: 'center', fontWeight:'bold' }}>=</Text>
-            <Text style={{ fontSize: 9, width: 20, textAlign: 'center', fontWeight:'bold' }}>Rp</Text>
-            <Text style={{ fontSize: 9, flex: 1, textAlign: 'right', fontWeight:'bold' }}>{Math.round(total).toLocaleString('id-ID')}</Text>
+            <Text style={{ fontSize: 9, width: 35, textAlign: 'right', fontWeight: 'bold' }}>{jml}</Text>
+            <Text style={{ fontSize: 9, width: 30, textAlign: 'left', paddingLeft: 2, fontWeight: 'bold' }}>{satuan}</Text>
+            <Text style={{ fontSize: 9, width: 10, textAlign: 'center', fontWeight: 'bold' }}>x</Text>
+            <Text style={{ fontSize: 9, width: 20, textAlign: 'center', fontWeight: 'bold' }}>Rp</Text>
+            <Text style={{ fontSize: 9, width: 30, textAlign: 'left', fontWeight: 'bold' }}>{Math.round(harga).toLocaleString('id-ID')}</Text>
+            <Text style={{ fontSize: 9, width: 30, textAlign: 'center', fontWeight: 'bold' }}>{persen ? `${persen}%` : ''}</Text>
+            <Text style={{ fontSize: 9, width: 10, textAlign: 'center', fontWeight: 'bold' }}>=</Text>
+            <Text style={{ fontSize: 9, width: 20, textAlign: 'center', fontWeight: 'bold' }}>Rp</Text>
+            <Text style={{ fontSize: 9, flex: 1, textAlign: 'right', fontWeight: 'bold' }}>{Math.round(total).toLocaleString('id-ID')}</Text>
         </View>
     );
 };
@@ -294,9 +295,9 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                         <View style={{ borderTop: 2, borderColor: '#000', marginTop: 2, paddingTop: 2, flexDirection: 'row', alignItems: 'center' }}>
                                             {/* spacer agar = Rp sejajar dengan baris di atas */}
                                             <Text style={{ fontSize: 9, flex: 1 }}></Text>
-                                            <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight:'bold' }}>=</Text>
-                                            <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight:'bold', paddingRight: 1 }}>Rp</Text>
-                                            <Text style={{ fontSize: 9, width: 50, textAlign: 'right', fontWeight:'bold' }}>
+                                            <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight: 'bold' }}>=</Text>
+                                            <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight: 'bold', paddingRight: 1 }}>Rp</Text>
+                                            <Text style={{ fontSize: 9, width: 50, textAlign: 'right', fontWeight: 'bold' }}>
                                                 {Number(data.uangSejumlah).toLocaleString('id-ID')}
                                             </Text>
                                         </View>
@@ -341,6 +342,17 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                     <Text style={styles.signatureNip}>{data.kepala.pangkatGol}</Text>
                                     <Text style={styles.signatureNip}>NIP. {data.kepala.nip}</Text>
                                 </View>
+
+                                {data.rincian && data.pptK && (
+                                    <View style={styles.signatureBox}>
+                                        <Text style={styles.signatureTextblank}>aaa</Text>
+                                        <Text style={styles.signatureText}>Pejabat Pelaksana Teknis</Text>
+                                        <Text style={[styles.signatureText]}>Kegiatan,</Text>
+                                        <Text style={styles.signatureName}>{data.pptK.nama}</Text>
+                                        <Text style={styles.signatureNip}>{data.pptK.pangkatGol}</Text>
+                                        <Text style={styles.signatureNip}>NIP. {data.pptK.nip}</Text>
+                                    </View>
+                                )}
 
                                 <View style={styles.signatureBox}>
                                     <Text style={styles.signatureTextblank}>aaa</Text>

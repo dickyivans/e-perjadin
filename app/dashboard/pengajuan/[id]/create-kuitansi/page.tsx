@@ -28,6 +28,7 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             penginapan: true,
             biayaPegawai: true,
             tujuan: true,
+            pptk: true, // Include the stored PPTK relation
         }
     });
 
@@ -48,7 +49,8 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         }
     });
 
-    const pptk = await prisma.pegawai.findFirst({
+    // Use stored PPTK from submission, fallback to ADMIN_BIDANG if not set (legacy data)
+    const pptkData = rawData.pptk ?? await prisma.pegawai.findFirst({
         where: {
             perangkatDaerahId: rawData.perangkatDaerahId,
             role: "ADMIN_BIDANG"
@@ -56,11 +58,6 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
     });
 
     const kodeBidang = rawData.subKegiatan?.bidang?.kodeSurat || "";
-    // Note: We might want a unique number per person, but usually one SPT has one numbering sequence. 
-    // If we need unique numbers per receipt, we might need to append -1, -2 etc.
-    // For now, using same number or maybe -Index. 
-    // User image just shows "/DISKOMINFO-SP/ 2026", doesn't show index. 
-    // I'll stick to the base number for now.
     const fullNomor = `/${kodeBidang}`;
 
     // Common Data
@@ -74,6 +71,18 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
     });
     const formattedDate = `\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0 ${bulanTahun}`;
 
+    // Determine the correct "jenis biaya perjalanan dinas" label
+    // - Dalam Provinsi + all destinations within Kabupaten Sanggau → "Dalam Daerah"
+    // - Dalam Provinsi + any destination outside Kabupaten Sanggau → "Biasa"
+    // - Luar Provinsi → keep as-is
+    const tujuanNames = rawData.tujuan?.map(t => t.namaKota) || [];
+    const isWithinSanggau = tujuanNames.length > 0 &&
+        tujuanNames.every(nama => nama.toLowerCase().includes("sanggau"));
+    const jenisBiaya = rawData.jenisPerjadin === "Dalam Provinsi"
+        ? (isWithinSanggau ? "Dalam Daerah" : "Biasa")
+        : rawData.jenisPerjadin;
+
+
     // Helper to calculate cost details
     const kuitansiList: KuitansiData[] = rawData.pegawai.map((p, index) => {
         const peg = p.pegawai;
@@ -82,8 +91,6 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         // 1. Transport
         const vehicles = rawData.kendaraan.filter(k => k.pegawaiNip === nip);
         const totalTransport = vehicles.reduce((sum, v) => sum + Number(v.harga), 0);
-        // Logic to determine "Kali" vs "Paket"
-        // If all vehicles have same price, assume 'Kali'. Else 'Paket'.
         const distinctPrices = Array.from(new Set(vehicles.map(v => Number(v.harga))));
         let transportLabel = "Paket";
         let transportQty = 1;
@@ -104,19 +111,14 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         let hotelRate = 0;
         let hotelPersen = undefined;
 
-        // Check for "Tanpa Hotel" (30% option)
         const isTanpaHotel = hotels.some(h => h.namaHotel === "Tanpa Hotel");
 
         if (isTanpaHotel) {
-            // Logic: 30% of 500.000 per night
-            // Duration is usually (Days - 1)
             hotelLabel = "Malam";
-            hotelQty = Math.max(rawData.jumlahHari - 1, 1); // Ensure at least 1 for logic, though 0 nights is possible
-            hotelRate = 500000; // Default max rate
+            hotelQty = Math.max(rawData.jumlahHari - 1, 1);
+            hotelRate = 500000;
             hotelPersen = 30;
-            // Note: Total is taken from DB. If DB has 300k, and calc is 2 * 500k * 30% = 300k, it matches.
         } else {
-            // Standard Logic
             const totalNights = hotels.reduce((sum, h) => sum + h.jumlahMalam, 0);
             hotelQty = totalNights;
             hotelRate = totalNights > 0 ? totalHotel / totalNights : 0;
@@ -131,11 +133,10 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             }
         }
 
-        // 3. Uang Harian (Biaya Lain/Pegawai)
+        // 3. Uang Harian
         const costs = rawData.biayaPegawai.filter(b => b.pegawaiNip === nip);
         const totalBiayaLain = costs.reduce((sum, c) => sum + Number(c.jumlah), 0);
 
-        // Reverse calc for daily rate
         const days = rawData.jumlahHari;
         const dailyRate = days > 0 ? totalBiayaLain / days : 0;
 
@@ -147,10 +148,9 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             kodeRekening: rawData.subKegiatan?.kodeKegiatan || "-",
             sudahTerimaDari: `PENGGUNA ANGGARAN ${rawData.perangkatDaerah.nama.toUpperCase()} KAB.SANGGAU`,
             uangSejumlah: grandTotal,
-            voorPembayaran: undefined,
-            untukPembayaran: `Biaya Perjalanan Dinas ${rawData.jenisPerjadin} a.n. ${peg.nama} ke ${tujuanList} sesuai ST No : ${rawData.noSuratTugas} dan SPPD No : 000.1.2.3/${rawData.noSPPD}, Tanggal ${tanggalPerjadin}`,
+            untukPembayaran: `Biaya Perjalanan Dinas ${jenisBiaya} a.n. ${peg.nama} ke ${tujuanList} sesuai ST No : ${rawData.noSuratTugas} dan SPPD No : 000.1.2.3/${rawData.noSPPD}, Tanggal ${tanggalPerjadin}`,
             tempat: "Sanggau",
-            tanggal: `Sanggau, ${bulanTahun}`,
+            tanggal: formattedDate,
 
             rincian: {
                 uangHarian: {
@@ -192,15 +192,15 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
                 jabatan: peg.jabatan
             },
             pptK: {
-                nama: pptk?.nama || "................................",
-                nip: pptk?.nip || "................................",
-                pangkatGol: pptk?.pangkatGol || "................................"
+                nama: pptkData?.nama || "................................",
+                nip: pptkData?.nip || "................................",
+                pangkatGol: pptkData?.pangkatGol || "................................",
+                jabatan: pptkData?.jabatan || "PPTK"
             }
         };
     });
 
-    // --- Aggregate Receipt Data (Original Style) ---
-    // Calculate Global Totals
+    // --- Aggregate Receipt Data ---
     const globalTransport = rawData.kendaraan.reduce((acc, curr) => acc + Number(curr.harga), 0);
     const globalHotel = rawData.penginapan.reduce((acc, curr) => acc + Number(curr.totalHarga), 0);
     const globalBiayaPegawai = rawData.biayaPegawai.reduce((acc, curr) => acc + Number(curr.jumlah), 0);
@@ -212,17 +212,17 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         ? `${penerimaUtama?.nama || "................................"} CS`
         : (penerimaUtama?.nama || "................................");
 
-    // Aggregate Item
+    // Aggregate Item — PPTK is the recipient on the total receipt
     const aggregateData: KuitansiData = {
         nomor: fullNomor,
         tahunAnggaran: new Date().getFullYear().toString(),
         kodeRekening: rawData.subKegiatan?.kodeKegiatan || "-",
         sudahTerimaDari: `PENGGUNA ANGGARAN ${rawData.perangkatDaerah.nama.toUpperCase()} KAB.SANGGAU`,
         uangSejumlah: globalGrandTotal,
-        untukPembayaran: `Biaya Perjalanan Dinas ${rawData.jenisPerjadin} a.n. ${namaPenerimaPembayaran} ke ${tujuanList} sesuai ST No : ${rawData.noSuratTugas} dan SPPD No : 000.1.2.3/${rawData.noSPPD}, Tanggal ${tanggalPerjadin}`,
+        untukPembayaran: `Biaya Perjalanan Dinas ${jenisBiaya} a.n. ${namaPenerimaPembayaran} ke ${tujuanList} sesuai ST No : ${rawData.noSuratTugas} dan SPPD No : 000.1.2.3/${rawData.noSPPD}, Tanggal ${tanggalPerjadin}`,
         tempat: "Sanggau",
         tanggal: formattedDate,
-        rincian: undefined as any, // No detailed rincian for the aggregate receipt
+        rincian: undefined as any,
         bendahara: {
             nama: bendahara?.nama || "................................",
             pangkatGol: bendahara?.pangkatGol || "................................",
@@ -234,16 +234,18 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             pangkatGol: kepala?.pangkatGol || "................................",
             nip: kepala?.nip || "................................",
         },
+        // On the aggregate receipt, PPTK is the recipient
         penerima: {
-            nama: penerimaUtama?.nama || "................................",
-            nip: penerimaUtama?.nip || "................................",
-            pangkatGol: penerimaUtama?.pangkatGol || "................................",
-            jabatan: penerimaUtama?.jabatan || "Pegawai"
+            nama: pptkData?.nama || "................................",
+            nip: pptkData?.nip || "................................",
+            pangkatGol: pptkData?.pangkatGol || "................................",
+            jabatan: pptkData?.jabatan || "PPTK"
         },
         pptK: {
-            nama: pptk?.nama || "................................",
-            nip: pptk?.nip || "................................",
-            pangkatGol: pptk?.pangkatGol || "................................"
+            nama: pptkData?.nama || "................................",
+            nip: pptkData?.nip || "................................",
+            pangkatGol: pptkData?.pangkatGol || "................................",
+            jabatan: pptkData?.jabatan || "PPTK"
         }
     };
 

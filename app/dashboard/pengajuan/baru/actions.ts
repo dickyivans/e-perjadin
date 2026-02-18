@@ -15,8 +15,9 @@ export async function createPengajuan(data: {
     tujuan: string[];
     jenisPerjadin: string;
     pegawai: string[];
+    pptkNip?: string;
 }) {
-    const { uraian, pdId, subKegiatanId, tglMulai, tglSelesai, tujuan, jenisPerjadin, pegawai } = data;
+    const { uraian, pdId, subKegiatanId, tglMulai, tglSelesai, tujuan, jenisPerjadin, pegawai, pptkNip } = data;
 
     try {
         // Validasi input
@@ -87,6 +88,7 @@ export async function createPengajuan(data: {
                 noSPPD: "-",
                 asal: "Sanggau",
                 status: "PENGAJUAN",
+                pptkNip: pptkNip || null,
                 tujuan: {
                     create: tujuan.map((lokasi) => ({
                         namaKota: lokasi,

@@ -15,6 +15,7 @@ interface FormProps {
     daftarPD: PerangkatDaerah[];
     daftarBidang: Bidang[];
     daftarSubKegiatan: SubKegiatan[];
+    userPdId: number | null;
 }
 
 interface DropdownItem {
@@ -40,26 +41,25 @@ interface SearchableSelectProps {
 
 // --- REUSABLE DROPDOWN COMPONENT ---
 const SearchableSelect = ({
-                              label,
-                              currentLabel,
-                              type,
-                              items,
-                              onSelect,
-                              openDropdown,
-                              setOpenDropdown,
-                              searchQuery,
-                              setSearchQuery,
-                              disabled = false,
-                              placeholder = "Cari...",
-                              isSelected
-                          }: SearchableSelectProps) => (
+    label,
+    currentLabel,
+    type,
+    items,
+    onSelect,
+    openDropdown,
+    setOpenDropdown,
+    searchQuery,
+    setSearchQuery,
+    disabled = false,
+    placeholder = "Cari...",
+    isSelected
+}: SearchableSelectProps) => (
     <div className="space-y-1.5 flex-1 relative">
         <label className="text-sm font-semibold text-slate-700 ml-1">{label}</label>
         <div
             onClick={() => !disabled && setOpenDropdown(openDropdown === type ? null : type)}
-            className={`w-full px-4 py-2.5 bg-white border rounded-xl text-sm flex items-center justify-between transition-all ${
-                disabled ? 'bg-slate-50 border-slate-200 opacity-60' : 'border-slate-200 cursor-pointer hover:border-slate-300'
-            } ${openDropdown === type ? 'ring-2 ring-indigo-500/20 border-indigo-500' : ''}`}
+            className={`w-full px-4 py-2.5 bg-white border rounded-xl text-sm flex items-center justify-between transition-all ${disabled ? 'bg-slate-50 border-slate-200 opacity-60' : 'border-slate-200 cursor-pointer hover:border-slate-300'
+                } ${openDropdown === type ? 'ring-2 ring-indigo-500/20 border-indigo-500' : ''}`}
         >
             <span className={`truncate ${!isSelected ? 'text-slate-400' : 'text-slate-700 font-medium'}`}>
                 {currentLabel}
@@ -108,11 +108,12 @@ const SearchableSelect = ({
 
 // --- MAIN COMPONENT ---
 export default function FormPengajuan({
-                                          daftarPegawai,
-                                          daftarPD,
-                                          daftarBidang,
-                                          daftarSubKegiatan
-                                      }: FormProps) {
+    daftarPegawai,
+    daftarPD,
+    daftarBidang,
+    daftarSubKegiatan,
+    userPdId,
+}: FormProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
 
@@ -123,13 +124,27 @@ export default function FormPengajuan({
     const [selectedPD, setSelectedPD] = useState("");
     const [selectedBidang, setSelectedBidang] = useState("");
     const [selectedSubKeg, setSelectedSubKeg] = useState("");
+    const [selectedPPTK, setSelectedPPTK] = useState("");
+
+    // Controlled employee selection (fixes checkbox-disappearing bug)
+    const [selectedNips, setSelectedNips] = useState<string[]>([]);
+    // Filter tab: 'all' | 'selected'
+    const [pegawaiFilter, setPegawaiFilter] = useState<'all' | 'selected'>('all');
 
     // State UI Dropdown & Search
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [searchPegawai, setSearchPegawai] = useState("");
+    const [searchPPTK, setSearchPPTK] = useState("");
 
     const formRef = useRef<HTMLFormElement>(null);
+
+    // Pre-select the user's own PD on first render
+    useEffect(() => {
+        if (userPdId) {
+            setSelectedPD(userPdId.toString());
+        }
+    }, [userPdId]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -163,40 +178,53 @@ export default function FormPengajuan({
 
     // --- LOGIKA FILTER ---
     const filteredPD = useMemo(() =>
-            daftarPD.filter(pd => pd.nama.toLowerCase().includes(searchQuery.toLowerCase())),
+        daftarPD.filter(pd => pd.nama.toLowerCase().includes(searchQuery.toLowerCase())),
         [daftarPD, searchQuery]);
 
     const filteredBidang = useMemo(() =>
-            daftarBidang.filter(b =>
-                b.perangkatDaerahId === parseInt(selectedPD) &&
-                b.nama.toLowerCase().includes(searchQuery.toLowerCase())
-            ),
+        daftarBidang.filter(b =>
+            b.perangkatDaerahId === parseInt(selectedPD) &&
+            b.nama.toLowerCase().includes(searchQuery.toLowerCase())
+        ),
         [selectedPD, daftarBidang, searchQuery]);
 
     const filteredSubKeg = useMemo(() =>
-            daftarSubKegiatan.filter(s =>
-                s.bidangId === parseInt(selectedBidang) &&
-                (s.nama.toLowerCase().includes(searchQuery.toLowerCase()) || s.kodeKegiatan.includes(searchQuery))
-            ),
+        daftarSubKegiatan.filter(s =>
+            s.bidangId === parseInt(selectedBidang) &&
+            (s.nama.toLowerCase().includes(searchQuery.toLowerCase()) || s.kodeKegiatan.includes(searchQuery))
+        ),
         [selectedBidang, daftarSubKegiatan, searchQuery]);
 
-    const filteredPegawai = useMemo(() =>
-            daftarPegawai.filter(p =>
-                p.nama.toLowerCase().includes(searchPegawai.toLowerCase()) ||
-                p.nip.includes(searchPegawai)
-            ),
-        [daftarPegawai, searchPegawai]);
+    const filteredPegawai = useMemo(() => {
+        const bySearch = daftarPegawai.filter(p =>
+            p.nama.toLowerCase().includes(searchPegawai.toLowerCase()) ||
+            p.nip.includes(searchPegawai)
+        );
+        if (pegawaiFilter === 'selected') {
+            return bySearch.filter(p => selectedNips.includes(p.nip));
+        }
+        return bySearch;
+    }, [daftarPegawai, searchPegawai, pegawaiFilter, selectedNips]);
+
+    const filteredPPTK = useMemo(() =>
+        daftarPegawai.filter(p =>
+            p.nama.toLowerCase().includes(searchPPTK.toLowerCase()) ||
+            p.nip.includes(searchPPTK)
+        ),
+        [daftarPegawai, searchPPTK]);
 
     const activeSubKeg = useMemo(() =>
-            daftarSubKegiatan.find((s) => s.id === parseInt(selectedSubKeg)),
+        daftarSubKegiatan.find((s) => s.id === parseInt(selectedSubKeg)),
         [selectedSubKeg, daftarSubKegiatan]);
 
     const pdLabel = daftarPD.find(p => p.id.toString() === selectedPD)?.nama || "Pilih Perangkat Daerah";
     const bidangLabel = daftarBidang.find(b => b.id.toString() === selectedBidang)?.nama || "Pilih Bidang / Bagian";
     const subKegLabel = activeSubKeg ? `${activeSubKeg.kodeKegiatan} - ${activeSubKeg.nama}` : "Pilih Sub Kegiatan";
+    const pptkLabel = selectedPPTK ? (daftarPegawai.find(p => p.nip === selectedPPTK)?.nama || "Pilih PPTK") : "Pilih PPTK";
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        const formData = new FormData(e.currentTarget);
 
         // Validasi anggaran
         if (!selectedSubKeg) return alert("Mohon lengkapi informasi anggaran!");
@@ -205,10 +233,8 @@ export default function FormPengajuan({
         const validTujuan = listTujuan.filter(t => t.trim() !== "");
         if (validTujuan.length === 0) return alert("Mohon isi minimal satu lokasi!");
 
-        // Validasi pegawai
-        const formData = new FormData(e.currentTarget);
-        const pegawaiList = formData.getAll("pegawai") as string[];
-        if (pegawaiList.length === 0) return alert("Mohon pilih minimal satu pelaksana!");
+        // Validasi pegawai — use controlled state instead of FormData
+        if (selectedNips.length === 0) return alert("Mohon pilih minimal satu pelaksana!");
 
         // Validasi tanggal
         const tglMulai = formData.get("tglMulai") as string;
@@ -227,7 +253,8 @@ export default function FormPengajuan({
             tglSelesai,
             tujuan: validTujuan,
             jenisPerjadin: formData.get("jenisPerjadin") as string,
-            pegawai: pegawaiList,
+            pegawai: selectedNips,
+            pptkNip: selectedPPTK || undefined,
         };
 
         try {
@@ -416,7 +443,7 @@ export default function FormPengajuan({
                 </div>
             </div>
 
-            {/* KOLOM KANAN: PILIH PELAKSANA */}
+            {/* KOLOM KANAN: PILIH PELAKSANA & PPTK */}
             <div className="space-y-6">
                 <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col h-[600px]">
                     <div className="flex items-center justify-between mb-4">
@@ -437,20 +464,109 @@ export default function FormPengajuan({
                         />
                     </div>
 
+                    {/* Filter tabs */}
+                    <div className="flex gap-2 mb-3">
+                        <button
+                            type="button"
+                            onClick={() => setPegawaiFilter('all')}
+                            className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all ${pegawaiFilter === 'all'
+                                ? 'bg-indigo-600 text-white shadow-sm'
+                                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                                }`}
+                        >
+                            Semua
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setPegawaiFilter('selected')}
+                            className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all ${pegawaiFilter === 'selected'
+                                ? 'bg-indigo-600 text-white shadow-sm'
+                                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                                }`}
+                        >
+                            Dipilih {selectedNips.length > 0 && `(${selectedNips.length})`}
+                        </button>
+                    </div>
+
                     <div className="flex-1 overflow-y-auto pr-2 space-y-2">
-                        {filteredPegawai.map((p) => (
-                            <label key={p.nip} className="flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-50 border border-slate-100 cursor-pointer transition-all group has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200">
-                                <input
-                                    type="checkbox"
-                                    name="pegawai"
-                                    value={p.nip}
-                                    className="w-5 h-5 rounded-lg border-slate-300 text-indigo-600"
-                                />
+                        {filteredPegawai.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center h-full text-slate-300 gap-2">
+                                <Users className="w-8 h-8" />
+                                <p className="text-xs font-semibold">
+                                    {pegawaiFilter === 'selected' ? 'Belum ada pelaksana dipilih' : 'Tidak ada data'}
+                                </p>
+                            </div>
+                        ) : (
+                            filteredPegawai.map((p) => (
+                                <label key={p.nip} className="flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-50 border border-slate-100 cursor-pointer transition-all group has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200">
+                                    <input
+                                        type="checkbox"
+                                        name="pegawai"
+                                        value={p.nip}
+                                        checked={selectedNips.includes(p.nip)}
+                                        onChange={(e) => {
+                                            if (e.target.checked) {
+                                                setSelectedNips(prev => [...prev, p.nip]);
+                                            } else {
+                                                setSelectedNips(prev => prev.filter(n => n !== p.nip));
+                                            }
+                                        }}
+                                        className="w-5 h-5 rounded-lg border-slate-300 text-indigo-600"
+                                    />
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-bold text-slate-700 truncate group-hover:text-indigo-600">{p.nama}</p>
+                                        <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{p.nip}</p>
+                                    </div>
+                                </label>
+                            ))
+                        )}
+                    </div>
+                </div>
+
+                {/* PILIH PPTK */}
+                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                    <div className="flex items-center gap-2 text-indigo-600 font-bold">
+                        <Users className="w-5 h-5" />
+                        <span>Pilih PPTK</span>
+                        <span className="text-xs text-slate-400 font-normal">(Pejabat Pelaksana Teknis Kegiatan)</span>
+                    </div>
+
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <input
+                            type="text"
+                            placeholder="Cari Nama atau NIP PPTK..."
+                            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white focus:border-indigo-500 transition-all"
+                            value={searchPPTK}
+                            onChange={(e) => setSearchPPTK(e.target.value)}
+                        />
+                    </div>
+
+                    {selectedPPTK && (
+                        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
+                            <div>
+                                <p className="text-sm font-bold text-emerald-700">{daftarPegawai.find(p => p.nip === selectedPPTK)?.nama}</p>
+                                <p className="text-[10px] text-emerald-500 font-semibold tracking-wider uppercase">{selectedPPTK}</p>
+                            </div>
+                            <button type="button" onClick={() => setSelectedPPTK("")} className="text-xs text-rose-500 hover:text-rose-700 font-semibold">Hapus</button>
+                        </div>
+                    )}
+
+                    <div className="max-h-48 overflow-y-auto space-y-1.5">
+                        {filteredPPTK.map((p) => (
+                            <div
+                                key={p.nip}
+                                onClick={() => { setSelectedPPTK(p.nip); setSearchPPTK(""); }}
+                                className={`flex items-center gap-3 p-3 rounded-2xl border cursor-pointer transition-all ${selectedPPTK === p.nip
+                                    ? 'bg-indigo-50 border-indigo-200'
+                                    : 'hover:bg-slate-50 border-slate-100'
+                                    }`}
+                            >
                                 <div className="min-w-0">
-                                    <p className="text-sm font-bold text-slate-700 truncate group-hover:text-indigo-600">{p.nama}</p>
+                                    <p className="text-sm font-bold text-slate-700 truncate">{p.nama}</p>
                                     <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{p.nip}</p>
                                 </div>
-                            </label>
+                            </div>
                         ))}
                     </div>
                 </div>

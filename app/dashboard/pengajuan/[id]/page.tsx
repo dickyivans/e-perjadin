@@ -72,7 +72,8 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                 include: {
                     pegawai: true
                 }
-            }
+            },
+            pptk: true,
         }
     });
 
@@ -384,6 +385,21 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                 </div>
                             ))}
                         </div>
+
+                        {/* PPTK Info */}
+                        {rawData.pptk && (
+                            <div className="mt-5 pt-5 border-t border-slate-700/50 relative z-10">
+                                <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-3">PPTK</p>
+                                <div className="p-4 bg-slate-800/40 rounded-3xl border border-slate-700/50 flex items-center gap-4">
+                                    <div className="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-xs shrink-0">{rawData.pptk.nama.charAt(0)}</div>
+                                    <div className="min-w-0">
+                                        <p className="font-bold text-xs truncate">{rawData.pptk.nama}</p>
+                                        <p className="text-[10px] text-slate-400 font-mono tracking-tighter">{rawData.pptk.nip}</p>
+                                        <p className="text-[10px] text-slate-500 truncate">{rawData.pptk.jabatan}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm">
