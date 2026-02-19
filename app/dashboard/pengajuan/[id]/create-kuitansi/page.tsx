@@ -153,12 +153,13 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             tanggal: formattedDate,
 
             rincian: {
-                uangHarian: {
+                biayaTambahanList: costs.map(c => ({
+                    label: c.keterangan || "Biaya Tambahan",
                     jml: days,
                     satuan: "Hari",
-                    harga: dailyRate,
-                    total: totalBiayaLain
-                },
+                    harga: days > 0 ? Number(c.jumlah) / days : 0,
+                    total: Number(c.jumlah)
+                })),
                 penginapan: {
                     jml: hotelQty,
                     satuan: hotelLabel,
@@ -206,6 +207,22 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
     const globalBiayaPegawai = rawData.biayaPegawai.reduce((acc, curr) => acc + Number(curr.jumlah), 0);
     const globalGrandTotal = globalTransport + globalHotel + globalBiayaPegawai;
 
+    // Aggregate additional costs by description (keterangan)
+    const aggregateBiayaMap = new Map<string, number>();
+    rawData.biayaPegawai.forEach(b => {
+        const key = b.keterangan || "Biaya Tambahan";
+        const current = aggregateBiayaMap.get(key) || 0;
+        aggregateBiayaMap.set(key, current + Number(b.jumlah));
+    });
+
+    const aggregateBiayaList = Array.from(aggregateBiayaMap.entries()).map(([label, total]) => ({
+        label,
+        jml: rawData.jumlahHari, // Assuming same duration for everyone
+        satuan: "Hari",
+        harga: rawData.jumlahHari > 0 ? total / rawData.jumlahHari : 0,
+        total
+    }));
+
     const penerimaUtama = rawData.pegawai[0]?.pegawai;
     const jumlahPegawai = rawData.pegawai.length;
     const namaPenerimaPembayaran = jumlahPegawai > 1
@@ -222,7 +239,21 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         untukPembayaran: `Biaya Perjalanan Dinas ${jenisBiaya} a.n. ${namaPenerimaPembayaran} ke ${tujuanList} sesuai ST No : ${rawData.noSuratTugas} dan SPPD No : 000.1.2.3/${rawData.noSPPD}, Tanggal ${tanggalPerjadin}`,
         tempat: "Sanggau",
         tanggal: formattedDate,
-        rincian: undefined as any,
+        rincian: {
+            biayaTambahanList: aggregateBiayaList,
+            penginapan: {
+                jml: 1, // Global aggregate usually just shows total
+                satuan: "Paket",
+                harga: globalHotel,
+                total: globalHotel
+            },
+            transport: {
+                jml: 1,
+                satuan: "Paket",
+                harga: globalTransport,
+                total: globalTransport
+            }
+        },
         bendahara: {
             nama: bendahara?.nama || "................................",
             pangkatGol: bendahara?.pangkatGol || "................................",
@@ -246,7 +277,8 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             nip: pptkData?.nip || "................................",
             pangkatGol: pptkData?.pangkatGol || "................................",
             jabatan: pptkData?.jabatan || "PPTK"
-        }
+        },
+        isAggregate: true
     };
 
     const kopData = rawData.perangkatDaerah;

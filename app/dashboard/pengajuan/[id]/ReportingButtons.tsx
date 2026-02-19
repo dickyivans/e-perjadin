@@ -45,12 +45,16 @@ interface HotelItem {
     file?: File;
 }
 
+interface BiayaTambahanItem {
+    jumlah: number;
+    keterangan: string;
+}
+
 interface PegawaiData {
     pegawaiNip: string;
     nama: string;
     isTanpaHotel: boolean;
-    biayaTambahan: number;
-    keteranganTambahan: string;
+    biayaTambahanList: BiayaTambahanItem[];
     kendaraan: TravelItem[];
     penginapan: HotelItem[];
 }
@@ -70,8 +74,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
             pegawaiNip: p.nip,
             nama: p.nama,
             isTanpaHotel: false,
-            biayaTambahan: 0,
-            keteranganTambahan: '',
+            biayaTambahanList: [{ jumlah: 0, keterangan: '' }],
             kendaraan: [{ jenis: '', namaTravel: '', dari: '', tujuan: '', harga: 0 }],
             penginapan: [{ namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]
         }))
@@ -182,11 +185,24 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                             })
                         );
 
+                        // Format data biaya tambahan untuk dikirim ke server
+                        // Kita kirim array biaya tambahan, nanti di server loop
+                        const biayaTambahanFinal = pegawaiData.biayaTambahanList
+                            .filter(b => b.jumlah > 0) // Filter yang kosong
+                            .map(b => ({
+                                jumlah: b.jumlah,
+                                keterangan: b.keterangan || 'Biaya Tambahan'
+                            }));
+
+                        // Jika kosong, kirim array kosong atau sesuaikan dengan kebutuhan server
+                        // Di server (actions.ts), logic lama menerima satu 'biayaTambahan' dan 'keteranganTambahan'
+                        // Kita perlu update actions.ts juga agar menerima array.
+                        // Untuk sementara, kita pass object baru yang sesuai dengan perubahan di actions.ts nanti.
+
                         return {
                             pegawaiNip: pegawaiData.pegawaiNip,
                             isTanpaHotel: pegawaiData.isTanpaHotel,
-                            biayaTambahan: Number(pegawaiData.biayaTambahan) || 0,
-                            keteranganTambahan: pegawaiData.keteranganTambahan,
+                            biayaTambahanList: biayaTambahanFinal, // Kirim list
                             kendaraan: kendaraanFinal,
                             penginapan: penginapanFinal
                         };
@@ -195,7 +211,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
 
                 const res = await submitReporting(id, {
                     urlLaporan: urlLpd,
-                    dataPegawai: dataPegawai
+                    dataPegawai: dataPegawai as any // Type assertion sementara sampai actions.ts diupdate
                 });
 
                 Swal.close();
@@ -213,8 +229,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                             pegawaiNip: p.nip,
                             nama: p.nama,
                             isTanpaHotel: false,
-                            biayaTambahan: 0,
-                            keteranganTambahan: '',
+                            biayaTambahanList: [{ jumlah: 0, keterangan: '' }],
                             kendaraan: [{ jenis: '', namaTravel: '', dari: '', tujuan: '', harga: 0 }],
                             penginapan: [{ namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]
                         }))
@@ -254,8 +269,8 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                                         <div className="mt-2 flex items-center gap-2 text-indigo-600">
                                             <User size={14} />
                                             <span className="text-xs font-bold">
-                        {currentPegawai.nama} ({currentPegawaiIndex + 1}/{pegawai.length})
-                      </span>
+                                                {currentPegawai.nama} ({currentPegawaiIndex + 1}/{pegawai.length})
+                                            </span>
                                         </div>
                                     )}
                                 </div>
@@ -282,15 +297,14 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
 
                                     return (
                                         <div key={s.id} className="relative z-10 flex flex-col items-center gap-2">
-                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 shadow-md ${
-                                                isCurrent ? 'bg-indigo-600 text-white scale-110 ring-4 ring-indigo-100' :
+                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 shadow-md ${isCurrent ? 'bg-indigo-600 text-white scale-110 ring-4 ring-indigo-100' :
                                                     isActive ? 'bg-indigo-500 text-white' : 'bg-white text-slate-400 border border-slate-200'
-                                            }`}>
+                                                }`}>
                                                 <Icon size={18} />
                                             </div>
                                             <span className={`text-[10px] font-black uppercase tracking-tighter ${isActive ? 'text-indigo-600' : 'text-slate-400'}`}>
-                        {s.name}
-                      </span>
+                                                {s.name}
+                                            </span>
                                         </div>
                                     );
                                 })}
@@ -319,10 +333,8 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                                 )}
                                 {step === 4 && (
                                     <StepBiayaTambahan
-                                        biaya={currentPegawai.biayaTambahan}
-                                        setBiaya={(val) => updatePegawaiData(currentPegawaiIndex, 'biayaTambahan', val)}
-                                        ket={currentPegawai.keteranganTambahan}
-                                        setKet={(val) => updatePegawaiData(currentPegawaiIndex, 'keteranganTambahan', val)}
+                                        items={currentPegawai.biayaTambahanList}
+                                        setItems={(items) => updatePegawaiData(currentPegawaiIndex, 'biayaTambahanList', items)}
                                         pegawaiNama={currentPegawai.nama}
                                     />
                                 )}
@@ -335,9 +347,8 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                             <button
                                 onClick={prevStep}
                                 disabled={step === 1}
-                                className={`flex items-center gap-2 px-6 py-2 rounded-2xl font-bold text-sm transition-all ${
-                                    step === 1 ? 'opacity-0 pointer-events-none' : 'text-slate-500 hover:bg-slate-200'
-                                }`}
+                                className={`flex items-center gap-2 px-6 py-2 rounded-2xl font-bold text-sm transition-all ${step === 1 ? 'opacity-0 pointer-events-none' : 'text-slate-500 hover:bg-slate-200'
+                                    }`}
                             >
                                 <ChevronLeft size={18} /> Sebelumnya
                             </button>
@@ -639,43 +650,76 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
     );
 };
 
-const StepBiayaTambahan = ({ biaya, setBiaya, ket, setKet, pegawaiNama }: {
-    biaya: number,
-    setBiaya: (n: number) => void,
-    ket: string,
-    setKet: (s: string) => void,
+const StepBiayaTambahan = ({ items, setItems, pegawaiNama }: {
+    items: BiayaTambahanItem[],
+    setItems: (items: BiayaTambahanItem[]) => void,
     pegawaiNama: string
-}) => (
-    <div className="space-y-4 animate-in slide-in-from-right-4 duration-300">
-        <div className="flex justify-between items-center mb-2">
-            <div>
-                <h4 className="font-bold text-slate-800">Biaya Representasi / Lainnya</h4>
-                <p className="text-xs text-slate-500 mt-1">Untuk: <span className="font-bold text-indigo-600">{pegawaiNama}</span></p>
+}) => {
+    const addItem = () => {
+        setItems([...items, { jumlah: 0, keterangan: '' }]);
+    };
+
+    const removeItem = (index: number) => {
+        if (items.length > 1) {
+            setItems(items.filter((_, i) => i !== index));
+        }
+    };
+
+    const updateItem = (index: number, field: keyof BiayaTambahanItem, value: BiayaTambahanItem[keyof BiayaTambahanItem]) => {
+        const newItems = [...items];
+        newItems[index] = { ...newItems[index], [field]: value };
+        setItems(newItems);
+    };
+
+    return (
+        <div className="space-y-4 animate-in slide-in-from-right-4 duration-300">
+            <div className="flex justify-between items-center mb-2">
+                <div>
+                    <h4 className="font-bold text-slate-800">Biaya Harian / Saku / Representasi</h4>
+                    <p className="text-xs text-slate-500 mt-1">Untuk: <span className="font-bold text-indigo-600">{pegawaiNama}</span></p>
+                </div>
+                <button
+                    onClick={addItem}
+                    className="text-[10px] font-black uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg hover:bg-indigo-600 hover:text-white transition-all"
+                >
+                    + Tambah Biaya
+                </button>
             </div>
+
+            {items.map((item, index) => (
+                <div key={index} className="bg-indigo-50/50 p-6 rounded-[2rem] border border-indigo-100/50 space-y-4 mb-4 relative group">
+                    {items.length > 1 && (
+                        <button
+                            onClick={() => removeItem(index)}
+                            className="absolute -right-2 -top-2 w-8 h-8 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-all z-10"
+                        >
+                            <Trash2 size={14} />
+                        </button>
+                    )}
+                    <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Jenis / Keterangan</label>
+                        <input
+                            placeholder="Contoh: Uang Harian, Uang Saku, atau Representasi"
+                            className="w-full text-xs p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium shadow-sm"
+                            value={item.keterangan}
+                            onChange={(e) => updateItem(index, 'keterangan', e.target.value)}
+                        />
+                    </div>
+                    <div className="space-y-1">
+                        <label className="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Jumlah (Rp)</label>
+                        <input
+                            type="number"
+                            placeholder="0"
+                            className="w-full text-sm p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-black text-indigo-700 shadow-sm"
+                            value={item.jumlah || ''}
+                            onChange={(e) => updateItem(index, 'jumlah', Number(e.target.value))}
+                        />
+                    </div>
+                </div>
+            ))}
         </div>
-        <div className="bg-indigo-50/50 p-6 rounded-[2rem] border border-indigo-100/50 space-y-4">
-            <div className="space-y-1">
-                <label className="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Total Biaya Tambahan (Rp)</label>
-                <input
-                    type="number"
-                    placeholder="0"
-                    className="w-full text-sm p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-black text-indigo-700 shadow-sm"
-                    value={biaya || ''}
-                    onChange={(e) => setBiaya(Number(e.target.value))}
-                />
-            </div>
-            <div className="space-y-1">
-                <label className="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Keterangan Tambahan</label>
-                <input
-                    placeholder="Contoh: Uang Harian & Representasi"
-                    className="w-full text-xs p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium shadow-sm"
-                    value={ket}
-                    onChange={(e) => setKet(e.target.value)}
-                />
-            </div>
-        </div>
-    </div>
-);
+    );
+};
 
 const StepFinalisasi = ({ pegawaiList }: { pegawaiList: PegawaiData[] }) => {
     const calculateTotal = (pegawai: PegawaiData) => {
@@ -690,7 +734,7 @@ const StepFinalisasi = ({ pegawaiList }: { pegawaiList: PegawaiData[] }) => {
             );
         }
 
-        return totalKendaraan + totalPenginapan + (Number(pegawai.biayaTambahan) || 0);
+        return totalKendaraan + totalPenginapan + pegawai.biayaTambahanList.reduce((sum, b) => sum + (Number(b.jumlah) || 0), 0);
     };
 
     const grandTotal = pegawaiList.reduce((sum, p) => sum + calculateTotal(p), 0);
@@ -734,13 +778,13 @@ const StepFinalisasi = ({ pegawaiList }: { pegawaiList: PegawaiData[] }) => {
                                 <p className="font-bold text-slate-700">
                                     Rp {(pegawai.isTanpaHotel ? 300000 :
                                         pegawai.penginapan.reduce((s, h) => s + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0)
-                                ).toLocaleString('id-ID')}
+                                    ).toLocaleString('id-ID')}
                                 </p>
                             </div>
                             <div className="bg-white p-3 rounded-xl">
                                 <p className="text-slate-400 font-bold mb-1">Lain-lain</p>
                                 <p className="font-bold text-slate-700">
-                                    Rp {(Number(pegawai.biayaTambahan) || 0).toLocaleString('id-ID')}
+                                    Rp {pegawai.biayaTambahanList.reduce((sum, b) => sum + (Number(b.jumlah) || 0), 0).toLocaleString('id-ID')}
                                 </p>
                             </div>
                         </div>

@@ -181,8 +181,10 @@ export async function approvePengajuan(
 interface DataPegawaiInput {
     pegawaiNip: string;
     isTanpaHotel: boolean;
-    biayaTambahan: number | string;
-    keteranganTambahan: string;
+    biayaTambahanList: {
+        jumlah: number;
+        keterangan: string;
+    }[];
     kendaraan: {
         jenis: string;
         dari: string;
@@ -316,7 +318,8 @@ export async function submitReporting(
                     });
                 });
 
-                totalBiayaSeluruhPegawai += (totalK + totalP + (Number(item.biayaTambahan) || 0));
+                const totalBiayaTambahan = (item.biayaTambahanList || []).reduce((sum, b) => sum + (Number(b.jumlah) || 0), 0);
+                totalBiayaSeluruhPegawai += (totalK + totalP + totalBiayaTambahan);
             }
 
             // 4. Batch Insert (parallel - reduces round-trips)
@@ -328,12 +331,16 @@ export async function submitReporting(
             // 5. Create BiayaTambahanPegawai entries
             const biayaTambahanToCreate: { pengajuanId: string; pegawaiNip: string; jumlah: Prisma.Decimal; keterangan: string | null }[] = [];
             for (const item of data.dataPegawai) {
-                if (Number(item.biayaTambahan) > 0) {
-                    biayaTambahanToCreate.push({
-                        pengajuanId: id,
-                        pegawaiNip: item.pegawaiNip,
-                        jumlah: new Prisma.Decimal(item.biayaTambahan),
-                        keterangan: item.keteranganTambahan || null,
+                if (item.biayaTambahanList && item.biayaTambahanList.length > 0) {
+                    item.biayaTambahanList.forEach(biaya => {
+                        if (Number(biaya.jumlah) > 0) {
+                            biayaTambahanToCreate.push({
+                                pengajuanId: id,
+                                pegawaiNip: item.pegawaiNip,
+                                jumlah: new Prisma.Decimal(biaya.jumlah),
+                                keterangan: biaya.keterangan || null,
+                            });
+                        }
                     });
                 }
             }
