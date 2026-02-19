@@ -148,7 +148,13 @@ export interface KuitansiData {
     tanggal: string;
 
     rincian: {
-        uangHarian: { jml: number; satuan: string; harga: number; total: number };
+        biayaTambahanList: Array<{  // Changed from single object to array
+            label: string;
+            jml: number;
+            satuan: string;
+            harga: number;
+            total: number;
+        }>;
         penginapan: { jml: number; satuan: string; harga: number; persen?: number; total: number };
         transport: { jml: number; satuan: string; harga: number; total: number };
     };
@@ -176,6 +182,7 @@ export interface KuitansiData {
         pangkatGol: string;
         jabatan?: string;
     };
+    isAggregate?: boolean;
 }
 
 interface KuitansiProps {
@@ -239,7 +246,9 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                 </View>
                             </View>
 
-                            <Text style={styles.title}>BUKTI PEMBAYARAN</Text>
+                            <Text style={styles.title}>
+                                BUKTI PEMBAYARAN
+                            </Text>
 
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 }}>
                                 <View style={{ flexDirection: 'row' }}>
@@ -281,28 +290,54 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                 <View style={styles.row}>
                                     <Text style={styles.label}>Untuk pembayaran</Text>
                                     <Text style={styles.separator}>:</Text>
-                                    <Text style={styles.value}>{data.untukPembayaran}</Text>
+                                    <Text style={styles.value}>{data.untukPembayaran}
+                                        {data.rincian && !data.isAggregate && (<Text style={{ fontSize: 9, marginBottom: 2 }}> dengan rincian :</Text>)}
+                                    </Text>
                                 </View>
 
-                                {/* RINCIAN */}
-                                {data.rincian && (
-                                    <View style={{ marginLeft: 110, marginRight: 70, marginBottom: 5 }}>
-                                        <Text style={{ fontSize: 9, marginBottom: 2 }}>dengan rincian :</Text>
-                                        <RincianRow number="1" label="Uang Harian" {...data.rincian.uangHarian} />
-                                        <RincianRow number="2" label="Uang Penginapan" {...data.rincian.penginapan} />
-                                        <RincianRow number="3" label="Uang Transportasi" {...data.rincian.transport} />
+                                {/* RINCIAN - hidden for aggregate receipts */}
+                                {data.rincian && !data.isAggregate && (() => {
+                                    const showPenginapan = data.rincian.penginapan.total > 0;
+                                    let nextNumber = data.rincian.biayaTambahanList.length;
+                                    const penginapanNumber = ++nextNumber;
+                                    const transportNumber = showPenginapan ? ++nextNumber : penginapanNumber;
+                                    return (
+                                        <View style={{ marginLeft: 110, marginRight: 70, marginBottom: 5 }}>
+                                            {data.rincian.biayaTambahanList.map((item, idx) => (
+                                                <RincianRow
+                                                    key={`biaya-${idx}`}
+                                                    number={(idx + 1).toString()}
+                                                    label={item.label}
+                                                    jml={item.jml}
+                                                    satuan={item.satuan}
+                                                    harga={item.harga}
+                                                    total={item.total}
+                                                />
+                                            ))}
 
-                                        <View style={{ borderTop: 2, borderColor: '#000', marginTop: 2, paddingTop: 2, flexDirection: 'row', alignItems: 'center' }}>
-                                            {/* spacer agar = Rp sejajar dengan baris di atas */}
-                                            <Text style={{ fontSize: 9, flex: 1 }}></Text>
-                                            <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight: 'bold' }}>=</Text>
-                                            <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight: 'bold', paddingRight: 1 }}>Rp</Text>
-                                            <Text style={{ fontSize: 9, width: 50, textAlign: 'right', fontWeight: 'bold' }}>
-                                                {Number(data.uangSejumlah).toLocaleString('id-ID')}
-                                            </Text>
+                                            <RincianRow
+                                                number={penginapanNumber.toString()}
+                                                label="Uang Penginapan"
+                                                {...data.rincian.penginapan}
+                                            />
+                                            <RincianRow
+                                                number={transportNumber.toString()}
+                                                label="Uang Transportasi"
+                                                {...data.rincian.transport}
+                                            />
+
+                                            <View style={{ borderTop: 2, borderColor: '#000', marginTop: 2, paddingTop: 2, flexDirection: 'row', alignItems: 'center' }}>
+                                                {/* spacer agar = Rp sejajar dengan baris di atas */}
+                                                <Text style={{ fontSize: 9, flex: 1 }}></Text>
+                                                <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight: 'bold' }}>=</Text>
+                                                <Text style={{ fontSize: 9, width: 19, textAlign: 'right', fontWeight: 'bold', paddingRight: 1 }}>Rp</Text>
+                                                <Text style={{ fontSize: 9, width: 50, textAlign: 'right', fontWeight: 'bold' }}>
+                                                    {Number(data.uangSejumlah).toLocaleString('id-ID')}
+                                                </Text>
+                                            </View>
                                         </View>
-                                    </View>
-                                )}
+                                    );
+                                })()}
 
                                 {/* Jumlah - jajar genjang */}
                                 <View style={[styles.row, { alignItems: 'center' }]}>
@@ -343,7 +378,7 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                     <Text style={styles.signatureNip}>NIP. {data.kepala.nip}</Text>
                                 </View>
 
-                                {data.rincian && data.pptK && (
+                                {data.rincian && data.pptK && !data.isAggregate && (
                                     <View style={styles.signatureBox}>
                                         <Text style={styles.signatureTextblank}>aaa</Text>
                                         <Text style={styles.signatureText}>Pejabat Pelaksana Teknis</Text>
