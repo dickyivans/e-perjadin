@@ -247,7 +247,7 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                             </View>
 
                             <Text style={styles.title}>
-                                BUKTI PEMBAYARAN {data.isAggregate ? "(REKAPITULASI)" : ""}
+                                BUKTI PEMBAYARAN
                             </Text>
 
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 5 }}>
