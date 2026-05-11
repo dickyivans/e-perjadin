@@ -329,6 +329,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                                         isTanpaHotel={currentPegawai.isTanpaHotel}
                                         setIsTanpaHotel={(val) => updatePegawaiData(currentPegawaiIndex, 'isTanpaHotel', val)}
                                         pegawaiNama={currentPegawai.nama}
+                                        jumlahHari={data.jumlahHari}
                                     />
                                 )}
                                 {step === 4 && (
@@ -338,7 +339,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                                         pegawaiNama={currentPegawai.nama}
                                     />
                                 )}
-                                {step === 5 && <StepFinalisasi pegawaiList={pegawaiDataList} />}
+                                {step === 5 && <StepFinalisasi pegawaiList={pegawaiDataList} jumlahHari={data.jumlahHari} />}
                             </div>
                         </div>
 
@@ -518,13 +519,17 @@ const StepKendaraan = ({ items, setItems, pegawaiNama }: {
     );
 };
 
-const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama }: {
+const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama, jumlahHari }: {
     items: HotelItem[],
     setItems: (items: HotelItem[]) => void,
     isTanpaHotel: boolean,
     setIsTanpaHotel: (v: boolean) => void,
-    pegawaiNama: string
+    pegawaiNama: string,
+    jumlahHari: number
 }) => {
+    const TARIF_PENGINAPAN_PER_HARI = 500000;
+    const opsi30Total = Math.round(jumlahHari * TARIF_PENGINAPAN_PER_HARI * 0.3);
+
     const addItem = () => {
         setItems([...items, { namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]);
     };
@@ -556,7 +561,7 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
                             onChange={(e) => setIsTanpaHotel(e.target.checked)}
                             className="w-4 h-4 rounded border-slate-300 text-indigo-600"
                         />
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Opsi 30% (Rp 300.000)</span>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Opsi 30% (Rp {opsi30Total.toLocaleString('id-ID')})</span>
                     </label>
                     <button
                         onClick={addItem}
@@ -571,7 +576,9 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
             {isTanpaHotel ? (
                 <div className="p-6 bg-amber-50 rounded-2xl border border-amber-200 text-center">
                     <p className="text-sm text-amber-800 font-bold">Mode Opsi 30% Aktif</p>
-                    <p className="text-xs text-amber-600 mt-1">Biaya penginapan akan dihitung Rp 300.000</p>
+                    <p className="text-xs text-amber-600 mt-1">
+                        Biaya penginapan dihitung {jumlahHari} hari × Rp {TARIF_PENGINAPAN_PER_HARI.toLocaleString('id-ID')} × 30% = Rp {opsi30Total.toLocaleString('id-ID')}
+                    </p>
                 </div>
             ) : (
                 <div>
