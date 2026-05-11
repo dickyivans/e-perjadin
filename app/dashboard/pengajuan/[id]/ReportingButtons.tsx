@@ -528,7 +528,7 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
     jumlahHari: number
 }) => {
     const TARIF_PENGINAPAN_PER_HARI = 500000;
-    const opsi30Total = Math.round(jumlahHari * TARIF_PENGINAPAN_PER_HARI * 0.3);
+    const opsi30Total = Math.round((jumlahHari-1) * TARIF_PENGINAPAN_PER_HARI * 0.3);
 
     const addItem = () => {
         setItems([...items, { namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]);
