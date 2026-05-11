@@ -728,13 +728,16 @@ const StepBiayaTambahan = ({ items, setItems, pegawaiNama }: {
     );
 };
 
-const StepFinalisasi = ({ pegawaiList }: { pegawaiList: PegawaiData[] }) => {
+const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[], jumlahHari: number }) => {
+    const TARIF_PENGINAPAN_PER_HARI = 500000;
+    const opsi30Total = Math.round(jumlahHari * TARIF_PENGINAPAN_PER_HARI * 0.3);
+
     const calculateTotal = (pegawai: PegawaiData) => {
         const totalKendaraan = pegawai.kendaraan.reduce((sum, k) => sum + (Number(k.harga) || 0), 0);
         let totalPenginapan = 0;
 
         if (pegawai.isTanpaHotel) {
-            totalPenginapan = 300000;
+            totalPenginapan = opsi30Total;
         } else {
             totalPenginapan = pegawai.penginapan.reduce((sum, h) =>
                 sum + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0
