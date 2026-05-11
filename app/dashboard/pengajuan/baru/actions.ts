@@ -222,7 +222,7 @@ export async function submitReporting(
             // 1. Ambil data pengajuan dasar
             const pengajuan = await tx.pengajuan.findUnique({
                 where: { id },
-                select: { subKegiatanId: true, noSPPD: true }
+                select: { subKegiatanId: true, noSPPD: true, jumlahHari: true }
             });
             if (!pengajuan) throw new Error("Data pengajuan tidak ditemukan");
 
@@ -256,13 +256,18 @@ export async function submitReporting(
             const allPenginapan: PenginapanCreateInput[] = [];
             let totalBiayaSeluruhPegawai = 0;
 
+            // Calculate opsi 30% penginapan dynamically
+            const TARIF_PENGINAPAN_PER_HARI = 500000;
+            const jumlahMalam = Math.max(pengajuan.jumlahHari - 1, 1);
+            const opsi30Total = Math.round(jumlahMalam * TARIF_PENGINAPAN_PER_HARI * 0.3);
+
             // 3. Mapping data & perhitungan biaya
             for (const item of data.dataPegawai) {
                 const totalK = item.kendaraan.reduce((sum, v) => sum + (Number(v.harga) || 0), 0);
                 let totalP = 0;
 
                 if (item.isTanpaHotel) {
-                    totalP = 300000;
+                    totalP = opsi30Total;
                     allPenginapan.push({
                         pengajuanId: id,
                         pegawaiNip: item.pegawaiNip,
@@ -270,9 +275,9 @@ export async function submitReporting(
                         kota: "-",
                         checkIn: new Date(),
                         checkOut: new Date(),
-                        jumlahMalam: 1,
-                        hargaPerMalam: 300000,
-                        totalHarga: 300000,
+                        jumlahMalam: jumlahMalam,
+                        hargaPerMalam: TARIF_PENGINAPAN_PER_HARI,
+                        totalHarga: opsi30Total,
                     });
                 } else {
                     const validPenginapan = (item.penginapan || []).filter(p => {

@@ -528,7 +528,8 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
     jumlahHari: number
 }) => {
     const TARIF_PENGINAPAN_PER_HARI = 500000;
-    const opsi30Total = Math.round((jumlahHari-1) * TARIF_PENGINAPAN_PER_HARI * 0.3);
+    const jumlahMalam = Math.max(jumlahHari - 1, 1);
+    const opsi30Total = Math.round(jumlahMalam * TARIF_PENGINAPAN_PER_HARI * 0.3);
 
     const addItem = () => {
         setItems([...items, { namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]);
@@ -577,7 +578,7 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
                 <div className="p-6 bg-amber-50 rounded-2xl border border-amber-200 text-center">
                     <p className="text-sm text-amber-800 font-bold">Mode Opsi 30% Aktif</p>
                     <p className="text-xs text-amber-600 mt-1">
-                        Biaya penginapan dihitung {jumlahHari} hari × Rp {TARIF_PENGINAPAN_PER_HARI.toLocaleString('id-ID')} × 30% = Rp {opsi30Total.toLocaleString('id-ID')}
+                        Biaya penginapan dihitung {jumlahMalam} malam × Rp {TARIF_PENGINAPAN_PER_HARI.toLocaleString('id-ID')} × 30% = Rp {opsi30Total.toLocaleString('id-ID')}
                     </p>
                 </div>
             ) : (
@@ -730,7 +731,8 @@ const StepBiayaTambahan = ({ items, setItems, pegawaiNama }: {
 
 const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[], jumlahHari: number }) => {
     const TARIF_PENGINAPAN_PER_HARI = 500000;
-    const opsi30Total = Math.round(jumlahHari * TARIF_PENGINAPAN_PER_HARI * 0.3);
+    const jumlahMalam = Math.max(jumlahHari - 1, 1);
+    const opsi30Total = Math.round(jumlahMalam * TARIF_PENGINAPAN_PER_HARI * 0.3);
 
     const calculateTotal = (pegawai: PegawaiData) => {
         const totalKendaraan = pegawai.kendaraan.reduce((sum, k) => sum + (Number(k.harga) || 0), 0);
@@ -786,7 +788,7 @@ const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[
                             <div className="bg-white p-3 rounded-xl">
                                 <p className="text-slate-400 font-bold mb-1">Penginapan</p>
                                 <p className="font-bold text-slate-700">
-                                    Rp {(pegawai.isTanpaHotel ? 300000 :
+                                    Rp {(pegawai.isTanpaHotel ? opsi30Total :
                                         pegawai.penginapan.reduce((s, h) => s + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0)
                                     ).toLocaleString('id-ID')}
                                 </p>
