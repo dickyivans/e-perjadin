@@ -1,0 +1,1 @@
+ALTER TABLE "PegawaiOnPengajuan" ADD COLUMN "urutan" INTEGER NOT NULL DEFAULT 0;

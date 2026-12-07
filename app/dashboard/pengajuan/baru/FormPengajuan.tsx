@@ -2,10 +2,10 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { createPengajuan } from './actions';
+import { createPengajuan, updatePengajuan } from './actions';
 import {
     Info, Users, MapPin, Calendar, Landmark,
-    Search, ChevronDown, Plus, Trash2
+    Search, ChevronDown, ChevronUp, Plus, Trash2
 } from 'lucide-react';
 import { Pegawai, PerangkatDaerah, Bidang, SubKegiatan } from './types';
 
@@ -16,6 +16,21 @@ interface FormProps {
     daftarBidang: Bidang[];
     daftarSubKegiatan: SubKegiatan[];
     userPdId: number | null;
+    initial?: PengajuanAwal; // diisi = mode edit
+}
+
+export interface PengajuanAwal {
+    id: string;
+    pdId: string;
+    bidangId: string;
+    subKegiatanId: string;
+    uraian: string;
+    tglMulai: string; // yyyy-mm-dd
+    tglSelesai: string;
+    tujuan: string[];
+    jenisPerjadin: string;
+    pegawai: string[]; // sudah terurut
+    pptkNip: string;
 }
 
 interface DropdownItem {
@@ -113,23 +128,24 @@ export default function FormPengajuan({
     daftarBidang,
     daftarSubKegiatan,
     userPdId,
+    initial,
 }: FormProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
 
     // State Multi-Tujuan (MAKSIMAL 2)
-    const [listTujuan, setListTujuan] = useState<string[]>(['']);
+    const [listTujuan, setListTujuan] = useState<string[]>(initial?.tujuan.length ? initial.tujuan : ['']);
 
     // State Pilihan ID
-    const [selectedPD, setSelectedPD] = useState("");
-    const [selectedBidang, setSelectedBidang] = useState("");
-    const [selectedSubKeg, setSelectedSubKeg] = useState("");
-    const [selectedPPTK, setSelectedPPTK] = useState("");
+    const [selectedPD, setSelectedPD] = useState(initial?.pdId ?? "");
+    const [selectedBidang, setSelectedBidang] = useState(initial?.bidangId ?? "");
+    const [selectedSubKeg, setSelectedSubKeg] = useState(initial?.subKegiatanId ?? "");
+    const [selectedPPTK, setSelectedPPTK] = useState(initial?.pptkNip ?? "");
 
     // Controlled employee selection (fixes checkbox-disappearing bug)
-    const [selectedNips, setSelectedNips] = useState<string[]>([]);
+    const [selectedNips, setSelectedNips] = useState<string[]>(initial?.pegawai ?? []);
     // Filter tab: 'all' | 'selected'
-    const [pegawaiFilter, setPegawaiFilter] = useState<'all' | 'selected'>('all');
+    const [pegawaiFilter, setPegawaiFilter] = useState<'all' | 'selected'>(initial ? 'selected' : 'all');
 
     // State UI Dropdown & Search
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -141,10 +157,10 @@ export default function FormPengajuan({
 
     // Pre-select the user's own PD on first render
     useEffect(() => {
-        if (userPdId) {
+        if (userPdId && !initial) {
             setSelectedPD(userPdId.toString());
         }
-    }, [userPdId]);
+    }, [userPdId, initial]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -201,10 +217,21 @@ export default function FormPengajuan({
             p.nip.includes(searchPegawai)
         );
         if (pegawaiFilter === 'selected') {
-            return bySearch.filter(p => selectedNips.includes(p.nip));
+            // urutan pilihan = urutan nama di surat
+            return selectedNips
+                .map(nip => bySearch.find(p => p.nip === nip))
+                .filter((p): p is Pegawai => !!p);
         }
         return bySearch;
     }, [daftarPegawai, searchPegawai, pegawaiFilter, selectedNips]);
+
+    const movePegawai = (nip: string, dir: -1 | 1) => setSelectedNips(prev => {
+        const i = prev.indexOf(nip), j = i + dir;
+        if (i < 0 || j < 0 || j >= prev.length) return prev;
+        const next = [...prev];
+        [next[i], next[j]] = [next[j], next[i]];
+        return next;
+    });
 
     const filteredPPTK = useMemo(() =>
         daftarPegawai.filter(p =>
@@ -259,13 +286,13 @@ export default function FormPengajuan({
 
         try {
             console.log("Submitting data:", data);
-            const res = await createPengajuan(data);
+            const res = initial ? await updatePengajuan(initial.id, data) : await createPengajuan(data);
 
             if (res?.error) {
                 console.error("Server error:", res.error);
                 alert(`Error: ${res.error}`);
             } else if (res?.success) {
-                router.push("/dashboard/pengajuan");
+                router.push(initial ? `/dashboard/pengajuan/${initial.id}` : "/dashboard/pengajuan");
                 router.refresh(); // Refresh to show updated data
             }
         } catch (error) {
@@ -362,6 +389,7 @@ export default function FormPengajuan({
                         <label className="text-sm font-semibold text-slate-700 ml-1">Uraian Tugas / Kegiatan</label>
                         <textarea
                             name="uraian"
+                            defaultValue={initial?.uraian}
                             placeholder="Contoh: Koordinasi teknis pelaksanaan kegiatan..."
                             required
                             className="w-full p-4 rounded-2xl border border-slate-200 h-24 focus:ring-2 focus:ring-indigo-500 outline-none text-sm resize-none transition-all focus:border-indigo-500"
@@ -373,14 +401,14 @@ export default function FormPengajuan({
                             <label className="text-sm font-semibold text-slate-700 ml-1">Tanggal Mulai</label>
                             <div className="relative">
                                 <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
-                                <input name="tglMulai" type="date" required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
+                                <input name="tglMulai" type="date" defaultValue={initial?.tglMulai} required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
                             </div>
                         </div>
                         <div className="space-y-1.5">
                             <label className="text-sm font-semibold text-slate-700 ml-1">Tanggal Selesai</label>
                             <div className="relative">
                                 <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
-                                <input name="tglSelesai" type="date" required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
+                                <input name="tglSelesai" type="date" defaultValue={initial?.tglSelesai} required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
                             </div>
                         </div>
                     </div>
@@ -431,11 +459,11 @@ export default function FormPengajuan({
                         <label className="text-sm font-semibold text-slate-700 ml-1">Jenis Perjalanan</label>
                         <div className="flex gap-3">
                             <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
-                                <input type="radio" name="jenisPerjadin" value="Dalam Provinsi" defaultChecked className="hidden" />
+                                <input type="radio" name="jenisPerjadin" value="Dalam Provinsi" defaultChecked={initial?.jenisPerjadin !== "Luar Provinsi"} className="hidden" />
                                 <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Dalam Provinsi</span>
                             </label>
                             <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
-                                <input type="radio" name="jenisPerjadin" value="Luar Provinsi" className="hidden" />
+                                <input type="radio" name="jenisPerjadin" value="Luar Provinsi" defaultChecked={initial?.jenisPerjadin === "Luar Provinsi"} className="hidden" />
                                 <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Luar Provinsi</span>
                             </label>
                         </div>
@@ -513,10 +541,28 @@ export default function FormPengajuan({
                                         }}
                                         className="w-5 h-5 rounded-lg border-slate-300 text-indigo-600"
                                     />
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-bold text-slate-700 truncate group-hover:text-indigo-600">{p.nama}</p>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-sm font-bold text-slate-700 truncate group-hover:text-indigo-600">
+                                            {pegawaiFilter === 'selected' && `${selectedNips.indexOf(p.nip) + 1}. `}{p.nama}
+                                        </p>
                                         <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{p.nip}</p>
                                     </div>
+                                    {pegawaiFilter === 'selected' && (
+                                        <div className="flex flex-col shrink-0">
+                                            <button type="button" aria-label={`Naikkan urutan ${p.nama}`}
+                                                disabled={selectedNips.indexOf(p.nip) === 0}
+                                                onClick={(e) => { e.preventDefault(); movePegawai(p.nip, -1); }}
+                                                className="p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-white disabled:opacity-30 disabled:pointer-events-none">
+                                                <ChevronUp className="w-4 h-4" />
+                                            </button>
+                                            <button type="button" aria-label={`Turunkan urutan ${p.nama}`}
+                                                disabled={selectedNips.indexOf(p.nip) === selectedNips.length - 1}
+                                                onClick={(e) => { e.preventDefault(); movePegawai(p.nip, 1); }}
+                                                className="p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-white disabled:opacity-30 disabled:pointer-events-none">
+                                                <ChevronDown className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    )}
                                 </label>
                             ))
                         )}
@@ -576,7 +622,7 @@ export default function FormPengajuan({
                     disabled={loading}
                     className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 hover:-translate-y-1 active:translate-y-0 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                    {loading ? "Memproses..." : "Buat Pengajuan"}
+                    {loading ? "Memproses..." : initial ? "Simpan Perubahan" : "Buat Pengajuan"}
                 </button>
             </div>
         </form>

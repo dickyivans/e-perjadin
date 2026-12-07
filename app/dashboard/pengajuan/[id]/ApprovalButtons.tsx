@@ -56,7 +56,7 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
                         <label class="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] block ml-1">Nomor Surat Tugas</label>
                         <input id="no-st" class="w-full px-5 py-3.5 rounded-2xl border border-slate-200 focus:border-indigo-500 outline-none transition-all font-bold text-sm bg-slate-50/50" placeholder="Contoh: 090/ST/2026">
                         <div class="flex flex-col gap-2 mt-2">
-                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1">Upload Surat Tugas (PDF)</label>
+                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1">Upload Surat Tugas (PDF) <span class="text-slate-400 normal-case font-semibold">- opsional</span></label>
                              <input type="file" id="file-st" accept=".pdf" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1">
                         </div>
                     </div>
@@ -65,7 +65,7 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
                         <label class="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] block ml-1">Nomor SPPD</label>
                         <input id="no-sppd" class="w-full px-5 py-3.5 rounded-2xl border border-slate-200 focus:border-indigo-500 outline-none transition-all font-bold text-sm bg-slate-50/50" placeholder="Contoh: 090/SPPD/2026">
                         <div class="flex flex-col gap-2 mt-2">
-                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1">Upload SPPD (PDF)</label>
+                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1">Upload SPPD (PDF) <span class="text-slate-400 normal-case font-semibold">- opsional</span></label>
                              <input type="file" id="file-sppd" accept=".pdf" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1">
                         </div>
                     </div>
@@ -90,7 +90,6 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
                 const fileSPPD = (document.getElementById('file-sppd') as HTMLInputElement).files?.[0];
 
                 if (!noST || !noSPPD) return Swal.showValidationMessage('Nomor Surat wajib diisi');
-                if (!fileST || !fileSPPD) return Swal.showValidationMessage('File PDF wajib diupload');
 
                 return { noST, noSPPD, fileST, fileSPPD };
             }
@@ -100,16 +99,16 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
             startTransition(async () => {
                 try {
                     Swal.fire({
-                        title: 'Mengunggah Dokumen...',
+                        title: formValues.fileST || formValues.fileSPPD ? 'Mengunggah Dokumen...' : 'Menyimpan...',
                         html: 'Mohon tunggu sebentar',
                         didOpen: () => Swal.showLoading(),
                         allowOutsideClick: false
                     });
 
-                    // Proses upload parallel ke storage cloud
+                    // Upload opsional: hanya file yang dipilih yang diunggah
                     const [urlST, urlSPPD] = await Promise.all([
-                        uploadFile(formValues.fileST),
-                        uploadFile(formValues.fileSPPD)
+                        formValues.fileST ? uploadFile(formValues.fileST) : undefined,
+                        formValues.fileSPPD ? uploadFile(formValues.fileSPPD) : undefined,
                     ]);
 
                     // Kirim URL ke Server Action untuk simpan ke Database

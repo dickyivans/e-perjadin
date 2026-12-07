@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import KuitansiPreviewClient from "@/components/KuitansiPreviewClient";
 import { KuitansiData } from "@/components/KuitansiPDFTemplate";
+import { TARIF_PENGINAPAN_PER_MALAM, PERSEN_TANPA_HOTEL } from "@/lib/penginapan";
 
 interface PageProps {
     params: Promise<{ id: string }>;
@@ -33,6 +34,7 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
     });
 
     if (!rawData) notFound();
+    rawData.pegawai.sort((a, b) => a.urutan - b.urutan); // urutan sesuai pilihan di form
 
     // Signatories
     const bendahara = await prisma.pegawai.findFirst({
@@ -102,36 +104,34 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             transportRate = distinctPrices[0];
         }
 
-        // 2. Penginapan
-        const hotels = rawData.penginapan.filter(h => h.pegawaiNip === nip);
+        // 2. Penginapan (hotel) + baris terpisah untuk malam tanpa hotel (30%)
+        const allHotels = rawData.penginapan.filter(h => h.pegawaiNip === nip);
+        const tanpaHotel = allHotels.filter(h => h.namaHotel === "Tanpa Hotel");
+        const hotels = allHotels.filter(h => h.namaHotel !== "Tanpa Hotel");
         const totalHotel = hotels.reduce((sum, h) => sum + Number(h.totalHarga), 0);
+        const total30 = tanpaHotel.reduce((sum, h) => sum + Number(h.totalHarga), 0);
 
         let hotelLabel = "Malam";
-        let hotelQty = 0;
-        let hotelRate = 0;
-        let hotelPersen = undefined;
+        const totalNights = hotels.reduce((sum, h) => sum + h.jumlahMalam, 0);
+        let hotelQty = totalNights;
+        let hotelRate = totalNights > 0 ? totalHotel / totalNights : 0;
 
-        const isTanpaHotel = hotels.some(h => h.namaHotel === "Tanpa Hotel");
-
-        if (isTanpaHotel) {
-            hotelLabel = "Malam";
-            hotelQty = Math.max(rawData.jumlahHari - 1, 1);
-            hotelRate = 500000;
-            hotelPersen = 30;
-        } else {
-            const totalNights = hotels.reduce((sum, h) => sum + h.jumlahMalam, 0);
-            hotelQty = totalNights;
-            hotelRate = totalNights > 0 ? totalHotel / totalNights : 0;
-
-            const distinctHotelRates = Array.from(new Set(hotels.map(h => Number(h.hargaPerMalam))));
-            if (hotels.length > 0 && distinctHotelRates.length === 1) {
-                hotelRate = distinctHotelRates[0];
-            } else if (hotels.length > 0) {
-                hotelLabel = "Paket";
-                hotelQty = 1;
-                hotelRate = totalHotel;
-            }
+        const distinctHotelRates = Array.from(new Set(hotels.map(h => Number(h.hargaPerMalam))));
+        if (hotels.length > 0 && distinctHotelRates.length === 1) {
+            hotelRate = distinctHotelRates[0];
+        } else if (hotels.length > 0) {
+            hotelLabel = "Paket";
+            hotelQty = 1;
+            hotelRate = totalHotel;
         }
+
+        const penginapan30 = {
+            jml: tanpaHotel.reduce((sum, h) => sum + h.jumlahMalam, 0),
+            satuan: "Malam",
+            harga: TARIF_PENGINAPAN_PER_MALAM,
+            persen: PERSEN_TANPA_HOTEL,
+            total: total30,
+        };
 
         // 3. Uang Harian
         const costs = rawData.biayaPegawai.filter(b => b.pegawaiNip === nip);
@@ -140,7 +140,7 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         const days = rawData.jumlahHari;
         const dailyRate = days > 0 ? totalBiayaLain / days : 0;
 
-        const grandTotal = totalTransport + totalHotel + totalBiayaLain;
+        const grandTotal = totalTransport + totalHotel + total30 + totalBiayaLain;
 
         return {
             nomor: fullNomor,
@@ -164,9 +164,9 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
                     jml: hotelQty,
                     satuan: hotelLabel,
                     harga: hotelRate,
-                    persen: hotelPersen,
                     total: totalHotel
                 },
+                penginapan30,
                 transport: {
                     jml: transportQty,
                     satuan: transportLabel,

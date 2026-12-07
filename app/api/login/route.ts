@@ -5,7 +5,6 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
 const JWT_SECRET = new TextEncoder().encode(process.env.BETTER_AUTH_SECRET || "rahasia_super_aman_123");
-const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY || "0x4AAAAAACV4kHQ6UaGJiefroqHlXlLPIAw";
 const MAX_ATTEMPTS = 3;
 const LOCK_TIME_MINUTES = 15;
 
@@ -13,43 +12,25 @@ export async function POST(req: Request) {
     const startTime = Date.now();
 
     try {
-        const { nip, password, token } = await req.json();
+        const { nip, password } = await req.json();
 
-        // 1 & 2. PARALLEL: Turnstile + Database Lookup
-        console.time('parallel-verify-and-lookup');
-        const [verificationData, pegawai] = await Promise.all([
-            // Turnstile verification
-            fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `secret=${TURNSTILE_SECRET_KEY}&response=${token}`,
-            }).then(res => res.json()),
-
-            // Database lookup
-            prisma.pegawai.findUnique({
-                where: { nip },
-                select: {
-                    nip: true,
-                    nama: true,
-                    role: true,
-                    password: true,
-                    loginAttempts: true,
-                    lockUntil: true,
-                    perangkatDaerahId: true,
-                    bidangId: true,
-                },
-                cacheStrategy: {
-                    ttl: 60,
-                    swr: 120,
-                },
-            })
-        ]);
-        console.timeEnd('parallel-verify-and-lookup');
-
-        // Check turnstile result
-        if (!verificationData.success) {
-            return NextResponse.json({ message: "Verifikasi keamanan gagal." }, { status: 403 });
-        }
+        const pegawai = await prisma.pegawai.findUnique({
+            where: { nip },
+            select: {
+                nip: true,
+                nama: true,
+                role: true,
+                password: true,
+                loginAttempts: true,
+                lockUntil: true,
+                perangkatDaerahId: true,
+                bidangId: true,
+            },
+            cacheStrategy: {
+                ttl: 60,
+                swr: 120,
+            },
+        });
 
         // Check user exists
         if (!pegawai) {

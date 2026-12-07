@@ -19,6 +19,7 @@ export interface PegawaiOnPengajuanItem {
 
 export interface KendaraanItem {
     id: string;
+    pegawaiNip: string;
     jenis: string;
     dari: string;
     tujuan: string;
@@ -30,8 +31,13 @@ export interface KendaraanItem {
 
 export interface PenginapanItem {
     id: string;
+    pegawaiNip: string;
     namaHotel: string;
     kota: string;
+    jumlahMalam: number;
+    hargaPerMalam: number;
+    checkIn: string;
+    checkOut: string;
     totalHarga: number;
     bookingUrl?: string;
     pegawai?: PegawaiBasic;
@@ -64,6 +70,7 @@ export interface PengajuanDetailData {
 
 export interface BiayaTambahanPegawaiItem {
     id: string;
+    pegawaiNip: string;
     jumlah: number;
     keterangan?: string;
     pegawai?: PegawaiBasic;

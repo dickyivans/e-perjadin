@@ -108,6 +108,7 @@ model TujuanPerjadin {
 model PegawaiOnPengajuan {
   pengajuanId        String
   pegawaiNip         String
+  urutan             Int       @default(0)
   pegawai            Pegawai   @relation(fields: [pegawaiNip], references: [nip])
   pengajuan          Pengajuan @relation(fields: [pengajuanId], references: [id])
 

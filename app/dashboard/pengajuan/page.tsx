@@ -20,6 +20,7 @@ type PengajuanWithRelations = Prisma.PengajuanGetPayload<{
         perangkatDaerah: { select: { nama: true } },
         tujuan: true,
         pegawai: {
+            orderBy: { urutan: 'asc' },
             include: {
                 pegawai: { select: { nama: true, nip: true } }
             }
@@ -104,6 +105,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                 perangkatDaerah: { select: { nama: true } },
                 tujuan: true,
                 pegawai: {
+                    orderBy: { urutan: 'asc' },
                     include: {
                         pegawai: { select: { nama: true, nip: true } }
                     }

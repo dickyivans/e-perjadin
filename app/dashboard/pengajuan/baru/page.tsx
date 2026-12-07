@@ -1,9 +1,8 @@
 // app/dashboard/pengajuan/baru/page.tsx
-import { prisma } from "@/lib/prisma";
 import FormPengajuan from "./FormPengajuan";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { Pegawai, PerangkatDaerah, Bidang, SubKegiatan } from "./types";
+import { loadFormData } from "./data";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
@@ -13,21 +12,7 @@ export default async function TambahPengajuanPage() {
     const session = await getSession();
     if (!session) redirect("/login");
 
-    const [pegawai, perangkatDaerah, bidang, rawSubKegiatan] = await Promise.all([
-        prisma.pegawai.findMany({
-            where: { perangkatDaerahId: session.perangkatDaerahId ?? undefined },
-            orderBy: { nama: 'asc' }
-        }),
-        prisma.perangkatDaerah.findMany({ orderBy: { nama: 'asc' } }),
-        prisma.bidang.findMany({ orderBy: { nama: 'asc' } }),
-        prisma.subKegiatan.findMany({ orderBy: { nama: 'asc' } })
-    ]);
-
-    const subKegiatan = rawSubKegiatan.map(sk => ({
-        ...sk,
-        paguAnggaran: Number(sk.paguAnggaran),
-        paguTerpakai: Number(sk.paguTerpakai)
-    }));
+    const formData = await loadFormData(session.perangkatDaerahId);
 
     return (
         <div className="max-w-5xl mx-auto space-y-6 pb-20 p-4">
@@ -45,10 +30,7 @@ export default async function TambahPengajuanPage() {
             </div>
 
             <FormPengajuan
-                daftarPegawai={pegawai as unknown as Pegawai[]}
-                daftarPD={perangkatDaerah as unknown as PerangkatDaerah[]}
-                daftarBidang={bidang as unknown as Bidang[]}
-                daftarSubKegiatan={subKegiatan as unknown as SubKegiatan[]}
+                {...formData}
                 userPdId={session.perangkatDaerahId ?? null}
             />
         </div>

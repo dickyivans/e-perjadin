@@ -29,6 +29,7 @@ export default async function CreateSPPDPage({ params }: PageProps) {
     });
 
     if (!rawData) notFound();
+    rawData.pegawai.sort((a, b) => a.urutan - b.urutan); // urutan sesuai pilihan di form
 
     // 1. Ambil data Pejabat Penandatangan (ADMIN_DINAS)
     const penandatangan = await prisma.pegawai.findFirst({

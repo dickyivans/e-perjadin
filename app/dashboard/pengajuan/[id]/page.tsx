@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import {
     ArrowLeft,
+    Pencil,
     Car,
     FileText,
     UserCheck,
@@ -78,6 +79,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
     });
 
     if (!rawData) notFound();
+    rawData.pegawai.sort((a, b) => a.urutan - b.urutan); // urutan sesuai pilihan di form
 
     /** * PERBAIKAN ISSUE DECIMAL:
      * Mengonversi objek Prisma (termasuk Decimal) menjadi Plain Object
@@ -110,6 +112,12 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                     {displayStatus === 'PENGAJUAN' && (
                         <>
                             <Link
+                                href={`/dashboard/pengajuan/${data.id}/edit`}
+                                className="flex items-center gap-2 bg-white border border-slate-200 hover:border-indigo-600 hover:text-indigo-600 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm"
+                            >
+                                <Pencil className="w-4 h-4" /> Edit
+                            </Link>
+                            <Link
                                 href={`/dashboard/pengajuan/${data.id}/create-sppd`}
                                 className="flex items-center gap-2 bg-white border border-slate-200 hover:border-indigo-600 hover:text-indigo-600 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm"
                             >
@@ -134,6 +142,15 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                         >
                             <Receipt className="w-4 h-4" /> Buat Kuitansi
                         </Link>
+                    )}
+
+                    {displayStatus === 'PENCAIRAN' && (
+                        <ReportingButtons
+                            id={data.id}
+                            pegawai={data.pegawai.map((p) => p.pegawai)}
+                            data={data}
+                            mode="edit"
+                        />
                     )}
                 </div>
             </div>
@@ -238,7 +255,8 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                 </div>
                             ) : (
                                 <>
-                                    <a href={data.urlSuratTugas || '#'} target="_blank" className="group p-5 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between hover:bg-indigo-600 transition-all">
+{data.urlSuratTugas && (
+                                    <a href={data.urlSuratTugas} target="_blank" className="group p-5 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between hover:bg-indigo-600 transition-all">
                                         <div className="flex items-center gap-4">
                                             <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition-colors"><FileText size={18} /></div>
                                             <div>
@@ -248,7 +266,8 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                         </div>
                                         <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-white" />
                                     </a>
-                                    <a href={data.urlSPPD || '#'} target="_blank" className="group p-5 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between hover:bg-indigo-600 transition-all">
+                                    )}
+                                    <a href={data.urlSPPD || `/dashboard/pengajuan/${data.id}/create-sppd`} target="_blank" className="group p-5 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between hover:bg-indigo-600 transition-all">
                                         <div className="flex items-center gap-4">
                                             <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition-colors"><FileText size={18} /></div>
                                             <div>

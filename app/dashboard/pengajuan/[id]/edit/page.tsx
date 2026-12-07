@@ -1,0 +1,65 @@
+import { prisma } from "@/lib/prisma";
+import FormPengajuan from "../../baru/FormPengajuan";
+import { loadFormData } from "../../baru/data";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { getSession } from "@/lib/auth";
+import { notFound, redirect } from "next/navigation";
+
+export const dynamic = "force-dynamic";
+
+const toDateInput = (d: Date) => d.toISOString().slice(0, 10);
+
+export default async function EditPengajuanPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params;
+    const session = await getSession();
+    if (!session) redirect("/login");
+
+    const [pengajuan, formData] = await Promise.all([
+        prisma.pengajuan.findUnique({
+            where: { id },
+            include: { tujuan: true, pegawai: true, subKegiatan: { select: { bidangId: true } } },
+        }),
+        loadFormData(session.perangkatDaerahId),
+    ]);
+    if (!pengajuan) notFound();
+    // Setelah disetujui tidak bisa diedit (server action juga menolak)
+    if (pengajuan.status !== "PENGAJUAN") redirect(`/dashboard/pengajuan/${id}`);
+
+    const pegawai = [...pengajuan.pegawai].sort((a, b) => a.urutan - b.urutan).map(p => p.pegawaiNip);
+
+    return (
+        <div className="max-w-5xl mx-auto space-y-6 pb-20 p-4">
+            <div className="flex items-center gap-4">
+                <Link
+                    href={`/dashboard/pengajuan/${id}`}
+                    className="p-2.5 bg-white border border-slate-200 rounded-2xl hover:bg-slate-50 transition-all shadow-sm group"
+                >
+                    <ArrowLeft className="w-5 h-5 text-slate-600 group-hover:-translate-x-1 transition-transform" />
+                </Link>
+                <div>
+                    <h1 className="text-2xl font-black text-slate-900 tracking-tight">Edit Perjalanan Dinas</h1>
+                    <p className="text-sm text-slate-500 font-medium">Ubah data pengajuan sebelum disetujui.</p>
+                </div>
+            </div>
+
+            <FormPengajuan
+                {...formData}
+                userPdId={session.perangkatDaerahId ?? null}
+                initial={{
+                    id: pengajuan.id,
+                    pdId: pengajuan.perangkatDaerahId.toString(),
+                    bidangId: pengajuan.subKegiatan.bidangId.toString(),
+                    subKegiatanId: pengajuan.subKegiatanId.toString(),
+                    uraian: pengajuan.uraianKegiatan,
+                    tglMulai: toDateInput(pengajuan.tglMulai),
+                    tglSelesai: toDateInput(pengajuan.tglSelesai),
+                    tujuan: pengajuan.tujuan.map(t => t.namaKota),
+                    jenisPerjadin: pengajuan.jenisPerjadin,
+                    pegawai,
+                    pptkNip: pengajuan.pptkNip ?? "",
+                }}
+            />
+        </div>
+    );
+}

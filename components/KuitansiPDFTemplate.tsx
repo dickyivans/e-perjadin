@@ -156,6 +156,7 @@ export interface KuitansiData {
             total: number;
         }>;
         penginapan: { jml: number; satuan: string; harga: number; persen?: number; total: number };
+        penginapan30?: { jml: number; satuan: string; harga: number; persen?: number; total: number }; // malam tanpa hotel
         transport: { jml: number; satuan: string; harga: number; total: number };
     };
 
@@ -297,10 +298,10 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
 
                                 {/* RINCIAN - hidden for aggregate receipts */}
                                 {data.rincian && !data.isAggregate && (() => {
-                                    const showPenginapan = data.rincian.penginapan.total > 0;
                                     let nextNumber = data.rincian.biayaTambahanList.length;
-                                    const penginapanNumber = ++nextNumber;
-                                    const transportNumber = showPenginapan ? ++nextNumber : penginapanNumber;
+                                    const penginapanNumber = data.rincian.penginapan.total > 0 ? ++nextNumber : 0;
+                                    const penginapan30Number = (data.rincian.penginapan30?.total ?? 0) > 0 ? ++nextNumber : 0;
+                                    const transportNumber = ++nextNumber;
                                     return (
                                         <View style={{ marginLeft: 110, marginRight: 70, marginBottom: 5 }}>
                                             {data.rincian.biayaTambahanList.map((item, idx) => (
@@ -320,6 +321,13 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                                 label="Uang Penginapan"
                                                 {...data.rincian.penginapan}
                                             />
+                                            {data.rincian.penginapan30 && (
+                                                <RincianRow
+                                                    number={penginapan30Number.toString()}
+                                                    label={data.rincian.penginapan.total > 0 ? "Penginapan Tanpa Hotel" : "Uang Penginapan"}
+                                                    {...data.rincian.penginapan30}
+                                                />
+                                            )}
                                             <RincianRow
                                                 number={transportNumber.toString()}
                                                 label="Uang Transportasi"

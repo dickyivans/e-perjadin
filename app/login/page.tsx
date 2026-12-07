@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, User, Eye, EyeOff, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
-import { Turnstile } from '@marsidev/react-turnstile';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -11,19 +10,13 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [nip, setNip] = useState("");
     const [password, setPassword] = useState("");
-    const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState("");
     const [loadingText, setLoadingText] = useState("Memverifikasi...");
     const [loadingSuccess, setLoadingSuccess] = useState(false);
-    const [resetKey, setResetKey] = useState(0);
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!turnstileToken) {
-            setErrorMessage("Harap selesaikan verifikasi keamanan.");
-            return;
-        }
 
         setIsLoading(true);
         setLoadingSuccess(false);
@@ -34,7 +27,7 @@ export default function LoginPage() {
             const res = await fetch("/api/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ nip, password, token: turnstileToken }),
+                body: JSON.stringify({ nip, password }),
             });
 
             const data = await res.json();
@@ -52,8 +45,6 @@ export default function LoginPage() {
 
             } else {
                 setErrorMessage(data.message);
-                setTurnstileToken(null);
-                setResetKey(prev => prev + 1);
                 setIsLoading(false);
             }
         } catch (error) {
@@ -158,23 +149,11 @@ export default function LoginPage() {
                             </div>
                         </div>
 
-                        {/* WIDGET TURNSTILE */}
-                        <div className="flex justify-center py-2">
-                            <div className={`transition-opacity duration-300 ${isLoading ? 'opacity-50 pointer-events-none' : 'opacity-100'}`}>
-                                <Turnstile
-                                    key={resetKey}
-                                    siteKey="0x4AAAAAACV4kG-8fkl8syZ_"
-                                    onSuccess={(token) => setTurnstileToken(token)}
-                                    onExpire={() => setTurnstileToken(null)}
-                                    onError={() => setErrorMessage("Gagal memuat verifikasi keamanan.")}
-                                />
-                            </div>
-                        </div>
 
                         {/* ✅ TOMBOL TETAP SAMA */}
                         <button
                             type="submit"
-                            disabled={isLoading || !turnstileToken}
+                            disabled={isLoading}
                             className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 rounded-2xl shadow-xl shadow-indigo-500/10 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
                         >
                             <span>Masuk Sekarang</span>

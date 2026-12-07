@@ -15,7 +15,8 @@ import {
     Trash2,
     User
 } from 'lucide-react';
-import { submitReporting } from "../baru/actions";
+import { submitReporting, updateReporting } from "../baru/actions";
+import { hitungOpsi30, TARIF_PENGINAPAN_PER_MALAM, PERSEN_TANPA_HOTEL } from "@/lib/penginapan";
 import { showToast } from "@/lib/swal";
 import Swal from 'sweetalert2';
 import type { PengajuanDetailData, PegawaiBasic } from "./types";
@@ -24,6 +25,7 @@ interface ReportingButtonsProps {
     id: string;
     pegawai: PegawaiBasic[];
     data: PengajuanDetailData;
+    mode?: 'edit'; // edit laporan yang sudah dikirim
 }
 
 interface TravelItem {
@@ -33,6 +35,7 @@ interface TravelItem {
     tujuan: string;
     harga: number;
     file?: File;
+    existingUrl?: string; // file lama, dipakai jika tidak diganti
 }
 
 interface HotelItem {
@@ -43,6 +46,7 @@ interface HotelItem {
     checkIn: string;
     checkOut: string;
     file?: File;
+    existingUrl?: string;
 }
 
 interface BiayaTambahanItem {
@@ -59,7 +63,50 @@ interface PegawaiData {
     penginapan: HotelItem[];
 }
 
-export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) => {
+const TANPA_HOTEL = "Tanpa Hotel";
+
+const pegawaiKosong = (p: PegawaiBasic): PegawaiData => ({
+    pegawaiNip: p.nip,
+    nama: p.nama,
+    isTanpaHotel: false,
+    biayaTambahanList: [{ jumlah: 0, keterangan: '' }],
+    kendaraan: [{ jenis: '', namaTravel: '', dari: '', tujuan: '', harga: 0 }],
+    penginapan: [{ namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]
+});
+
+// Isi form dari laporan yang sudah tersimpan (mode edit)
+const pegawaiDariLaporan = (p: PegawaiBasic, data: PengajuanDetailData): PegawaiData => {
+    const kosong = pegawaiKosong(p);
+    const kendaraan = data.kendaraan.filter(k => k.pegawaiNip === p.nip);
+    const penginapan = data.penginapan.filter(h => h.pegawaiNip === p.nip);
+    const hotel = penginapan.filter(h => h.namaHotel !== TANPA_HOTEL);
+    const biaya = data.biayaPegawai.filter(b => b.pegawaiNip === p.nip);
+    return {
+        ...kosong,
+        isTanpaHotel: penginapan.some(h => h.namaHotel === TANPA_HOTEL),
+        biayaTambahanList: biaya.length
+            ? biaya.map(b => ({ jumlah: Number(b.jumlah) || 0, keterangan: b.keterangan ?? '' }))
+            : kosong.biayaTambahanList,
+        kendaraan: kendaraan.length
+            ? kendaraan.map(k => ({
+                jenis: k.jenis, namaTravel: k.namaTravel ?? '', dari: k.dari, tujuan: k.tujuan,
+                harga: Number(k.harga) || 0, existingUrl: k.tiketUrl || undefined,
+            }))
+            : kosong.kendaraan,
+        penginapan: hotel.length
+            ? hotel.map(h => ({
+                namaHotel: h.namaHotel, kota: h.kota, jumlahMalam: h.jumlahMalam,
+                hargaPerMalam: Number(h.hargaPerMalam) || 0,
+                checkIn: String(h.checkIn).slice(0, 10), checkOut: String(h.checkOut).slice(0, 10),
+                existingUrl: h.bookingUrl || undefined,
+            }))
+            : kosong.penginapan,
+    };
+};
+
+export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsProps) => {
+    const isEdit = mode === 'edit';
+    const buatDataAwal = () => pegawai.map(p => isEdit ? pegawaiDariLaporan(p, data) : pegawaiKosong(p));
     const [isOpen, setIsOpen] = useState(false);
     const [step, setStep] = useState(1);
     const [isPending, startTransition] = useTransition();
@@ -69,16 +116,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
     const [fileLpd, setFileLpd] = useState<File | null>(null);
 
     // State untuk data per pegawai
-    const [pegawaiDataList, setPegawaiDataList] = useState<PegawaiData[]>(
-        pegawai.map(p => ({
-            pegawaiNip: p.nip,
-            nama: p.nama,
-            isTanpaHotel: false,
-            biayaTambahanList: [{ jumlah: 0, keterangan: '' }],
-            kendaraan: [{ jenis: '', namaTravel: '', dari: '', tujuan: '', harga: 0 }],
-            penginapan: [{ namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]
-        }))
-    );
+    const [pegawaiDataList, setPegawaiDataList] = useState<PegawaiData[]>(buatDataAwal);
 
     const steps = [
         { id: 1, name: 'Laporan', icon: FileText },
@@ -129,7 +167,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
 
     // Fungsi submit
     const handleSubmit = async () => {
-        if (!fileLpd) {
+        if (!fileLpd && !isEdit) {
             showToast('error', 'File LPD wajib diunggah');
             return;
         }
@@ -143,7 +181,8 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                     allowOutsideClick: false
                 });
 
-                const urlLpd = await uploadFile(fileLpd);
+                // Mode edit: file laporan opsional, kosong = pakai yang lama
+                const urlLpd = fileLpd ? await uploadFile(fileLpd) : undefined;
 
                 // Proses data untuk setiap pegawai
                 const dataPegawai = await Promise.all(
@@ -151,7 +190,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                         // Upload file kendaraan
                         const kendaraanFinal = await Promise.all(
                             pegawaiData.kendaraan.map(async (k) => {
-                                let tiketUrl: string | undefined = undefined;
+                                let tiketUrl: string | undefined = k.existingUrl;
                                 if (k.file) {
                                     tiketUrl = await uploadFile(k.file);
                                 }
@@ -166,10 +205,10 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                             })
                         );
 
-                        // Upload file penginapan (jika tidak tanpa hotel)
-                        const penginapanFinal = pegawaiData.isTanpaHotel ? [] : await Promise.all(
+                        // Upload file penginapan (hotel tetap dikirim walau opsi 30% aktif untuk malam sisanya)
+                        const penginapanFinal = await Promise.all(
                             pegawaiData.penginapan.map(async (h) => {
-                                let bookingUrl: string | undefined = undefined;
+                                let bookingUrl: string | undefined = h.existingUrl;
                                 if (h.file) {
                                     bookingUrl = await uploadFile(h.file);
                                 }
@@ -209,8 +248,10 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                     })
                 );
 
-                const res = await submitReporting(id, {
-                    urlLaporan: urlLpd,
+                const res = isEdit
+                    ? await updateReporting(id, { urlLaporan: urlLpd, dataPegawai: dataPegawai as any })
+                    : await submitReporting(id, {
+                    urlLaporan: urlLpd as string,
                     dataPegawai: dataPegawai as any // Type assertion sementara sampai actions.ts diupdate
                 });
 
@@ -224,16 +265,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                     setStep(1);
                     setCurrentPegawaiIndex(0);
                     setFileLpd(null);
-                    setPegawaiDataList(
-                        pegawai.map(p => ({
-                            pegawaiNip: p.nip,
-                            nama: p.nama,
-                            isTanpaHotel: false,
-                            biayaTambahanList: [{ jumlah: 0, keterangan: '' }],
-                            kendaraan: [{ jenis: '', namaTravel: '', dari: '', tujuan: '', harga: 0 }],
-                            penginapan: [{ namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]
-                        }))
-                    );
+                    setPegawaiDataList(buatDataAwal());
                 }
 
             } catch (error: unknown) {
@@ -247,12 +279,19 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
     return (
         <>
             <button
-                onClick={() => setIsOpen(true)}
+                onClick={() => {
+                    // selalu mulai dari data terbaru
+                    setPegawaiDataList(buatDataAwal());
+                    setStep(1);
+                    setCurrentPegawaiIndex(0);
+                    setFileLpd(null);
+                    setIsOpen(true);
+                }}
                 disabled={isPending}
                 className="px-6 py-2.5 bg-indigo-600 text-white rounded-full font-bold text-sm shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
             >
                 {isPending ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
-                Lengkapi Laporan
+                {isEdit ? 'Edit Laporan' : 'Lengkapi Laporan'}
             </button>
 
             {isOpen && (
@@ -314,7 +353,7 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
                         {/* CONTENT AREA */}
                         <div className="flex-1 overflow-y-auto p-8 bg-white">
                             <div className="max-w-2xl mx-auto">
-                                {step === 1 && <StepUploadLaporan fileLpd={fileLpd} setFileLpd={setFileLpd} />}
+                                {step === 1 && <StepUploadLaporan fileLpd={fileLpd} setFileLpd={setFileLpd} isEdit={isEdit} />}
                                 {step === 2 && (
                                     <StepKendaraan
                                         items={currentPegawai.kendaraan}
@@ -386,14 +425,16 @@ export const ReportingButtons = ({ id, pegawai, data }: ReportingButtonsProps) =
 
 // --- SUB-COMPONENTS UNTUK TIAP STEP ---
 
-const StepUploadLaporan = ({ fileLpd, setFileLpd }: { fileLpd: File | null, setFileLpd: (f: File | null) => void }) => (
+const StepUploadLaporan = ({ fileLpd, setFileLpd, isEdit }: { fileLpd: File | null, setFileLpd: (f: File | null) => void, isEdit?: boolean }) => (
     <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
         <div className="p-8 border-4 border-dashed border-slate-100 rounded-[2rem] text-center group hover:border-indigo-100 transition-colors">
             <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-500 mx-auto mb-4 group-hover:scale-110 transition-transform">
                 <Upload size={32} />
             </div>
             <h4 className="font-bold text-slate-800 mb-1">Upload Laporan Perjalanan Dinas</h4>
-            <p className="text-sm text-slate-500 mb-6">Format PDF, maksimal 5MB</p>
+            <p className="text-sm text-slate-500 mb-6">
+                Format PDF, maksimal 5MB{isEdit && ' — kosongkan untuk tetap memakai laporan lama'}
+            </p>
             {fileLpd && <p className="text-xs text-emerald-600 font-bold mb-4">✓ {fileLpd.name}</p>}
             <input
                 type="file"
@@ -519,6 +560,8 @@ const StepKendaraan = ({ items, setItems, pegawaiNama }: {
     );
 };
 
+const malamHotel = (items: HotelItem[]) => items.reduce((s, h) => s + (Number(h.jumlahMalam) || 0), 0);
+
 const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama, jumlahHari }: {
     items: HotelItem[],
     setItems: (items: HotelItem[]) => void,
@@ -527,9 +570,7 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
     pegawaiNama: string,
     jumlahHari: number
 }) => {
-    const TARIF_PENGINAPAN_PER_HARI = 500000;
-    const jumlahMalam = Math.max(jumlahHari - 1, 1);
-    const opsi30Total = Math.round(jumlahMalam * TARIF_PENGINAPAN_PER_HARI * 0.3);
+    const opsi30 = hitungOpsi30(jumlahHari, malamHotel(items));
 
     const addItem = () => {
         setItems([...items, { namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]);
@@ -562,11 +603,10 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
                             onChange={(e) => setIsTanpaHotel(e.target.checked)}
                             className="w-4 h-4 rounded border-slate-300 text-indigo-600"
                         />
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Opsi 30% (Rp {opsi30Total.toLocaleString('id-ID')})</span>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Opsi 30% malam tanpa hotel</span>
                     </label>
                     <button
                         onClick={addItem}
-                        disabled={isTanpaHotel}
                         className="text-[10px] font-black uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg hover:bg-indigo-600 hover:text-white transition-all disabled:opacity-30"
                     >
                         + Tambah Hotel
@@ -574,14 +614,15 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
                 </div>
             </div>
 
-            {isTanpaHotel ? (
-                <div className="p-6 bg-amber-50 rounded-2xl border border-amber-200 text-center">
-                    <p className="text-sm text-amber-800 font-bold">Mode Opsi 30% Aktif</p>
+            {isTanpaHotel && (
+                <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-center mb-4">
+                    <p className="text-sm text-amber-800 font-bold">Opsi 30% untuk malam tanpa hotel</p>
                     <p className="text-xs text-amber-600 mt-1">
-                        Biaya penginapan dihitung {jumlahMalam} malam × Rp {TARIF_PENGINAPAN_PER_HARI.toLocaleString('id-ID')} × 30% = Rp {opsi30Total.toLocaleString('id-ID')}
+                        {opsi30.totalMalam} malam perjalanan − {opsi30.totalMalam - opsi30.malam} malam hotel = {opsi30.malam} malam × Rp {TARIF_PENGINAPAN_PER_MALAM.toLocaleString('id-ID')} × {PERSEN_TANPA_HOTEL}% = Rp {opsi30.total.toLocaleString('id-ID')}
                     </p>
+                    <p className="text-[10px] text-amber-600 mt-1">Kosongkan data hotel jika semua malam tanpa hotel.</p>
                 </div>
-            ) : (
+            )}
                 <div>
                     {items.map((item, index) => (
                         <div key={index} className="p-5 bg-slate-50 rounded-2xl border border-slate-100 space-y-4 mb-4 relative group">
@@ -653,7 +694,6 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
                         </div>
                     ))}
                 </div>
-            )}
         </div>
     );
 };
@@ -730,23 +770,13 @@ const StepBiayaTambahan = ({ items, setItems, pegawaiNama }: {
 };
 
 const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[], jumlahHari: number }) => {
-    const TARIF_PENGINAPAN_PER_HARI = 500000;
-    const jumlahMalam = Math.max(jumlahHari - 1, 1);
-    const opsi30Total = Math.round(jumlahMalam * TARIF_PENGINAPAN_PER_HARI * 0.3);
+    const totalPenginapan = (pegawai: PegawaiData) =>
+        pegawai.penginapan.reduce((sum, h) => sum + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0)
+        + (pegawai.isTanpaHotel ? hitungOpsi30(jumlahHari, malamHotel(pegawai.penginapan)).total : 0);
 
     const calculateTotal = (pegawai: PegawaiData) => {
         const totalKendaraan = pegawai.kendaraan.reduce((sum, k) => sum + (Number(k.harga) || 0), 0);
-        let totalPenginapan = 0;
-
-        if (pegawai.isTanpaHotel) {
-            totalPenginapan = opsi30Total;
-        } else {
-            totalPenginapan = pegawai.penginapan.reduce((sum, h) =>
-                sum + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0
-            );
-        }
-
-        return totalKendaraan + totalPenginapan + pegawai.biayaTambahanList.reduce((sum, b) => sum + (Number(b.jumlah) || 0), 0);
+        return totalKendaraan + totalPenginapan(pegawai) + pegawai.biayaTambahanList.reduce((sum, b) => sum + (Number(b.jumlah) || 0), 0);
     };
 
     const grandTotal = pegawaiList.reduce((sum, p) => sum + calculateTotal(p), 0);
@@ -788,9 +818,7 @@ const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[
                             <div className="bg-white p-3 rounded-xl">
                                 <p className="text-slate-400 font-bold mb-1">Penginapan</p>
                                 <p className="font-bold text-slate-700">
-                                    Rp {(pegawai.isTanpaHotel ? opsi30Total :
-                                        pegawai.penginapan.reduce((s, h) => s + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0)
-                                    ).toLocaleString('id-ID')}
+                                    Rp {totalPenginapan(pegawai).toLocaleString('id-ID')}
                                 </p>
                             </div>
                             <div className="bg-white p-3 rounded-xl">
