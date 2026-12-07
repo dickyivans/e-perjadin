@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { getDisplayStatus, type PengajuanStatusInput } from "@/lib/utils";
+import { getDisplayStatus, STATUS_BISA_EDIT, type PengajuanStatusInput } from "@/lib/utils";
 import { ApprovalButtons } from "@/app/dashboard/pengajuan/[id]/ApprovalButtons";
 import { ReportingButtons } from "@/app/dashboard/pengajuan/[id]/ReportingButtons";
 import type { PengajuanDetailData } from "@/app/dashboard/pengajuan/[id]/types";
@@ -109,14 +109,17 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                 </Link>
 
                 <div className="flex flex-wrap gap-3">
+                    {STATUS_BISA_EDIT.includes(data.status) && (
+                        <Link
+                            href={`/dashboard/pengajuan/${data.id}/edit`}
+                            className="flex items-center gap-2 bg-white border border-slate-200 hover:border-indigo-600 hover:text-indigo-600 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm"
+                        >
+                            <Pencil className="w-4 h-4" /> Edit
+                        </Link>
+                    )}
+
                     {displayStatus === 'PENGAJUAN' && (
                         <>
-                            <Link
-                                href={`/dashboard/pengajuan/${data.id}/edit`}
-                                className="flex items-center gap-2 bg-white border border-slate-200 hover:border-indigo-600 hover:text-indigo-600 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm"
-                            >
-                                <Pencil className="w-4 h-4" /> Edit
-                            </Link>
                             <Link
                                 href={`/dashboard/pengajuan/${data.id}/create-sppd`}
                                 className="flex items-center gap-2 bg-white border border-slate-200 hover:border-indigo-600 hover:text-indigo-600 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm"

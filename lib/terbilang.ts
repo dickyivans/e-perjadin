@@ -2,7 +2,7 @@ export function terbilang(n: number): string {
     const angka = ["", "Satu", "Dua", "Tiga", "Empat", "Lima", "Enam", "Tujuh", "Delapan", "Sembilan", "Sepuluh", "Sebelas"];
     let hasil = "";
     if (n < 12) {
-        hasil = " " + angka[n];
+        hasil = n ? " " + angka[n] : ""; // 0 tidak disebut (hindari spasi ganda)
     } else if (n < 20) {
         hasil = terbilang(n - 10) + " Belas";
     } else if (n < 100) {
@@ -14,7 +14,7 @@ export function terbilang(n: number): string {
     } else if (n < 2000) {
         hasil = " Seribu" + terbilang(n - 1000);
     } else if (n < 1000000) {
-        hasil = terbilang(Math.floor(n / 1000)) + "Ribu" + terbilang(n % 1000);
+        hasil = terbilang(Math.floor(n / 1000)) + " Ribu" + terbilang(n % 1000);
     } else if (n < 1000000000) {
         hasil = terbilang(Math.floor(n / 1000000)) + " Juta" + terbilang(n % 1000000);
     } else if (n < 1000000000000) {

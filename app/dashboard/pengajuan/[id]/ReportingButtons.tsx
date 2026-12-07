@@ -16,7 +16,7 @@ import {
     User
 } from 'lucide-react';
 import { submitReporting, updateReporting } from "../baru/actions";
-import { hitungOpsi30, TARIF_PENGINAPAN_PER_MALAM, PERSEN_TANPA_HOTEL } from "@/lib/penginapan";
+import { hitungOpsi30, tarifDefaultPenginapan, TARIF_PENGINAPAN_PER_MALAM, TARIF_PENGINAPAN_KECAMATAN, PERSEN_TANPA_HOTEL } from "@/lib/penginapan";
 import { showToast } from "@/lib/swal";
 import Swal from 'sweetalert2';
 import type { PengajuanDetailData, PegawaiBasic } from "./types";
@@ -58,6 +58,7 @@ interface PegawaiData {
     pegawaiNip: string;
     nama: string;
     isTanpaHotel: boolean;
+    tarifTanpaHotel: number; // tarif dasar per malam untuk opsi 30%
     biayaTambahanList: BiayaTambahanItem[];
     kendaraan: TravelItem[];
     penginapan: HotelItem[];
@@ -65,10 +66,11 @@ interface PegawaiData {
 
 const TANPA_HOTEL = "Tanpa Hotel";
 
-const pegawaiKosong = (p: PegawaiBasic): PegawaiData => ({
+const pegawaiKosong = (p: PegawaiBasic, tarifTanpaHotel: number): PegawaiData => ({
     pegawaiNip: p.nip,
     nama: p.nama,
     isTanpaHotel: false,
+    tarifTanpaHotel,
     biayaTambahanList: [{ jumlah: 0, keterangan: '' }],
     kendaraan: [{ jenis: '', namaTravel: '', dari: '', tujuan: '', harga: 0 }],
     penginapan: [{ namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]
@@ -76,7 +78,7 @@ const pegawaiKosong = (p: PegawaiBasic): PegawaiData => ({
 
 // Isi form dari laporan yang sudah tersimpan (mode edit)
 const pegawaiDariLaporan = (p: PegawaiBasic, data: PengajuanDetailData): PegawaiData => {
-    const kosong = pegawaiKosong(p);
+    const kosong = pegawaiKosong(p, tarifDefaultPenginapan(data.tujuan.map(t => t.namaKota)));
     const kendaraan = data.kendaraan.filter(k => k.pegawaiNip === p.nip);
     const penginapan = data.penginapan.filter(h => h.pegawaiNip === p.nip);
     const hotel = penginapan.filter(h => h.namaHotel !== TANPA_HOTEL);
@@ -84,6 +86,7 @@ const pegawaiDariLaporan = (p: PegawaiBasic, data: PengajuanDetailData): Pegawai
     return {
         ...kosong,
         isTanpaHotel: penginapan.some(h => h.namaHotel === TANPA_HOTEL),
+        tarifTanpaHotel: Number(penginapan.find(h => h.namaHotel === TANPA_HOTEL)?.hargaPerMalam) || kosong.tarifTanpaHotel,
         biayaTambahanList: biaya.length
             ? biaya.map(b => ({ jumlah: Number(b.jumlah) || 0, keterangan: b.keterangan ?? '' }))
             : kosong.biayaTambahanList,
@@ -106,7 +109,7 @@ const pegawaiDariLaporan = (p: PegawaiBasic, data: PengajuanDetailData): Pegawai
 
 export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsProps) => {
     const isEdit = mode === 'edit';
-    const buatDataAwal = () => pegawai.map(p => isEdit ? pegawaiDariLaporan(p, data) : pegawaiKosong(p));
+    const buatDataAwal = () => pegawai.map(p => isEdit ? pegawaiDariLaporan(p, data) : pegawaiKosong(p, tarifDefaultPenginapan(data.tujuan.map(t => t.namaKota))));
     const [isOpen, setIsOpen] = useState(false);
     const [step, setStep] = useState(1);
     const [isPending, startTransition] = useTransition();
@@ -241,6 +244,7 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                         return {
                             pegawaiNip: pegawaiData.pegawaiNip,
                             isTanpaHotel: pegawaiData.isTanpaHotel,
+                            tarifTanpaHotel: pegawaiData.tarifTanpaHotel,
                             biayaTambahanList: biayaTambahanFinal, // Kirim list
                             kendaraan: kendaraanFinal,
                             penginapan: penginapanFinal
@@ -367,6 +371,8 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                                         setItems={(items) => updatePegawaiData(currentPegawaiIndex, 'penginapan', items)}
                                         isTanpaHotel={currentPegawai.isTanpaHotel}
                                         setIsTanpaHotel={(val) => updatePegawaiData(currentPegawaiIndex, 'isTanpaHotel', val)}
+                                        tarif={currentPegawai.tarifTanpaHotel}
+                                        setTarif={(val) => updatePegawaiData(currentPegawaiIndex, 'tarifTanpaHotel', val)}
                                         pegawaiNama={currentPegawai.nama}
                                         jumlahHari={data.jumlahHari}
                                     />
@@ -562,15 +568,17 @@ const StepKendaraan = ({ items, setItems, pegawaiNama }: {
 
 const malamHotel = (items: HotelItem[]) => items.reduce((s, h) => s + (Number(h.jumlahMalam) || 0), 0);
 
-const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama, jumlahHari }: {
+const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, tarif, setTarif, pegawaiNama, jumlahHari }: {
     items: HotelItem[],
     setItems: (items: HotelItem[]) => void,
     isTanpaHotel: boolean,
     setIsTanpaHotel: (v: boolean) => void,
+    tarif: number,
+    setTarif: (v: number) => void,
     pegawaiNama: string,
     jumlahHari: number
 }) => {
-    const opsi30 = hitungOpsi30(jumlahHari, malamHotel(items));
+    const opsi30 = hitungOpsi30(jumlahHari, malamHotel(items), tarif);
 
     const addItem = () => {
         setItems([...items, { namaHotel: '', kota: '', jumlahMalam: 0, hargaPerMalam: 0, checkIn: '', checkOut: '' }]);
@@ -618,9 +626,26 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, pegawaiNama
                 <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-center mb-4">
                     <p className="text-sm text-amber-800 font-bold">Opsi 30% untuk malam tanpa hotel</p>
                     <p className="text-xs text-amber-600 mt-1">
-                        {opsi30.totalMalam} malam perjalanan − {opsi30.totalMalam - opsi30.malam} malam hotel = {opsi30.malam} malam × Rp {TARIF_PENGINAPAN_PER_MALAM.toLocaleString('id-ID')} × {PERSEN_TANPA_HOTEL}% = Rp {opsi30.total.toLocaleString('id-ID')}
+                        {opsi30.totalMalam} malam perjalanan − {opsi30.totalMalam - opsi30.malam} malam hotel = {opsi30.malam} malam × Rp {tarif.toLocaleString('id-ID')} × {PERSEN_TANPA_HOTEL}% = Rp {opsi30.total.toLocaleString('id-ID')}
                     </p>
-                    <p className="text-[10px] text-amber-600 mt-1">Kosongkan data hotel jika semua malam tanpa hotel.</p>
+                    <div className="flex items-center justify-center gap-2 mt-3">
+                        <label htmlFor="tarif-tanpa-hotel" className="text-[10px] font-black text-amber-700 uppercase">Tarif per malam</label>
+                        <input
+                            id="tarif-tanpa-hotel"
+                            type="number"
+                            min={0}
+                            value={tarif || ''}
+                            onChange={(e) => setTarif(Number(e.target.value))}
+                            className="w-32 px-3 py-1.5 rounded-lg border border-amber-200 bg-white text-sm font-bold text-amber-900 outline-none focus:ring-2 focus:ring-amber-300"
+                        />
+                        {[TARIF_PENGINAPAN_KECAMATAN, TARIF_PENGINAPAN_PER_MALAM].map(t => (
+                            <button key={t} type="button" onClick={() => setTarif(t)}
+                                className={`text-[10px] font-black px-2 py-1 rounded-lg ${tarif === t ? 'bg-amber-600 text-white' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'}`}>
+                                {t === TARIF_PENGINAPAN_KECAMATAN ? 'Kecamatan' : 'Pontianak'} {(t / 1000).toLocaleString('id-ID')}rb
+                            </button>
+                        ))}
+                    </div>
+                    <p className="text-[10px] text-amber-600 mt-2">Kosongkan data hotel jika semua malam tanpa hotel.</p>
                 </div>
             )}
                 <div>
@@ -772,7 +797,7 @@ const StepBiayaTambahan = ({ items, setItems, pegawaiNama }: {
 const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[], jumlahHari: number }) => {
     const totalPenginapan = (pegawai: PegawaiData) =>
         pegawai.penginapan.reduce((sum, h) => sum + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0)
-        + (pegawai.isTanpaHotel ? hitungOpsi30(jumlahHari, malamHotel(pegawai.penginapan)).total : 0);
+        + (pegawai.isTanpaHotel ? hitungOpsi30(jumlahHari, malamHotel(pegawai.penginapan), pegawai.tarifTanpaHotel).total : 0);
 
     const calculateTotal = (pegawai: PegawaiData) => {
         const totalKendaraan = pegawai.kendaraan.reduce((sum, k) => sum + (Number(k.harga) || 0), 0);

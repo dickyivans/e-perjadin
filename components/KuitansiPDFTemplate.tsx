@@ -205,7 +205,7 @@ const RincianRow = ({ number, label, jml, satuan, harga, persen, total }: any) =
     if (total <= 0) return null;
     return (
         <View style={[styles.rincianRow, { flexDirection: 'row', alignItems: 'center', marginBottom: 2 }]}>
-            <Text style={{ fontSize: 9, width: 120 }}>{number}. {label}</Text>
+            <Text style={{ fontSize: 9, width: 120 }}>{number ? `${number}. ${label}` : label}</Text>
             <Text style={{ fontSize: 9, width: 35, textAlign: 'right', fontWeight: 'bold' }}>{jml}</Text>
             <Text style={{ fontSize: 9, width: 30, textAlign: 'left', paddingLeft: 2, fontWeight: 'bold' }}>{satuan}</Text>
             <Text style={{ fontSize: 9, width: 10, textAlign: 'center', fontWeight: 'bold' }}>x</Text>
@@ -276,16 +276,24 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                 <View style={[styles.row, { alignItems: 'center' }]}>
                                     <Text style={styles.label}>Banyaknya uang</Text>
                                     <Text style={styles.separator}>:</Text>
-                                    <View style={{ flex: 1, paddingRight: 110 }}>
-                                        <View style={{ height: 30, position: 'relative' }}>
-                                            <Svg width="100%" height="30" viewBox="0 0 400 30" style={{ position: 'absolute', top: 0, left: 0 }}>
-                                                <Polygon points="20,0 400,0 380,30 0,30" fill="none" stroke="black" strokeWidth="2" />
-                                            </Svg>
-                                            <Text style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, fontFamily: 'Helvetica-BoldOblique', fontSize: 9, textAlign: 'center', paddingTop: 9 }}>
-                                                {terbilang(data.uangSejumlah)}Rupiah
-                                            </Text>
-                                        </View>
-                                    </View>
+                                    {(() => {
+                                        const teks = `${terbilang(Math.round(Number(data.uangSejumlah))).trim()} Rupiah`;
+                                        // Tinggi tetap (2 kuitansi per halaman); teks panjang diperkecil agar muat satu baris
+                                        const h = 30;
+                                        const fontSize = teks.length > 80 ? 7 : teks.length > 65 ? 8 : 9;
+                                        return (
+                                            <View style={{ flex: 1, paddingRight: 20 }}>
+                                                <View style={{ height: h, position: 'relative' }}>
+                                                    <Svg width="100%" height={h} viewBox={`0 0 400 ${h}`} preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}>
+                                                        <Polygon points={`20,0 400,0 380,${h} 0,${h}`} fill="none" stroke="black" strokeWidth="2" />
+                                                    </Svg>
+                                                    <Text style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, fontFamily: 'Helvetica-BoldOblique', fontSize, textAlign: 'center', paddingTop: (h - fontSize) / 2, paddingHorizontal: 24 }}>
+                                                        {teks}
+                                                    </Text>
+                                                </View>
+                                            </View>
+                                        );
+                                    })()}
                                 </View>
 
                                 <View style={styles.row}>
@@ -300,7 +308,9 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                 {data.rincian && !data.isAggregate && (() => {
                                     let nextNumber = data.rincian.biayaTambahanList.length;
                                     const penginapanNumber = data.rincian.penginapan.total > 0 ? ++nextNumber : 0;
-                                    const penginapan30Number = (data.rincian.penginapan30?.total ?? 0) > 0 ? ++nextNumber : 0;
+                                    const adaHotel = data.rincian.penginapan.total > 0;
+                                    // Ada hotel: malam tanpa hotel jadi sub-baris dari "Uang Penginapan" (tanpa nomor)
+                                    const penginapan30Number = !adaHotel && (data.rincian.penginapan30?.total ?? 0) > 0 ? ++nextNumber : 0;
                                     const transportNumber = ++nextNumber;
                                     return (
                                         <View style={{ marginLeft: 110, marginRight: 70, marginBottom: 5 }}>
@@ -323,8 +333,8 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                             />
                                             {data.rincian.penginapan30 && (
                                                 <RincianRow
-                                                    number={penginapan30Number.toString()}
-                                                    label={data.rincian.penginapan.total > 0 ? "Penginapan Tanpa Hotel" : "Uang Penginapan"}
+                                                    number={adaHotel ? "" : penginapan30Number.toString()}
+                                                    label={adaHotel ? "" : "Uang Penginapan"}
                                                     {...data.rincian.penginapan30}
                                                 />
                                             )}

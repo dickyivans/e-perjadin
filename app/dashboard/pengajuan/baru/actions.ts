@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { STATUS_BISA_EDIT } from "@/lib/utils";
 import { hitungOpsi30, TARIF_PENGINAPAN_PER_MALAM } from "@/lib/penginapan";
 
 export type PengajuanInput = {
@@ -129,26 +130,29 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
         const session = await getSession();
         if (!session) return { error: "Sesi berakhir, silakan login ulang." };
 
-        const existing = await prisma.pengajuan.findUnique({ where: { id }, select: { status: true } });
+        const existing = await prisma.pengajuan.findUnique({
+            where: { id },
+            select: { status: true, subKegiatanId: true, totalBiayaRiil: true, noSPPD: true },
+        });
         if (!existing) return { error: "Pengajuan tidak ditemukan." };
-        // Setelah disetujui, anggaran sudah terpotong & surat terbit: tidak boleh diubah lagi
-        if (existing.status !== "PENGAJUAN") {
-            return { error: "Hanya pengajuan berstatus PENGAJUAN yang bisa diedit." };
+        if (!STATUS_BISA_EDIT.includes(existing.status)) {
+            return { error: "Pengajuan yang ditolak tidak bisa diedit." };
         }
 
         const v = await validatePengajuan(data);
         if ("error" in v) return { error: v.error as string };
         const { mulai, selesai, jumlahHari } = v;
+        const subBaru = parseInt(subKegiatanId);
 
-        await prisma.$transaction([
-            prisma.tujuanPerjadin.deleteMany({ where: { pengajuanId: id } }),
-            prisma.pegawaiOnPengajuan.deleteMany({ where: { pengajuanId: id } }),
-            prisma.pengajuan.update({
+        await prisma.$transaction(async (tx) => {
+            await tx.tujuanPerjadin.deleteMany({ where: { pengajuanId: id } });
+            await tx.pegawaiOnPengajuan.deleteMany({ where: { pengajuanId: id } });
+            await tx.pengajuan.update({
                 where: { id },
                 data: {
                     uraianKegiatan: uraian,
                     perangkatDaerahId: parseInt(pdId),
-                    subKegiatanId: parseInt(subKegiatanId),
+                    subKegiatanId: subBaru,
                     tglMulai: mulai,
                     tglSelesai: selesai,
                     jumlahHari,
@@ -162,8 +166,29 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
                         })),
                     },
                 },
-            }),
-        ]);
+            });
+
+            // Laporan sudah dikirim: anggaran sudah terpotong, jadi ikut dikoreksi
+            if (existing.status === "PENCAIRAN") {
+                const lepas = { pengajuanId: id, pegawaiNip: { notIn: pegawai } };
+                await Promise.all([
+                    tx.kendaraan.deleteMany({ where: lepas }),
+                    tx.penginapan.deleteMany({ where: lepas }),
+                    tx.biayaTambahanPegawai.deleteMany({ where: lepas }),
+                ]);
+                const totalLama = Number(existing.totalBiayaRiil ?? 0);
+                const totalBaru = await hitungTotalRiil(tx, id);
+                await tx.pengajuan.update({ where: { id }, data: { totalBiayaRiil: totalBaru } });
+
+                const ket = `SPPD No: ${existing.noSPPD}`;
+                if (subBaru !== existing.subKegiatanId) {
+                    await koreksiAnggaran(tx, existing.subKegiatanId, id, -totalLama, `Pindah sub kegiatan (keluar) ${ket}`);
+                    await koreksiAnggaran(tx, subBaru, id, totalBaru, `Pindah sub kegiatan (masuk) ${ket}`);
+                } else {
+                    await koreksiAnggaran(tx, subBaru, id, totalBaru - totalLama, `Koreksi pelaksana ${ket}`);
+                }
+            }
+        }, { timeout: 15000, maxWait: 10000 });
 
         revalidatePath(`/dashboard/pengajuan/${id}`);
         revalidatePath("/dashboard/pengajuan");
@@ -225,6 +250,7 @@ export async function approvePengajuan(
 interface DataPegawaiInput {
     pegawaiNip: string;
     isTanpaHotel: boolean;
+    tarifTanpaHotel?: number; // tarif dasar per malam opsi 30% (default 500.000)
     biayaTambahanList: {
         jumlah: number;
         keterangan: string;
@@ -249,6 +275,33 @@ interface DataPegawaiInput {
 }
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/** Total biaya riil dari rincian tersimpan (kendaraan + penginapan + biaya tambahan). */
+async function hitungTotalRiil(tx: Tx, id: string) {
+    const [k, p, b] = await Promise.all([
+        tx.kendaraan.aggregate({ where: { pengajuanId: id }, _sum: { harga: true } }),
+        tx.penginapan.aggregate({ where: { pengajuanId: id }, _sum: { totalHarga: true } }),
+        tx.biayaTambahanPegawai.aggregate({ where: { pengajuanId: id }, _sum: { jumlah: true } }),
+    ]);
+    return Number(k._sum.harga ?? 0) + Number(p._sum.totalHarga ?? 0) + Number(b._sum.jumlah ?? 0);
+}
+
+/** Ubah pagu terpakai sebesar selisih (+ = terpakai bertambah) dan catat di log anggaran. */
+async function koreksiAnggaran(tx: Tx, subKegiatanId: number, pengajuanId: string, selisih: number, keterangan: string) {
+    if (selisih === 0) return;
+    await Promise.all([
+        tx.subKegiatan.update({ where: { id: subKegiatanId }, data: { paguTerpakai: { increment: selisih } } }),
+        tx.logAnggaran.create({
+            data: {
+                subKegiatanId,
+                pengajuanId,
+                jumlah: Math.abs(selisih),
+                tipe: selisih > 0 ? "PENGURANGAN" : "PENAMBAHAN",
+                keterangan,
+            },
+        }),
+    ]);
+}
 
 /** Simpan kendaraan, penginapan & biaya tambahan; kembalikan total biaya riil seluruh pegawai. */
 async function simpanRincianBiaya(tx: Tx, id: string, jumlahHari: number, dataPegawai: DataPegawaiInput[]) {
@@ -316,7 +369,8 @@ async function simpanRincianBiaya(tx: Tx, id: string, jumlahHari: number, dataPe
 
         // Opsi 30%: hanya untuk malam yang tidak ditanggung hotel
         if (item.isTanpaHotel) {
-            const opsi30 = hitungOpsi30(jumlahHari, malamHotel);
+            const tarif = Number(item.tarifTanpaHotel) > 0 ? Number(item.tarifTanpaHotel) : TARIF_PENGINAPAN_PER_MALAM;
+            const opsi30 = hitungOpsi30(jumlahHari, malamHotel, tarif);
             if (opsi30.malam > 0) {
                 totalP += opsi30.total;
                 allPenginapan.push({
@@ -327,7 +381,7 @@ async function simpanRincianBiaya(tx: Tx, id: string, jumlahHari: number, dataPe
                     checkIn: new Date(),
                     checkOut: new Date(),
                     jumlahMalam: opsi30.malam,
-                    hargaPerMalam: TARIF_PENGINAPAN_PER_MALAM,
+                    hargaPerMalam: tarif,
                     totalHarga: opsi30.total,
                 });
             }
@@ -492,23 +546,7 @@ export async function updateReporting(
                 },
             });
 
-            if (selisih !== 0) {
-                await Promise.all([
-                    tx.subKegiatan.update({
-                        where: { id: pengajuan.subKegiatanId },
-                        data: { paguTerpakai: { increment: selisih } }
-                    }),
-                    tx.logAnggaran.create({
-                        data: {
-                            subKegiatanId: pengajuan.subKegiatanId,
-                            pengajuanId: id,
-                            jumlah: Math.abs(selisih),
-                            tipe: selisih > 0 ? "PENGURANGAN" : "PENAMBAHAN",
-                            keterangan: `Koreksi laporan SPPD No: ${pengajuan.noSPPD}`
-                        }
-                    }),
-                ]);
-            }
+            await koreksiAnggaran(tx, pengajuan.subKegiatanId, id, selisih, `Koreksi laporan SPPD No: ${pengajuan.noSPPD}`);
         }, { timeout: 15000, maxWait: 10000 });
 
         revalidatePath("/dashboard/pengajuan");

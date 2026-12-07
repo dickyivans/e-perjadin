@@ -128,7 +128,8 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         const penginapan30 = {
             jml: tanpaHotel.reduce((sum, h) => sum + h.jumlahMalam, 0),
             satuan: "Malam",
-            harga: TARIF_PENGINAPAN_PER_MALAM,
+            // tarif yang tersimpan saat laporan (500rb Pontianak / 350rb kecamatan / lainnya)
+            harga: Number(tanpaHotel[0]?.hargaPerMalam ?? TARIF_PENGINAPAN_PER_MALAM),
             persen: PERSEN_TANPA_HOTEL,
             total: total30,
         };

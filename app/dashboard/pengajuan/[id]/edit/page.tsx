@@ -4,6 +4,7 @@ import { loadFormData } from "../../baru/data";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getSession } from "@/lib/auth";
+import { STATUS_BISA_EDIT } from "@/lib/utils";
 import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +24,8 @@ export default async function EditPengajuanPage({ params }: { params: Promise<{ 
         loadFormData(session.perangkatDaerahId),
     ]);
     if (!pengajuan) notFound();
-    // Setelah disetujui tidak bisa diedit (server action juga menolak)
-    if (pengajuan.status !== "PENGAJUAN") redirect(`/dashboard/pengajuan/${id}`);
+    // Pengajuan ditolak tidak bisa diedit (server action juga menolak)
+    if (!STATUS_BISA_EDIT.includes(pengajuan.status)) redirect(`/dashboard/pengajuan/${id}`);
 
     const pegawai = [...pengajuan.pegawai].sort((a, b) => a.urutan - b.urutan).map(p => p.pegawaiNip);
 
@@ -39,7 +40,7 @@ export default async function EditPengajuanPage({ params }: { params: Promise<{ 
                 </Link>
                 <div>
                     <h1 className="text-2xl font-black text-slate-900 tracking-tight">Edit Perjalanan Dinas</h1>
-                    <p className="text-sm text-slate-500 font-medium">Ubah data pengajuan sebelum disetujui.</p>
+                    <p className="text-sm text-slate-500 font-medium">Ubah data perjalanan dinas. Jika laporan sudah dikirim, anggaran ikut dikoreksi.</p>
                 </div>
             </div>
 
