@@ -121,8 +121,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
             <section aria-labelledby="judul-perjalanan" className="space-y-4">
                 <Strip id="judul-perjalanan" icon={Plane} judul="Perjalanan Dinas" metrik={[
-                    ["Pengajuan", jumlah.PENGAJUAN ?? 0],
-                    ["Sedang dinas", jumlah.PERJALANAN_DINAS ?? 0],
+                    ...(jumlah.PENGAJUAN ? [["Pengajuan", jumlah.PENGAJUAN] as [string, number]] : []), // data lama
+                    ["Aktif", jumlah.PERJALANAN_DINAS ?? 0],
                     ["Perlu laporan", jumlah.PELAPORAN ?? 0],
                     ["Selesai", jumlah.PENCAIRAN ?? 0],
                     ["Ditolak atau batal", (jumlah.DITOLAK ?? 0) + (jumlah.DIBATALKAN ?? 0)],
@@ -136,7 +136,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                         </div>
                         {tindakan.length === 0 ? (
                             <p className="py-10 text-center text-sm text-slate-600">
-                                Tidak ada yang menunggu. Pengajuan baru dan laporan yang belum dikirim akan muncul di sini.
+                                Tidak ada yang menunggu. Laporan yang belum dikirim akan muncul di sini.
                             </p>
                         ) : (
                             <ul className="divide-y divide-slate-100">

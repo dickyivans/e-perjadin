@@ -34,6 +34,8 @@ export interface PengajuanAwal {
     pegawai: string[]; // sudah terurut
     pptkNip: string;
     penerimaNip: string; // penerima kuitansi total, kosong = PPTK
+    noSuratTugas: string;
+    noSPPD: string;
 }
 
 const rp = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
@@ -65,6 +67,9 @@ export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, d
     const [pelaksana, setPelaksana] = useState<string[]>(initial?.pegawai ?? []);
     const [pptk, setPptk] = useState(initial?.pptkNip ?? "");
     const [penerima, setPenerima] = useState(initial?.penerimaNip ?? "");
+
+    const [noSuratTugas, setNoSuratTugas] = useState(initial?.noSuratTugas ?? "");
+    const [noSPPD, setNoSPPD] = useState(initial?.noSPPD ?? "");
 
     const daftarTahun = [...new Set([tahun, new Date().getFullYear(), ...daftarSubKegiatan.map((s) => s.tahun)])].sort();
     const subBidang = (idBidang: string, thn: number) => daftarSubKegiatan.filter((s) => s.bidangId.toString() === idBidang && s.tahun === thn);
@@ -140,15 +145,17 @@ export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, d
             pegawai: pelaksana,
             pptkNip: pptk || undefined,
             penerimaNip: penerima || undefined,
+            noSuratTugas,
+            noSPPD,
         };
         try {
             const res = initial ? await updatePengajuan(initial.id, data) : await createPengajuan(data);
             if (res.success) {
-                router.push(initial ? `/dashboard/pengajuan/${initial.id}` : "/dashboard/pengajuan");
+                router.push(`/dashboard/pengajuan/${res.id}`);
                 router.refresh();
                 return; // tombol tetap mati sampai halaman berganti
             }
-            setGalat(res.error ?? "Pengajuan gagal disimpan. Coba lagi.");
+            setGalat(res.error ?? "Perjalanan gagal disimpan. Coba lagi.");
         } catch {
             setGalat("Server tidak bisa dihubungi. Periksa koneksi lalu coba lagi.");
         }
@@ -202,7 +209,7 @@ export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, d
                             {([
                                 ["Pagu", pagu],
                                 [rekAktif ? "Sisa rekening" : "Sisa anggaran", sisa],
-                                ...(dipesan > 0 ? [["Dipesan pengajuan lain", dipesan]] : []),
+                                ...(dipesan > 0 ? [["Dipesan perjalanan lain", dipesan]] : []),
                                 ...(biaya > 0 && !initial?.sudahLapor ? [["Sisa setelah perjalanan ini", sisa - dipesan - biaya]] : []),
                             ] as [string, number][]).map(([nama, n]) => (
                                 <div key={nama} className="flex flex-wrap justify-between gap-x-3">
@@ -264,7 +271,8 @@ export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, d
                     </div>
                 </section>
 
-                <section aria-labelledby="judul-pelaksana" className="grid gap-4 rounded-lg bg-white p-5 md:col-span-2 md:grid-cols-2 md:items-start xl:col-span-1 xl:grid-cols-1">
+                <div className="space-y-4 md:col-span-2 xl:col-span-1">
+                <section aria-labelledby="judul-pelaksana" className="grid gap-4 rounded-lg bg-white p-5 md:grid-cols-2 md:items-start xl:grid-cols-1">
                     <h2 id="judul-pelaksana" className="text-base font-semibold text-slate-900 md:col-span-2 xl:col-span-1">Pelaksana dan pejabat</h2>
                     <div className="space-y-3">
                         <Pilih label="Pelaksana" kosong={pelaksana.length ? `${pelaksana.length} orang dipilih` : "Pilih pelaksana"} nilai={pelaksana} opsi={opsiPegawai} salah={salah("pelaksana")}
@@ -297,6 +305,21 @@ export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, d
                         <Pilih label="Penerima kuitansi total" kosong="Sama dengan PPTK" nilai={penerima} opsi={[{ id: "", nama: "Sama dengan PPTK" }, ...opsiPegawai]} onPilih={setPenerima} />
                     </div>
                 </section>
+                <section aria-labelledby="judul-surat" className="space-y-4 rounded-lg bg-white p-5">
+                    <h2 id="judul-surat" className="text-base font-semibold text-slate-900">Surat</h2>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label htmlFor="no-st" className={kelasLabel}>Nomor surat tugas</label>
+                            <input id="no-st" value={noSuratTugas} onChange={(e) => setNoSuratTugas(e.target.value)} aria-describedby="surat-ket" className={kelasInput()} />
+                        </div>
+                        <div>
+                            <label htmlFor="no-sppd" className={kelasLabel}>Nomor SPPD</label>
+                            <input id="no-sppd" value={noSPPD} onChange={(e) => setNoSPPD(e.target.value)} aria-describedby="surat-ket" className={kelasInput()} />
+                        </div>
+                    </div>
+                    <p id="surat-ket" className="text-xs text-slate-600">Boleh dikosongkan dulu, lalu diisi lewat Edit data.</p>
+                </section>
+                </div>
             </div>
 
             <div className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-lg sm:flex-row sm:items-center sm:justify-between sm:pl-5">
@@ -304,7 +327,7 @@ export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, d
                     ? <p role="alert" className="text-sm font-semibold text-red-700">{pesanBawah}</p>
                     : <p className="text-sm tabular-nums text-slate-700">{pelaksana.length} pelaksana, {Math.max(hari, 0)} hari, perkiraan {rp(biaya)}</p>}
                 <button type="submit" disabled={loading || !!pesanAnggaran} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-brand-600 px-8 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
-                    {loading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />} {loading ? "Menyimpan" : initial ? "Simpan perubahan" : "Buat pengajuan"}
+                    {loading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />} {loading ? "Menyimpan" : initial ? "Simpan perubahan" : "Buat perjalanan"}
                 </button>
             </div>
         </form>

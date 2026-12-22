@@ -38,8 +38,7 @@ export default function FilterSection() {
                 <label htmlFor="filter-status" className="mb-1 block text-xs font-semibold text-slate-700">Status</label>
                 <select id="filter-status" name="status" defaultValue={nilai("status")} onChange={(e) => terapkan(e.currentTarget.form!)} className={FIELD}>
                     <option value="">Semua status</option>
-                    <option value="PENGAJUAN">Pengajuan Baru</option>
-                    <option value="PERJALANAN_DINAS">Sedang Dinas</option>
+                    <option value="PERJALANAN_DINAS">Aktif</option>
                     <option value="PELAPORAN">Perlu Laporan</option>
                     <option value="PENCAIRAN">Selesai</option>
                     <option value="DITOLAK">Ditolak</option>

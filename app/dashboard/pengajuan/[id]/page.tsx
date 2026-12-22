@@ -116,7 +116,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                             )}
                         </>
                     )}
-                    {displayStatus === 'PENGAJUAN' && (
+                    {['PENGAJUAN', 'PERJALANAN_DINAS'].includes(displayStatus) && (
                         <Link href={`/dashboard/pengajuan/${data.id}/create-sppd`} prefetch={false} className={sekunder}>
                             <FileText className="size-4" aria-hidden="true" /> Buat dokumen SPPD
                         </Link>

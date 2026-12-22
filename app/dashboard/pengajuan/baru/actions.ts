@@ -22,6 +22,8 @@ export type PengajuanInput = {
     pegawai: string[];
     pptkNip?: string;
     penerimaNip?: string; // penerima kuitansi total, kosong = PPTK
+    noSuratTugas?: string; // kosong = menyusul, disimpan "-"
+    noSPPD?: string;
 };
 
 type ActionResult = { error?: string; success?: boolean; id?: string };
@@ -118,10 +120,10 @@ export async function createPengajuan(data: PengajuanInput): Promise<ActionResul
                     tglSelesai: selesai,
                     jumlahHari: jumlahHari,
                     jenisPerjadin: jenisPerjadin,
-                    noSuratTugas: "-",
-                    noSPPD: "-",
+                    noSuratTugas: data.noSuratTugas?.trim() || "-",
+                    noSPPD: data.noSPPD?.trim() || "-",
                     asal: "Sanggau",
-                    status: "PENGAJUAN",
+                    status: "PERJALANAN_DINAS", // tanpa tahap persetujuan; PENGAJUAN hanya ada di data lama
                     pptkNip: pptkNip || null,
                     penerimaNip: penerimaNip || null,
                     tujuan: {
@@ -198,6 +200,8 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
                     tglSelesai: selesai,
                     jumlahHari,
                     jenisPerjadin,
+                    noSuratTugas: data.noSuratTugas?.trim() || "-",
+                    noSPPD: data.noSPPD?.trim() || "-",
                     pptkNip: pptkNip || null,
                     penerimaNip: penerimaNip || null,
                     tujuan: { create: tujuan.map((namaKota) => ({ namaKota })) },

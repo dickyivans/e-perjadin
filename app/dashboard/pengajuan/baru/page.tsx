@@ -25,7 +25,7 @@ export default async function TambahPengajuanPage() {
                 </Link>
                 <div>
                     <h1 className="text-xl font-bold text-slate-900">Buat Perjalanan Dinas</h1>
-                    <p className="text-sm text-slate-600">Lengkapi formulir untuk menerbitkan surat tugas baru.</p>
+                    <p className="text-sm text-slate-600">Perjalanan langsung aktif setelah disimpan.</p>
                 </div>
             </div>
 
