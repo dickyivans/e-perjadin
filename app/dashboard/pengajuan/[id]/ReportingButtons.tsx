@@ -1,5 +1,6 @@
 "use client";
 
+import InputRupiah from "@/components/InputRupiah";
 import React, { useState, useTransition } from 'react';
 import {
     FileText,
@@ -543,13 +544,12 @@ const StepKendaraan = ({ items, setItems, pegawaiNama }: {
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
-                            <label htmlFor={`reporting-buttons-5-${index}`} className="text-xs font-bold text-slate-600 ml-1">Harga (Rp)</label>
-                            <input id={`reporting-buttons-5-${index}`}
-                                type="number"
-                                placeholder="0"
+                            <label htmlFor={`reporting-buttons-5-${index}`} className="text-xs font-bold text-slate-600 ml-1">Harga</label>
+                            <InputRupiah id={`reporting-buttons-5-${index}`}
+                                placeholder="Rp 0"
                                 className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500 outline-none font-bold"
                                 value={item.harga || ''}
-                                onChange={(e) => updateItem(index, 'harga', Number(e.target.value))}
+                                onChange={(v) => updateItem(index, 'harga', Number(v))}
                             />
                         </div>
                         <div className="space-y-1">
@@ -632,12 +632,10 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, tarif, setT
                     </p>
                     <div className="flex items-center justify-center gap-2 mt-3">
                         <label htmlFor="tarif-tanpa-hotel" className="text-xs font-bold text-amber-700 ">Tarif per malam</label>
-                        <input
+                        <InputRupiah
                             id="tarif-tanpa-hotel"
-                            type="number"
-                            min={0}
                             value={tarif || ''}
-                            onChange={(e) => setTarif(Number(e.target.value))}
+                            onChange={(v) => setTarif(Number(v))}
                             className="w-32 px-3 py-1.5 rounded-lg border border-amber-200 bg-white text-sm font-bold text-amber-900 outline-none focus:ring-2 focus:ring-amber-300"
                         />
                         {[TARIF_PENGINAPAN_KECAMATAN, TARIF_PENGINAPAN_PER_MALAM].map(t => (
@@ -689,12 +687,12 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, tarif, setT
                                     value={item.jumlahMalam || ''}
                                     onChange={(e) => updateItem(index, 'jumlahMalam', Number(e.target.value))}
                                 />
-                                <input
-                                    type="number"
+                                <InputRupiah
                                     placeholder="Harga/Malam"
+                                    aria-label="Harga per malam"
                                     className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md font-bold"
                                     value={item.hargaPerMalam || ''}
-                                    onChange={(e) => updateItem(index, 'hargaPerMalam', Number(e.target.value))}
+                                    onChange={(v) => updateItem(index, 'hargaPerMalam', Number(v))}
                                 />
                                 <input
                                     type="date"
@@ -781,13 +779,12 @@ const StepBiayaTambahan = ({ items, setItems, pegawaiNama }: {
                         />
                     </div>
                     <div className="space-y-1">
-                        <label htmlFor={`reporting-buttons-11-${index}`} className="text-xs font-bold text-brand-700 ml-1">Jumlah (Rp)</label>
-                        <input id={`reporting-buttons-11-${index}`}
-                            type="number"
-                            placeholder="0"
+                        <label htmlFor={`reporting-buttons-11-${index}`} className="text-xs font-bold text-brand-700 ml-1">Jumlah</label>
+                        <InputRupiah id={`reporting-buttons-11-${index}`}
+                            placeholder="Rp 0"
                             className="w-full text-sm p-4 bg-white border-none rounded-lg focus:ring-2 focus:ring-brand-500 outline-none font-bold text-brand-700 shadow-sm"
                             value={item.jumlah || ''}
-                            onChange={(e) => updateItem(index, 'jumlah', Number(e.target.value))}
+                            onChange={(v) => updateItem(index, 'jumlah', Number(v))}
                         />
                     </div>
                 </div>

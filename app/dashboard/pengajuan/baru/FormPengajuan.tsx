@@ -1,5 +1,6 @@
 "use client";
 
+import InputRupiah from "@/components/InputRupiah";
 import { tolakLebih } from "@/lib/anggaran";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -199,8 +200,8 @@ export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, d
                             onPilih={setRekening} />
                     )}
                     <div>
-                        <label htmlFor="biaya" className={kelasLabel}>Perkiraan biaya (Rp)</label>
-                        <input id="biaya" type="number" inputMode="decimal" min={1} step="0.01" value={perkiraan} onChange={(e) => setPerkiraan(e.target.value)} {...tandai("biaya")} className={kelasInput(salah("biaya"))} />
+                        <label htmlFor="biaya" className={kelasLabel}>Perkiraan biaya</label>
+                        <InputRupiah id="biaya" min={1} value={perkiraan} onChange={setPerkiraan} {...tandai("biaya")} className={kelasInput(salah("biaya"))} />
                         <Salah id="salah-biaya" teks={salah("biaya")} />
                         <p className="mt-1 text-xs text-slate-600">{biaya > 0 && <strong className="text-slate-900">{rp(biaya)}. </strong>}Total semua pelaksana: transportasi, penginapan, uang harian.</p>
                     </div>

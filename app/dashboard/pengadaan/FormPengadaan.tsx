@@ -1,5 +1,6 @@
 "use client";
 
+import InputRupiah from "@/components/InputRupiah";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
@@ -30,6 +31,8 @@ export default function FormPengadaan({ id, awal, daftarSub }: Props) {
         value: isi[nama],
         onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setIsi((x) => ({ ...x, [nama]: e.target.value })),
     });
+
+    const nominal = (nama: "hps" | "nilai") => (nilai: string) => setIsi((x) => ({ ...x, [nama]: nilai }));
 
     const selesai = (pesan: string, { tahun, sub }: { tahun?: number; sub?: number }) => {
         showToast("success", pesan);
@@ -113,8 +116,8 @@ export default function FormPengadaan({ id, awal, daftarSub }: Props) {
                     <label className={LABEL}>Kode RUP (opsional)
                         <input {...kolom("kodeRup")} className={INPUT} />
                     </label>
-                    <label className={LABEL}>HPS (Rp, opsional)
-                        <input type="number" inputMode="decimal" min={0.01} step="0.01" {...kolom("hps")} className={INPUT} />
+                    <label className={LABEL}>HPS (opsional)
+                        <InputRupiah min={0.01} {...kolom("hps")} onChange={nominal("hps")} className={INPUT} />
                     </label>
                 </div>
             </section>
@@ -137,8 +140,8 @@ export default function FormPengadaan({ id, awal, daftarSub }: Props) {
                     <label className={LABEL}>Batas selesai
                         <input type="date" min={isi.tglKontrak || undefined} {...kolom("tglSelesai")} className={INPUT} />
                     </label>
-                    <label className={LABEL}>Nilai kontrak termasuk pajak (Rp)
-                        <input type="number" inputMode="decimal" min={0.01} step="0.01" {...kolom("nilai")} className={INPUT} />
+                    <label className={LABEL}>Nilai kontrak termasuk pajak
+                        <InputRupiah min={0.01} {...kolom("nilai")} onChange={nominal("nilai")} className={INPUT} />
                     </label>
                 </div>
                 {inputBerkas("urlKontrak", "Berkas kontrak")}

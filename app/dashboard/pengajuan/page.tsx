@@ -96,6 +96,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
             take: pageSize,
             skip: skip,
             orderBy: { createdAt: 'desc' },
+            omit: { laporan: true },
             include: {
                 perangkatDaerah: { select: { nama: true } },
                 tujuan: true,

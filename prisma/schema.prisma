@@ -250,6 +250,8 @@ model Pengajuan {
   urlLaporan          String?
   subKegiatanId       Int
   keteranganTambahan  String?
+  /// Isi laporan perjalanan dinas (lib/laporanDinas.ts)
+  laporan             Json?
   biayaTambahanGlobal Decimal?               @default(0) @db.Decimal(15, 2)
   pptkNip             String?
   penerimaNip         String?

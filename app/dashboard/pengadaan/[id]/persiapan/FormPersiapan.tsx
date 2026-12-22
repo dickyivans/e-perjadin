@@ -1,5 +1,6 @@
 "use client";
 
+import InputRupiah from "@/components/InputRupiah";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus, Trash2 } from "lucide-react";
@@ -172,13 +173,13 @@ export default function FormPersiapan({ id, barangDpa, awal, namaPaket, kodeSura
                         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                             <label className={LABEL}>Volume<input required type="number" inputMode="decimal" min={0.01} step="0.01" value={b.volume || ""} onChange={(e) => ubahBarang(i, { volume: ketik(e) })} className={INPUT} /></label>
                             <label className={LABEL}>Satuan<input required value={b.satuan} onChange={(e) => ubahBarang(i, { satuan: e.target.value })} placeholder="Porsi" className={INPUT} /></label>
-                            <label className={LABEL}>Harga satuan (Rp)<input required type="number" inputMode="decimal" min={0.01} step="0.01" value={b.harga || ""} onChange={(e) => ubahBarang(i, { harga: ketik(e) })} className={INPUT} /></label>
+                            <label className={LABEL}>Harga satuan<InputRupiah required min={0.01} value={b.harga || ""} onChange={(v) => ubahBarang(i, { harga: v as unknown as number })} className={INPUT} /></label>
                             <label className={LABEL}>PPN (%)<input type="number" inputMode="decimal" min={0} max={100} step="0.01" value={b.ppn} onChange={(e) => ubahBarang(i, { ppn: ketik(e) })} className={INPUT} /></label>
                         </div>
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                             {isi.penyedia.map((nama, k) => (
                                 <label key={k} className={LABEL}>Harga tayang {nama || `penyedia ${k + 1}`} (Rp)
-                                    <input type="number" inputMode="decimal" min={0} step="0.01" value={b.hargaTayang[k] || ""} onChange={(e) => ubahBarang(i, { hargaTayang: ganti(b.hargaTayang, k, ketik(e)) })} className={INPUT} />
+                                    <InputRupiah value={b.hargaTayang[k] || ""} onChange={(v) => ubahBarang(i, { hargaTayang: ganti(b.hargaTayang, k, v as unknown as number) })} className={INPUT} />
                                 </label>
                             ))}
                             <label className={LABEL}>Nama produk di katalog<input value={b.produk} onChange={(e) => ubahBarang(i, { produk: e.target.value })} placeholder="Nasi Box" className={INPUT} /></label>
@@ -192,7 +193,7 @@ export default function FormPersiapan({ id, barangDpa, awal, namaPaket, kodeSura
                     <p className="text-sm text-slate-700">Jumlah, sekaligus HPS paket: <strong className="text-slate-900">{rupiah(hitung.total)}</strong></p>
                 </div>
                 <label className={`${LABEL} md:max-w-xs`}>Pagu paket di RUP (Rp)
-                    <input required type="number" inputMode="decimal" min={0.01} step="0.01" value={isi.paguPaket || ""} onChange={(e) => ubah({ paguPaket: ketik(e) })} className={INPUT} />
+                    <InputRupiah required min={0.01} value={isi.paguPaket || ""} onChange={(v) => ubah({ paguPaket: v as unknown as number })} className={INPUT} />
                 </label>
             </section>
 

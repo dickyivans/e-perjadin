@@ -1,5 +1,6 @@
 "use client";
 
+import InputRupiah from "@/components/InputRupiah";
 import { Plus, Trash2 } from "lucide-react";
 import { hargaBaris, totalBarang, type BarangDpa } from "@/lib/anggaran";
 
@@ -39,7 +40,7 @@ export default function BarangRekening({ barang, perubahan, onUbah }: Props) {
                             <label className={`${LABEL} col-span-2 md:col-span-1`}>Spesifikasi<input value={b.spesifikasi} onChange={(e) => ubah(i, { spesifikasi: e.target.value })} placeholder="No. 107" className={INPUT} /></label>
                             <label className={LABEL}>Volume<input type="number" inputMode="decimal" step="any" value={b.volume} onChange={(e) => ubah(i, { volume: ketik(e) })} className={INPUT} /></label>
                             <label className={LABEL}>Satuan<input value={b.satuan} onChange={(e) => ubah(i, { satuan: e.target.value })} placeholder="Kotak" className={INPUT} /></label>
-                            <label className={LABEL}>Harga (Rp)<input type="number" inputMode="decimal" step="any" value={b.harga} onChange={(e) => ubah(i, { harga: ketik(e) })} className={INPUT} /></label>
+                            <label className={LABEL}>Harga<InputRupiah value={b.harga} onChange={(v) => ubah(i, { harga: v as unknown as number })} className={INPUT} /></label>
                             <label className={LABEL}>PPN (%)<input type="number" inputMode="decimal" step="any" value={b.ppn} onChange={(e) => ubah(i, { ppn: ketik(e) })} className={INPUT} /></label>
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-3 text-sm text-slate-700">

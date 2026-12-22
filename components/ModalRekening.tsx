@@ -1,4 +1,5 @@
 "use client";
+import InputRupiah from "@/components/InputRupiah";
 import { useEffect, useState } from "react";
 import { ChevronDown, Loader2, Plus, Trash2, X } from "lucide-react";
 import { totalBarang } from "@/lib/anggaran";
@@ -111,8 +112,8 @@ export default function ModalRekening({ sub, onClose, onSaved }: Props) {
                             <label className="text-xs font-bold text-slate-600">Uraian
                                 <input required className={`${kelasInput} mt-1.5 font-normal text-slate-900`} placeholder="Belanja alat tulis kantor" value={b.uraian} onChange={(e) => ubah(b.kunci, { uraian: e.target.value })} />
                             </label>
-                            <label className="text-xs font-bold text-slate-600">Pagu (Rp)
-                                <input required type="number" min={0} step="0.01" readOnly={b.barang.length > 0} className={`${kelasInput} mt-1.5 font-normal text-slate-900 read-only:bg-slate-100`} value={b.barang.length ? paguBaris(b) : b.pagu} onChange={(e) => ubah(b.kunci, { pagu: e.target.value })} />
+                            <label className="text-xs font-bold text-slate-600">Pagu
+                                <InputRupiah required readOnly={b.barang.length > 0} className={`${kelasInput} mt-1.5 font-normal text-slate-900 read-only:bg-slate-100`} value={b.barang.length ? paguBaris(b) : b.pagu} onChange={(pagu) => ubah(b.kunci, { pagu })} />
                             </label>
                             <button type="button" onClick={() => setBaris(baris.filter((x) => x.kunci !== b.kunci))} aria-label={`Hapus rekening ${b.kode || "baru"}`} className="inline-flex size-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 hover:text-red-700"><Trash2 className="h-4 w-4" /></button>
                             {b.id !== undefined && (

@@ -1,5 +1,6 @@
 "use client";
 
+import InputRupiah from "@/components/InputRupiah";
 import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { bagiRata, BULAN, jumlahkan } from "@/lib/rencanaKas";
@@ -111,10 +112,10 @@ export default function FormRencanaKas({ subKegiatanId, rekening }: { subKegiata
                             {BULAN.map((nama, i) => (
                                 <label key={nama} className="min-w-0 text-xs font-semibold text-slate-700">
                                     {nama}
-                                    <input
-                                        type="number" min={0} step="0.01" inputMode="decimal" placeholder="0"
+                                    <InputRupiah
+                                        placeholder="Rp 0"
                                         value={isian[r.id][i]}
-                                        onChange={(e) => ubah(r.id, isian[r.id].map((v, j) => (j === i ? e.target.value : v)))}
+                                        onChange={(nilai) => ubah(r.id, isian[r.id].map((v, j) => (j === i ? nilai : v)))}
                                         className="mt-1.5 min-h-11 w-full rounded-md border border-slate-300 px-4 text-sm font-normal tabular-nums text-slate-900"
                                     />
                                     <span className="mt-1 block font-normal text-slate-600">Realisasi {r.realisasi[i].toLocaleString("id-ID")}</span>

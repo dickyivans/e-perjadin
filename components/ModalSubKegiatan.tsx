@@ -1,4 +1,5 @@
 "use client";
+import InputRupiah from "@/components/InputRupiah";
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Loader2, Search, ChevronDown, DollarSign, Hash } from 'lucide-react';
 
@@ -141,8 +142,7 @@ export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialDat
                     <div>
                         <label htmlFor="modal-sub-kegiatan-2" className="block text-xs font-bold text-slate-600  mb-1.5">Pagu Anggaran</label>
                         <div className="relative">
-                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-600">Rp</span>
-                            <input id="modal-sub-kegiatan-2" type="number" className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-md text-sm font-mono focus:ring-2 focus:ring-brand-500/20" placeholder="0" value={paguAnggaran} onChange={(e) => setPaguAnggaran(e.target.value)} disabled={adaRincian} />
+                            <InputRupiah id="modal-sub-kegiatan-2" className="w-full px-4 py-2.5 border border-slate-200 rounded-md text-sm font-mono focus:ring-2 focus:ring-brand-500/20" placeholder="Rp 0" value={paguAnggaran} onChange={setPaguAnggaran} disabled={adaRincian} />
                         </div>
                         <p className="mt-1.5 text-xs text-slate-600">{adaRincian ? "Pagu mengikuti jumlah rincian DPA." : "Akan diganti otomatis setelah rincian DPA diisi."}</p>
                     </div>

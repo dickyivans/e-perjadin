@@ -1,5 +1,6 @@
 "use client";
 
+import InputRupiah from "@/components/InputRupiah";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
@@ -40,6 +41,8 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
         value: isi[nama],
         onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setIsi((x) => ({ ...x, [nama]: e.target.value })),
     });
+
+    const nominal = (nama: "jumlah" | "ppn" | "pph") => (nilai: string) => setIsi((x) => ({ ...x, [nama]: nilai }));
 
     const selesai = (pesan: string, tahun?: number) => {
         showToast("success", pesan);
@@ -140,14 +143,14 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
             <section className="space-y-4 rounded-lg bg-white p-5">
                 <h2 className="text-base font-semibold text-slate-900">Nilai dan pajak</h2>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <label className={LABEL}>Jumlah termasuk pajak (Rp)
-                        <input required type="number" inputMode="decimal" min={1} step="0.01" {...kolom("jumlah")} aria-describedby="cek-sisa" className={INPUT} />
+                    <label className={LABEL}>Jumlah termasuk pajak
+                        <InputRupiah required min={1} {...kolom("jumlah")} onChange={nominal("jumlah")} aria-describedby="cek-sisa" className={INPUT} />
                     </label>
-                    <label className={LABEL}>PPN dipungut (Rp)
-                        <input type="number" inputMode="decimal" min={0} step="0.01" {...kolom("ppn")} className={INPUT} />
+                    <label className={LABEL}>PPN dipungut
+                        <InputRupiah {...kolom("ppn")} onChange={nominal("ppn")} className={INPUT} />
                     </label>
-                    <label className={LABEL}>PPh dipotong (Rp)
-                        <input type="number" inputMode="decimal" min={0} step="0.01" {...kolom("pph")} className={INPUT} />
+                    <label className={LABEL}>PPh dipotong
+                        <InputRupiah {...kolom("pph")} onChange={nominal("pph")} className={INPUT} />
                     </label>
                 </div>
                 <div id="cek-sisa" aria-live="polite" className="text-sm text-slate-700">

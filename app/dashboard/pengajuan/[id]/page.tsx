@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { ArrowLeft, Pencil, Car, FileText, AlertCircle, ExternalLink, FolderCheck, Hotel, PlusCircle, Receipt } from 'lucide-react';
+import { ArrowLeft, Pencil, Car, FileText, AlertCircle, ExternalLink, FolderCheck, Hotel, NotebookPen, PlusCircle, Receipt } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -12,6 +12,7 @@ import type { PengajuanDetailData } from "@/app/dashboard/pengajuan/[id]/types";
 import { UploadKuitansiButton } from "@/app/dashboard/pengajuan/[id]/UploadKuitansiButton";
 import { getSession, ROLE_PENYETUJU } from "@/lib/auth";
 import { sisaRekening } from "@/lib/realisasi";
+import { bolehTulis, STATUS_BISA_LAPORAN } from "./laporan/data";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
 
     const rawData = await prisma.pengajuan.findUnique({
         where: { id: id },
+        omit: { laporan: true },
         include: {
             perangkatDaerah: true,
             tujuan: true,
@@ -119,6 +121,11 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                     {['PENGAJUAN', 'PERJALANAN_DINAS'].includes(displayStatus) && (
                         <Link href={`/dashboard/pengajuan/${data.id}/create-sppd`} prefetch={false} className={sekunder}>
                             <FileText className="size-4" aria-hidden="true" /> Buat dokumen SPPD
+                        </Link>
+                    )}
+                    {STATUS_BISA_LAPORAN.includes(data.status) && bolehTulis(session, rawData.pegawai) && (
+                        <Link href={`/dashboard/pengajuan/${data.id}/laporan`} prefetch={false} className={sekunder}>
+                            <NotebookPen className="size-4" aria-hidden="true" /> Laporan perjalanan
                         </Link>
                     )}
                     {canApprove && ['PERJALANAN_DINAS', 'PELAPORAN'].includes(data.status) && <BatalkanButton id={data.id} />}
