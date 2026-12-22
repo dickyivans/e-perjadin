@@ -31,6 +31,7 @@ export interface PengajuanAwal {
     jenisPerjadin: string;
     pegawai: string[]; // sudah terurut
     pptkNip: string;
+    penerimaNip: string; // penerima kuitansi total, kosong = PPTK
 }
 
 interface DropdownItem {
@@ -122,6 +123,75 @@ const SearchableSelect = ({
 );
 
 // --- MAIN COMPONENT ---
+// --- PILIH SATU PEGAWAI (PPTK / PENERIMA KUITANSI) ---
+interface PegawaiPickerProps {
+    judul: string;
+    keterangan: string;
+    placeholder: string;
+    daftarPegawai: Pegawai[];
+    selected: string;
+    onSelect: (nip: string) => void;
+}
+
+const PegawaiPicker = ({ judul, keterangan, placeholder, daftarPegawai, selected, onSelect }: PegawaiPickerProps) => {
+    const [search, setSearch] = useState("");
+    const filtered = useMemo(() =>
+        daftarPegawai.filter(p =>
+            p.nama.toLowerCase().includes(search.toLowerCase()) ||
+            p.nip.includes(search)
+        ),
+        [daftarPegawai, search]);
+
+    return (
+        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+            <div className="flex items-center gap-2 text-indigo-600 font-bold">
+                <Users className="w-5 h-5" />
+                <span>{judul}</span>
+                <span className="text-xs text-slate-400 font-normal">{keterangan}</span>
+            </div>
+
+            <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                    type="text"
+                    placeholder={placeholder}
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white focus:border-indigo-500 transition-all"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+            </div>
+
+            {selected && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <p className="text-sm font-bold text-emerald-700">{daftarPegawai.find(p => p.nip === selected)?.nama}</p>
+                        <p className="text-[10px] text-emerald-500 font-semibold tracking-wider uppercase">{selected}</p>
+                    </div>
+                    <button type="button" onClick={() => onSelect("")} className="text-xs text-rose-500 hover:text-rose-700 font-semibold">Hapus</button>
+                </div>
+            )}
+
+            <div className="max-h-48 overflow-y-auto space-y-1.5">
+                {filtered.map((p) => (
+                    <div
+                        key={p.nip}
+                        onClick={() => { onSelect(p.nip); setSearch(""); }}
+                        className={`flex items-center gap-3 p-3 rounded-2xl border cursor-pointer transition-all ${selected === p.nip
+                            ? 'bg-indigo-50 border-indigo-200'
+                            : 'hover:bg-slate-50 border-slate-100'
+                            }`}
+                    >
+                        <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-700 truncate">{p.nama}</p>
+                            <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{p.nip}</p>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+};
+
 export default function FormPengajuan({
     daftarPegawai,
     daftarPD,
@@ -141,6 +211,7 @@ export default function FormPengajuan({
     const [selectedBidang, setSelectedBidang] = useState(initial?.bidangId ?? "");
     const [selectedSubKeg, setSelectedSubKeg] = useState(initial?.subKegiatanId ?? "");
     const [selectedPPTK, setSelectedPPTK] = useState(initial?.pptkNip ?? "");
+    const [selectedPenerima, setSelectedPenerima] = useState(initial?.penerimaNip ?? "");
 
     // Controlled employee selection (fixes checkbox-disappearing bug)
     const [selectedNips, setSelectedNips] = useState<string[]>(initial?.pegawai ?? []);
@@ -151,7 +222,6 @@ export default function FormPengajuan({
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [searchPegawai, setSearchPegawai] = useState("");
-    const [searchPPTK, setSearchPPTK] = useState("");
 
     const formRef = useRef<HTMLFormElement>(null);
 
@@ -233,13 +303,6 @@ export default function FormPengajuan({
         return next;
     });
 
-    const filteredPPTK = useMemo(() =>
-        daftarPegawai.filter(p =>
-            p.nama.toLowerCase().includes(searchPPTK.toLowerCase()) ||
-            p.nip.includes(searchPPTK)
-        ),
-        [daftarPegawai, searchPPTK]);
-
     const activeSubKeg = useMemo(() =>
         daftarSubKegiatan.find((s) => s.id === parseInt(selectedSubKeg)),
         [selectedSubKeg, daftarSubKegiatan]);
@@ -282,6 +345,7 @@ export default function FormPengajuan({
             jenisPerjadin: formData.get("jenisPerjadin") as string,
             pegawai: selectedNips,
             pptkNip: selectedPPTK || undefined,
+            penerimaNip: selectedPenerima || undefined,
         };
 
         try {
@@ -569,53 +633,23 @@ export default function FormPengajuan({
                     </div>
                 </div>
 
-                {/* PILIH PPTK */}
-                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-                    <div className="flex items-center gap-2 text-indigo-600 font-bold">
-                        <Users className="w-5 h-5" />
-                        <span>Pilih PPTK</span>
-                        <span className="text-xs text-slate-400 font-normal">(Pejabat Pelaksana Teknis Kegiatan)</span>
-                    </div>
+                <PegawaiPicker
+                    judul="Pilih PPTK"
+                    keterangan="(Pejabat Pelaksana Teknis Kegiatan)"
+                    placeholder="Cari Nama atau NIP PPTK..."
+                    daftarPegawai={daftarPegawai}
+                    selected={selectedPPTK}
+                    onSelect={setSelectedPPTK}
+                />
 
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                        <input
-                            type="text"
-                            placeholder="Cari Nama atau NIP PPTK..."
-                            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white focus:border-indigo-500 transition-all"
-                            value={searchPPTK}
-                            onChange={(e) => setSearchPPTK(e.target.value)}
-                        />
-                    </div>
-
-                    {selectedPPTK && (
-                        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
-                            <div>
-                                <p className="text-sm font-bold text-emerald-700">{daftarPegawai.find(p => p.nip === selectedPPTK)?.nama}</p>
-                                <p className="text-[10px] text-emerald-500 font-semibold tracking-wider uppercase">{selectedPPTK}</p>
-                            </div>
-                            <button type="button" onClick={() => setSelectedPPTK("")} className="text-xs text-rose-500 hover:text-rose-700 font-semibold">Hapus</button>
-                        </div>
-                    )}
-
-                    <div className="max-h-48 overflow-y-auto space-y-1.5">
-                        {filteredPPTK.map((p) => (
-                            <div
-                                key={p.nip}
-                                onClick={() => { setSelectedPPTK(p.nip); setSearchPPTK(""); }}
-                                className={`flex items-center gap-3 p-3 rounded-2xl border cursor-pointer transition-all ${selectedPPTK === p.nip
-                                    ? 'bg-indigo-50 border-indigo-200'
-                                    : 'hover:bg-slate-50 border-slate-100'
-                                    }`}
-                            >
-                                <div className="min-w-0">
-                                    <p className="text-sm font-bold text-slate-700 truncate">{p.nama}</p>
-                                    <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{p.nip}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
+                <PegawaiPicker
+                    judul="Penerima Kuitansi Total"
+                    keterangan="(Kosongkan jika penerimanya PPTK)"
+                    placeholder="Cari Nama atau NIP penerima..."
+                    daftarPegawai={daftarPegawai}
+                    selected={selectedPenerima}
+                    onSelect={setSelectedPenerima}
+                />
 
                 <button
                     type="submit"

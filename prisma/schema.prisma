@@ -60,6 +60,7 @@ model Pegawai {
   pengajuan         PegawaiOnPengajuan[]
   penginapan        Penginapan[]
   pptkPengajuan     Pengajuan[]            @relation("PengajuanPPTK")
+  penerimaPengajuan Pengajuan[]            @relation("PengajuanPenerima")
 
   @@index([nip])
 }
@@ -87,6 +88,7 @@ model Pengajuan {
   keteranganTambahan  String?
   biayaTambahanGlobal Decimal?               @default(0) @db.Decimal(15, 2)
   pptkNip             String?
+  penerimaNip         String?
   biayaPegawai        BiayaTambahanPegawai[]
   kendaraan           Kendaraan[]
   logs                LogAnggaran[]
@@ -96,6 +98,7 @@ model Pengajuan {
   penginapan          Penginapan[]
   tujuan              TujuanPerjadin[]
   pptk                Pegawai?               @relation("PengajuanPPTK", fields: [pptkNip], references: [nip])
+  penerima            Pegawai?               @relation("PengajuanPenerima", fields: [penerimaNip], references: [nip])
 }
 
 model TujuanPerjadin {

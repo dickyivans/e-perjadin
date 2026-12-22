@@ -19,6 +19,7 @@ export type PengajuanInput = {
     jenisPerjadin: string;
     pegawai: string[];
     pptkNip?: string;
+    penerimaNip?: string; // penerima kuitansi total, kosong = PPTK
 };
 
 type ActionResult = { error?: string; success?: boolean; id?: string };
@@ -74,7 +75,7 @@ function prismaErrorMessage(error: unknown) {
 }
 
 export async function createPengajuan(data: PengajuanInput): Promise<ActionResult> {
-    const { uraian, pdId, subKegiatanId, tujuan, jenisPerjadin, pegawai, pptkNip } = data;
+    const { uraian, pdId, subKegiatanId, tujuan, jenisPerjadin, pegawai, pptkNip, penerimaNip } = data;
 
     try {
         const v = await validatePengajuan(data);
@@ -96,6 +97,7 @@ export async function createPengajuan(data: PengajuanInput): Promise<ActionResul
                 asal: "Sanggau",
                 status: "PENGAJUAN",
                 pptkNip: pptkNip || null,
+                penerimaNip: penerimaNip || null,
                 tujuan: {
                     create: tujuan.map((lokasi) => ({
                         namaKota: lokasi,
@@ -124,7 +126,7 @@ export async function createPengajuan(data: PengajuanInput): Promise<ActionResul
 }
 
 export async function updatePengajuan(id: string, data: PengajuanInput): Promise<ActionResult> {
-    const { uraian, pdId, subKegiatanId, tujuan, jenisPerjadin, pegawai, pptkNip } = data;
+    const { uraian, pdId, subKegiatanId, tujuan, jenisPerjadin, pegawai, pptkNip, penerimaNip } = data;
 
     try {
         const session = await getSession();
@@ -158,6 +160,7 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
                     jumlahHari,
                     jenisPerjadin,
                     pptkNip: pptkNip || null,
+                    penerimaNip: penerimaNip || null,
                     tujuan: { create: tujuan.map((namaKota) => ({ namaKota })) },
                     pegawai: {
                         create: pegawai.map((nip, i) => ({

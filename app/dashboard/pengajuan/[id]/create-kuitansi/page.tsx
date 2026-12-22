@@ -30,6 +30,7 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             biayaPegawai: true,
             tujuan: true,
             pptk: true, // Include the stored PPTK relation
+            penerima: true,
         }
     });
 
@@ -58,6 +59,9 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             role: "ADMIN_BIDANG"
         }
     });
+
+    // Penerima kuitansi total: pilihan di form, kosong = PPTK
+    const penerimaTotal = rawData.penerima ?? pptkData;
 
     const kodeBidang = rawData.subKegiatan?.bidang?.kodeSurat || "";
     const fullNomor = `/${kodeBidang}`;
@@ -230,7 +234,7 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
         ? `${penerimaUtama?.nama || "................................"} CS`
         : (penerimaUtama?.nama || "................................");
 
-    // Aggregate Item — PPTK is the recipient on the total receipt
+    // Aggregate Item — recipient is penerimaTotal
     const aggregateData: KuitansiData = {
         nomor: fullNomor,
         tahunAnggaran: new Date().getFullYear().toString(),
@@ -266,12 +270,11 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             pangkatGol: kepala?.pangkatGol || "................................",
             nip: kepala?.nip || "................................",
         },
-        // On the aggregate receipt, PPTK is the recipient
         penerima: {
-            nama: pptkData?.nama || "................................",
-            nip: pptkData?.nip || "................................",
-            pangkatGol: pptkData?.pangkatGol || "................................",
-            jabatan: pptkData?.jabatan || "PPTK"
+            nama: penerimaTotal?.nama || "................................",
+            nip: penerimaTotal?.nip || "................................",
+            pangkatGol: penerimaTotal?.pangkatGol || "................................",
+            jabatan: penerimaTotal?.jabatan || "PPTK"
         },
         pptK: {
             nama: pptkData?.nama || "................................",

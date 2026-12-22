@@ -59,6 +59,7 @@ export default async function EditPengajuanPage({ params }: { params: Promise<{ 
                     jenisPerjadin: pengajuan.jenisPerjadin,
                     pegawai,
                     pptkNip: pengajuan.pptkNip ?? "",
+                    penerimaNip: pengajuan.penerimaNip ?? "",
                 }}
             />
         </div>
