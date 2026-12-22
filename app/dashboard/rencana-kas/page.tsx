@@ -1,8 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { tahunValid } from "@/lib/anggaran";
 import { BULAN } from "@/lib/rencanaKas";
-import { sesiBelanja } from "../belanja/data";
+import { pilihSub, sesiBelanja } from "../belanja/data";
+import PilihSub from "../PilihSub";
 import FormRencanaKas from "./FormRencanaKas";
 
 const REKENING = {
@@ -14,13 +14,7 @@ const REKENING = {
 
 export default async function RencanaKasPage({ searchParams }: { searchParams: Promise<{ tahun?: string; sub?: string }> }) {
     const [{ boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
-    const tahunIni = new Date().getFullYear();
-    const tahun = tahunValid(params.tahun) ? Number(params.tahun) : tahunIni;
-
-    const semuaSub = await prisma.subKegiatan.findMany({ where: boleh, orderBy: { nama: "asc" }, select: { id: true, nama: true, tahun: true } });
-    const daftarSub = semuaSub.filter((s) => s.tahun === tahun);
-    const sub = daftarSub.find((s) => s.id === Number(params.sub)) ?? daftarSub[0];
-    const daftarTahun = [...new Set([tahunIni, tahun, ...semuaSub.map((s) => s.tahun)])].sort();
+    const { tahun, sub, daftarSub, daftarTahun } = await pilihSub(boleh, params);
 
     const [rekening, tanpaRekening] = sub
         ? await Promise.all([
@@ -40,7 +34,6 @@ export default async function RencanaKasPage({ searchParams }: { searchParams: P
         return { id: r.id, kode: r.kode, uraian: r.uraian, pagu: Number(r.pagu), rencana, realisasi };
     });
     const belumBerekening = Number(tanpaRekening?._sum.totalBiayaRiil ?? 0);
-    const kontrol = "min-h-11 w-full rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-900";
 
     return (
         <div className="mx-auto max-w-7xl space-y-4">
@@ -49,16 +42,7 @@ export default async function RencanaKasPage({ searchParams }: { searchParams: P
                 <p className="text-sm text-slate-600">Rencana penarikan per bulan untuk tiap rekening, dibandingkan dengan realisasinya.</p>
             </div>
 
-            <form key={`${tahun}|${sub?.id}`} className="grid grid-cols-1 gap-3 rounded-lg bg-white p-4 md:grid-cols-[8rem_1fr_auto]">
-                <select name="tahun" aria-label="Tahun anggaran" defaultValue={tahun} className={kontrol}>
-                    {daftarTahun.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-                <select name="sub" aria-label="Sub kegiatan" defaultValue={sub?.id} className={kontrol}>
-                    {daftarSub.length === 0 && <option value="">Belum ada sub kegiatan</option>}
-                    {daftarSub.map((s) => <option key={s.id} value={s.id}>{s.nama}</option>)}
-                </select>
-                <button type="submit" className="min-h-11 rounded-md bg-slate-900 px-6 text-sm font-semibold text-white hover:bg-slate-700">Terapkan</button>
-            </form>
+            <PilihSub tahun={tahun} sub={sub} daftarTahun={daftarTahun} daftarSub={daftarSub} />
 
             {belumBerekening > 0 && (
                 <p className="rounded-lg bg-amber-50 px-5 py-4 text-sm text-amber-900">

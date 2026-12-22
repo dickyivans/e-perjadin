@@ -31,29 +31,67 @@ model Bidang {
 }
 
 model SubKegiatan {
-  id           Int               @id @default(autoincrement())
+  id           Int                @id @default(autoincrement())
   nama         String
   kodeKegiatan String
   tahun        Int
-  paguAnggaran Decimal           @default(0) @db.Decimal(15, 2)
-  paguTerpakai Decimal           @default(0) @db.Decimal(15, 2)
+  paguAnggaran Decimal            @default(0) @db.Decimal(15, 2)
+  paguTerpakai Decimal            @default(0) @db.Decimal(15, 2)
   bidangId     Int
   logs         LogAnggaran[]
   pengajuan    Pengajuan[]
   rekening     RekeningBelanja[]
-  bidang       Bidang            @relation(fields: [bidangId], references: [id])
+  indikator    IndikatorKinerja[]
+  kinerja      KinerjaBulanan[]
+  bidang       Bidang             @relation(fields: [bidangId], references: [id])
 
   @@unique([kodeKegiatan, tahun])
 }
 
+/// Indikator keluaran sub kegiatan dengan target setahun
+model IndikatorKinerja {
+  id            Int                @id @default(autoincrement())
+  subKegiatanId Int
+  nama          String
+  satuan        String
+  target        Decimal            @db.Decimal(15, 2)
+  subKegiatan   SubKegiatan        @relation(fields: [subKegiatanId], references: [id], onDelete: Cascade)
+  capaian       CapaianIndikator[]
+
+  @@index([subKegiatanId])
+}
+
+/// Capaian indikator sampai dengan akhir bulan itu
+model CapaianIndikator {
+  indikatorId Int
+  bulan       Int
+  nilai       Decimal          @db.Decimal(15, 2)
+  indikator   IndikatorKinerja @relation(fields: [indikatorId], references: [id], onDelete: Cascade)
+
+  @@id([indikatorId, bulan])
+}
+
+/// Persen fisik bersifat kumulatif sejak Januari
+model KinerjaBulanan {
+  subKegiatanId  Int
+  bulan          Int
+  targetFisik    Decimal?    @db.Decimal(5, 2)
+  realisasiFisik Decimal?    @db.Decimal(5, 2)
+  kendala        String?
+  tindakLanjut   String?
+  subKegiatan    SubKegiatan @relation(fields: [subKegiatanId], references: [id], onDelete: Cascade)
+
+  @@id([subKegiatanId, bulan])
+}
+
 /// Rincian DPA: satu baris belanja per kode rekening di bawah sub kegiatan
 model RekeningBelanja {
-  id            Int         @id @default(autoincrement())
+  id            Int          @id @default(autoincrement())
   subKegiatanId Int
   kode          String
   uraian        String
-  pagu          Decimal     @db.Decimal(15, 2)
-  subKegiatan   SubKegiatan @relation(fields: [subKegiatanId], references: [id], onDelete: Cascade)
+  pagu          Decimal      @db.Decimal(15, 2)
+  subKegiatan   SubKegiatan  @relation(fields: [subKegiatanId], references: [id], onDelete: Cascade)
   pengajuan     Pengajuan[]
   belanja       Belanja[]
   rencanaKas    RencanaKas[]
