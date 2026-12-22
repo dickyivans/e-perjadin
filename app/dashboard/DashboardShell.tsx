@@ -162,18 +162,6 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
                         );
                     })}
                 </nav>
-
-                <div className="p-3">
-                    <button
-                        type="button"
-                        onClick={handleLogout}
-                        disabled={isLoggingOut}
-                        className="flex min-h-11 w-full items-center gap-3 rounded-md bg-white px-4 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-60"
-                    >
-                        {isLoggingOut ? <Loader2 className="size-[18px] animate-spin" /> : <LogOut className="size-[18px]" />}
-                        {isLoggingOut ? "Sedang keluar" : "Keluar"}
-                    </button>
-                </div>
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col">
@@ -228,6 +216,15 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
                                 >
                                     <Lock className="size-4" aria-hidden="true" /> Ganti password
                                 </Link>
+                                <button
+                                    type="button"
+                                    onClick={handleLogout}
+                                    disabled={isLoggingOut}
+                                    className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60"
+                                >
+                                    {isLoggingOut ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <LogOut className="size-4" aria-hidden="true" />}
+                                    {isLoggingOut ? "Sedang keluar" : "Keluar"}
+                                </button>
                             </div>
                         )}
                     </div>
