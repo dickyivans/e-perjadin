@@ -98,7 +98,9 @@ export async function createPengajuan(data: PengajuanInput): Promise<ActionResul
     const { uraian, pdId, subKegiatanId, tujuan, jenisPerjadin, pegawai, pptkNip, penerimaNip } = data;
 
     try {
-        if (!(await getSession())) return { error: "Sesi berakhir, silakan login ulang." };
+        const session = await getSession();
+        if (!session) return { error: "Sesi berakhir, silakan login ulang." };
+        if (!ROLE_PENYETUJU.includes(session.role)) return { error: "Hanya admin yang bisa membuat perjalanan dinas." };
 
         const v = await validatePengajuan(data);
         if ("error" in v) return { error: v.error as string };

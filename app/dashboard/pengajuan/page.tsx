@@ -5,7 +5,7 @@ import { getDisplayStatus, whereDisplayStatus } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import FilterSection from "./FilterSection";
 import { Prisma } from "@prisma/client";
-import { getSession } from "@/lib/auth";
+import { getSession, ROLE_PENYETUJU } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -139,9 +139,11 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
                         {session.role === 'ADMIN_DINAS' && "Seluruh perjalanan dinas di dinas Anda."}
                     </p>
                 </div>
-                <Link href="/dashboard/pengajuan/baru" prefetch={false} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">
-                    <Plus className="size-4" aria-hidden="true" /> Buat perjalanan dinas
-                </Link>
+                {ROLE_PENYETUJU.includes(session.role) && (
+                    <Link href="/dashboard/pengajuan/baru" prefetch={false} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">
+                        <Plus className="size-4" aria-hidden="true" /> Buat perjalanan dinas
+                    </Link>
+                )}
             </div>
 
             <FilterSection key={[params.q, params.status, params.from, params.to].join("|")} />

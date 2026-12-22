@@ -3,7 +3,7 @@ import FormPengajuan from "./FormPengajuan";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { loadFormData } from "./data";
-import { getSession } from "@/lib/auth";
+import { getSession, ROLE_PENYETUJU } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function TambahPengajuanPage() {
     const session = await getSession();
     if (!session) redirect("/login?expired=1");
+    if (!ROLE_PENYETUJU.includes(session.role)) redirect("/dashboard/pengajuan");
 
     const formData = await loadFormData(session.perangkatDaerahId);
 
