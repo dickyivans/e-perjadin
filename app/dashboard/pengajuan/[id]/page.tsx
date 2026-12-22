@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { ArrowLeft, Pencil, Car, FileText, AlertCircle, ExternalLink, Hotel, PlusCircle, Receipt } from 'lucide-react';
+import { ArrowLeft, Pencil, Car, FileText, AlertCircle, ExternalLink, FolderCheck, Hotel, PlusCircle, Receipt } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
@@ -106,6 +106,11 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                 <Receipt className="size-4" aria-hidden="true" /> Buat kuitansi
                             </Link>
                             <ReportingButtons id={data.id} pegawai={data.pegawai.map((p) => p.pegawai)} data={data} mode="edit" />
+                            {canApprove && (
+                                <Link href={`/dashboard/spj/perjadin/${data.id}`} prefetch={false} className={sekunder}>
+                                    <FolderCheck className="size-4" aria-hidden="true" /> Kelengkapan SPJ
+                                </Link>
+                            )}
                         </>
                     )}
                     {displayStatus === 'PENGAJUAN' && (

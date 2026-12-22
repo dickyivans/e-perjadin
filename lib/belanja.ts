@@ -18,6 +18,9 @@ export interface BelanjaInput {
 const uang = (v: unknown) => (v === "" || v == null ? 0 : Number(v));
 const uangValid = (n: number) => Number.isFinite(n) && n >= 0 && n < 1e13;
 
+/** Hanya berkas hasil unggahan aplikasi, supaya tautan bukti tidak bisa diisi alamat sembarang. */
+export const urlUnggahanValid = (url: string) => /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(url);
+
 /** Periksa isian belanja dari klien; mengembalikan pesan error atau data siap simpan. */
 export function periksaBelanja(input: BelanjaInput) {
     const teks = (v: unknown) => String(v ?? "").trim();
@@ -36,8 +39,7 @@ export function periksaBelanja(input: BelanjaInput) {
     if (!Object.hasOwn(METODE, metode)) return { error: "Cara pembayaran wajib dipilih." };
     if (!uangValid(jumlah) || jumlah === 0) return { error: "Jumlah belanja harus lebih dari nol." };
     if (!uangValid(ppn) || !uangValid(pph) || ppn + pph >= jumlah) return { error: "Potongan pajak harus lebih kecil dari jumlah belanja." };
-    // Hanya berkas hasil unggahan aplikasi, supaya tautan bukti tidak bisa diisi alamat sembarang
-    if (urlBukti && !/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(urlBukti)) return { error: "Berkas bukti tidak valid." };
+    if (urlBukti && !urlUnggahanValid(urlBukti)) return { error: "Berkas bukti tidak valid." };
 
     return {
         data: {

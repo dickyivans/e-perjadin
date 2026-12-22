@@ -88,8 +88,24 @@ model Belanja {
   createdAt  DateTime        @default(now())
   rekening   RekeningBelanja @relation(fields: [rekeningId], references: [id], onDelete: Restrict)
   pptk       Pegawai?        @relation("BelanjaPPTK", fields: [pptkNip], references: [nip])
+  berkas     BerkasSpj[]
 
   @@index([rekeningId, tanggal])
+}
+
+/// Berkas SPJ milik satu belanja atau satu perjalanan dinas. Syarat yang belum disentuh tidak punya baris (lihat lib/spj.ts)
+model BerkasSpj {
+  id          String     @id @default(cuid())
+  belanjaId   String?
+  pengajuanId String?
+  nama        String
+  url         String?
+  tidakPerlu  Boolean    @default(false)
+  belanja     Belanja?   @relation(fields: [belanjaId], references: [id], onDelete: Cascade)
+  pengajuan   Pengajuan? @relation(fields: [pengajuanId], references: [id], onDelete: Cascade)
+
+  @@unique([belanjaId, nama])
+  @@unique([pengajuanId, nama])
 }
 
 enum MetodeBayar {
@@ -159,6 +175,7 @@ model Pengajuan {
   pptk                Pegawai?               @relation("PengajuanPPTK", fields: [pptkNip], references: [nip])
   penerima            Pegawai?               @relation("PengajuanPenerima", fields: [penerimaNip], references: [nip])
   rekening            RekeningBelanja?       @relation(fields: [rekeningId], references: [id], onDelete: Restrict)
+  berkas              BerkasSpj[]
 }
 
 model TujuanPerjadin {

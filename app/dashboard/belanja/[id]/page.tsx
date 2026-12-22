@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, FolderCheck, Printer } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import FormBelanja from "../FormBelanja";
 import { dataForm, sesiBelanja } from "../data";
@@ -21,9 +21,14 @@ export default async function BelanjaPage({ params }: { params: Promise<{ id: st
             </Link>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-xl font-bold text-slate-900">Rincian belanja</h1>
-                <Link href={`/dashboard/belanja/${id}/kuitansi`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-slate-900 hover:bg-slate-50">
-                    <Printer className="size-4" aria-hidden="true" /> Cetak kuitansi
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                    <Link href={`/dashboard/belanja/${id}/kuitansi`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                        <Printer className="size-4" aria-hidden="true" /> Cetak kuitansi
+                    </Link>
+                    <Link href={`/dashboard/spj/belanja/${id}`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-5 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                        <FolderCheck className="size-4" aria-hidden="true" /> Kelengkapan SPJ
+                    </Link>
+                </div>
             </div>
             <FormBelanja
                 id={id}
