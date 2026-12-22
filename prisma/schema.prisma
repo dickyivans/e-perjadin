@@ -56,8 +56,19 @@ model RekeningBelanja {
   subKegiatan   SubKegiatan @relation(fields: [subKegiatanId], references: [id], onDelete: Cascade)
   pengajuan     Pengajuan[]
   belanja       Belanja[]
+  rencanaKas    RencanaKas[]
 
   @@unique([subKegiatanId, kode])
+}
+
+/// Rencana penarikan kas per bulan; bulan tanpa rencana tidak punya baris
+model RencanaKas {
+  rekeningId Int
+  bulan      Int
+  jumlah     Decimal         @db.Decimal(15, 2)
+  rekening   RekeningBelanja @relation(fields: [rekeningId], references: [id], onDelete: Cascade)
+
+  @@id([rekeningId, bulan])
 }
 
 /// Belanja selain perjalanan dinas; langsung terhitung sebagai realisasi rekeningnya

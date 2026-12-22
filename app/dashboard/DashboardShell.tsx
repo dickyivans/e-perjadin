@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
     LayoutDashboard, FileText, Users, LogOut, Menu, X, Loader2,
-    Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText,
+    Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange,
 } from "lucide-react";
 import { showToast } from "@/lib/swal";
 
@@ -32,6 +32,7 @@ const MENU = [
         label: "Keuangan",
         items: [
             { name: "Belanja", icon: ReceiptText, path: "/dashboard/belanja", roles: ADMIN },
+            { name: "Rencana Kas", icon: CalendarRange, path: "/dashboard/rencana-kas", roles: ADMIN },
             { name: "History Anggaran", icon: History, path: "/dashboard/history-anggaran", roles: ADMIN },
         ],
     },
