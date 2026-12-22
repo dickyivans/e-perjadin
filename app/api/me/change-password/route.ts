@@ -1,10 +1,10 @@
+import { jwtSecret } from "@/lib/jwt";
 import { prisma } from "@/lib/prisma";
 import { jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { hash, compare } from "bcryptjs";
 
-const JWT_SECRET = new TextEncoder().encode(process.env.BETTER_AUTH_SECRET || "rahasia_super_aman_123");
 
 export async function PUT(req: Request) {
     try {
@@ -15,11 +15,11 @@ export async function PUT(req: Request) {
         if (!token) return NextResponse.json({ message: "Sesi habis" }, { status: 401 });
 
         // 1. Dapatkan NIP dari Token
-        const { payload } = await jwtVerify(token, JWT_SECRET);
+        const { payload } = await jwtVerify(token, jwtSecret());
         const nip = payload.nip as string;
 
         // 2. Cari Pegawai
-        const pegawai = await prisma.pegawai.findUnique({ where: { nip } });
+        const pegawai = await prisma.pegawai.findUnique({ where: { nip }, select: { password: true } });
         if (!pegawai) return NextResponse.json({ message: "User tidak ditemukan" }, { status: 404 });
 
         // 3. Validasi Password Lama

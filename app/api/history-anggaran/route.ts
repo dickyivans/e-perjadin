@@ -1,30 +1,21 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { getSession } from "@/lib/auth";
 import { Prisma } from "@prisma/client";
 
-const JWT_SECRET = new TextEncoder().encode(process.env.BETTER_AUTH_SECRET || "rahasia_super_aman_123");
 
 export async function GET(request: Request) {
     try {
-        const cookieStore = await cookies();
-        const token = cookieStore.get("auth_token")?.value;
-
-        if (!token) {
+        const session = await getSession();
+        if (!session) {
             return NextResponse.json({ error: "Sesi habis, silakan login kembali" }, { status: 401 });
         }
 
-        let payload;
-        try {
-            const verified = await jwtVerify(token, JWT_SECRET);
-            payload = verified.payload;
-        } catch (err) {
-            return NextResponse.json({ error: "Token tidak valid" }, { status: 401 });
-        }
-
-        const bidangId = payload.bidangId ? Number(payload.bidangId) : undefined;
-        const role = payload.role as string;
+        // SUPERADMIN: semua. ADMIN_DINAS: satu dinas. Lainnya: bidangnya sendiri.
+        const subKegiatanWhere: Prisma.SubKegiatanWhereInput =
+            session.role === "SUPERADMIN" ? {}
+                : session.role === "ADMIN_DINAS" ? { bidang: { perangkatDaerahId: session.perangkatDaerahId } }
+                    : { bidangId: session.bidangId ?? 0 };
 
         const { searchParams } = new URL(request.url);
         const subKegiatanId = searchParams.get("subKegiatanId");
@@ -32,14 +23,7 @@ export async function GET(request: Request) {
         const endDate = searchParams.get("endDate");
 
         // 1. Definisikan whereClause untuk LogAnggaran menggunakan tipe Prisma.LogAnggaranWhereInput
-        const whereClause: Prisma.LogAnggaranWhereInput = {};
-
-        // Filter berdasarkan Bidang (Role Check)
-        if (role !== "ADMIN" && bidangId !== undefined) {
-            whereClause.subKegiatan = {
-                bidangId: bidangId
-            };
-        }
+        const whereClause: Prisma.LogAnggaranWhereInput = { subKegiatan: subKegiatanWhere };
 
         // Filter Sub Kegiatan
         if (subKegiatanId) {
@@ -59,12 +43,6 @@ export async function GET(request: Request) {
             };
         }
 
-        // 2. Buat whereClause spesifik untuk SubKegiatan dropdown tanpa any
-        const subKegiatanWhere: Prisma.SubKegiatanWhereInput =
-            (role !== "ADMIN" && bidangId !== undefined)
-                ? { bidangId: bidangId }
-                : {};
-
         // 3. Eksekusi Query
         const [logs, listSubKegiatan] = await Promise.all([
             prisma.logAnggaran.findMany({
@@ -77,7 +55,8 @@ export async function GET(request: Request) {
                         select: { noSuratTugas: true, uraianKegiatan: true }
                     }
                 },
-                orderBy: { createdAt: 'desc' }
+                orderBy: { createdAt: 'desc' },
+                take: 500 // shortcut: 500 log terbaru, ganti ke pagination bila riwayat lebih panjang
             }),
             prisma.subKegiatan.findMany({
                 where: subKegiatanWhere,

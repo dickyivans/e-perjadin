@@ -37,7 +37,7 @@ interface BidangWithSubKegiatan {
 
 export default async function DashboardPage() {
     const session = await getSession();
-    if (!session) redirect("/login");
+    if (!session) redirect("/login?expired=1");
 
     const hariIni = new Date();
     const isUpperAdmin = session.role === "ADMIN_DINAS" || session.role === "SUPERADMIN";

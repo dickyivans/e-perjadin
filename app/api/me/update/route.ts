@@ -1,3 +1,4 @@
+import { jwtSecret } from "@/lib/jwt";
 // app/api/me/update/route.ts
 import { prisma } from "@/lib/prisma";
 import { jwtVerify } from "jose";
@@ -12,8 +13,7 @@ export async function PUT(req: Request) {
 
         if (!token) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
-        const JWT_SECRET = new TextEncoder().encode(process.env.BETTER_AUTH_SECRET || "rahasia_super_aman_123");
-        const { payload } = await jwtVerify(token, JWT_SECRET);
+        const { payload } = await jwtVerify(token, jwtSecret());
         const nip = payload.nip as string;
 
         // Update data (Misal: hanya Nama dan Jabatan)

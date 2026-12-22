@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // lib/utils.ts
-import { StatusPengajuan } from "@prisma/client";
+import type { StatusPengajuan } from "@prisma/client";
 
 export interface PengajuanStatusInput {
   status: StatusPengajuan;

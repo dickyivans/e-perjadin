@@ -1,8 +1,12 @@
 import { put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { tolakAkses } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
+    const ditolak = await tolakAkses();
+    if (ditolak) return ditolak;
+
     try {
         const formData = await req.formData();
         const file = formData.get("file") as File;

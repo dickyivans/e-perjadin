@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function TambahPengajuanPage() {
     const session = await getSession();
-    if (!session) redirect("/login");
+    if (!session) redirect("/login?expired=1");
 
     const formData = await loadFormData(session.perangkatDaerahId);
 

@@ -1,34 +1,37 @@
 // lib/auth.ts
-import { jwtVerify } from "jose";
+import { cache } from "react";
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { verifyToken } from "@/lib/jwt";
 
-const JWT_SECRET = new TextEncoder().encode(process.env.BETTER_AUTH_SECRET || "rahasia_super_aman_123");
+export const ROLE_PENYETUJU = ["SUPERADMIN", "ADMIN_DINAS", "ADMIN_BIDANG"];
 
-export async function getSession() {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("auth_token")?.value;
+// cache(): layout, page, dan action dalam satu request berbagi satu query
+export const getSession = cache(async () => {
+    const payload = await verifyToken((await cookies()).get("auth_token")?.value);
+    if (!payload) return null;
 
-    if (!token) return null;
+    // Ambil data detail pegawai dari DB agar mendapatkan ID Bidang & Dinas terbaru
+    return prisma.pegawai.findUnique({
+        where: { nip: payload.nip },
+        select: {
+            nip: true,
+            nama: true,
+            jabatan: true,
+            pangkatGol: true,
+            role: true,
+            bidangId: true,
+            perangkatDaerahId: true,
+            perangkatDaerah: { select: { nama: true } },
+        },
+    });
+});
 
-    try {
-        const { payload } = await jwtVerify(token, JWT_SECRET);
-
-        // Ambil data detail pegawai dari DB agar mendapatkan ID Bidang & Dinas terbaru
-        const user = await prisma.pegawai.findUnique({
-            where: { nip: payload.nip as string },
-            select: {
-                nip: true,
-                role: true,
-                bidangId: true,
-                perangkatDaerahId: true
-            }
-        });
-
-        if (!user) return null;
-
-        return user;
-    } catch (error) {
-        return null;
-    }
+/** Penjaga API route: mengembalikan respons 401/403 bila ditolak, null bila boleh lanjut. */
+export async function tolakAkses(roles?: string[]) {
+    const session = await getSession();
+    if (!session) return NextResponse.json({ error: "Sesi habis, silakan login kembali" }, { status: 401 });
+    if (roles && !roles.includes(session.role)) return NextResponse.json({ error: "Anda tidak punya akses" }, { status: 403 });
+    return null;
 }

@@ -8,12 +8,11 @@ const prismaClientSingleton = () => {
         throw new Error('❌ PRISMA_DATABASE_URL is required');
     }
 
-    console.log('🚀 Initializing Prisma with Accelerate');
-    console.log('📍 Accelerate URL:', accelerateUrl.substring(0, 50) + '...');
-
     return new PrismaClient({
         accelerateUrl,
         log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+        // Hash password tidak pernah ikut terbaca kecuali diminta lewat select
+        omit: { pegawai: { password: true } },
     }).$extends(withAccelerate());
 };
 

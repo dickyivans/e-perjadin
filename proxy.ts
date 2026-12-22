@@ -1,30 +1,31 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { verifyToken } from "@/lib/jwt";
 
-export function proxy(request: NextRequest) {
-    const token = request.cookies.get("auth_token")?.value;
-    const role = request.cookies.get("user_role")?.value;
-    const { pathname } = request.nextUrl;
+export async function proxy(request: NextRequest) {
+    const { pathname, searchParams } = request.nextUrl;
+    // Role dibaca dari token bertanda tangan, bukan cookie yang bisa diubah pengguna
+    const user = await verifyToken(request.cookies.get("auth_token")?.value);
 
-    // 1. Cek Token: Jika ke dashboard tanpa login, lempar ke /login
-    if (pathname.startsWith("/dashboard") && !token) {
-        return NextResponse.redirect(new URL("/login", request.url));
+    if (pathname.startsWith("/login")) {
+        // ?expired: token sah tapi akunnya sudah tidak ada; tanpa ini terjadi redirect berulang
+        if (user && !searchParams.has("expired")) {
+            return NextResponse.redirect(new URL("/dashboard", request.url));
+        }
+        const res = NextResponse.next();
+        if (request.cookies.has("auth_token")) res.cookies.delete("auth_token");
+        return res;
     }
 
-    // 2. Cek Login: Jika sudah login mau ke /login, lempar ke /dashboard
-    if (pathname.startsWith("/login") && token) {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
-    }
-
-    // 3. RBAC (Role-Based Access Control)
+    if (!user) return NextResponse.redirect(new URL("/login", request.url));
 
     // Hanya SUPERADMIN yang boleh akses path /dashboard/master
-    if (pathname.startsWith("/dashboard/master") && role !== "SUPERADMIN") {
+    if (pathname.startsWith("/dashboard/master") && user.role !== "SUPERADMIN") {
         return NextResponse.redirect(new URL("/dashboard", request.url));
     }
 
     // Role USER tidak boleh akses Ringkasan, arahkan ke Daftar Pengajuan
-    if (pathname === "/dashboard" && role === "USER") {
+    if (pathname === "/dashboard" && user.role === "USER") {
         return NextResponse.redirect(new URL("/dashboard/pengajuan", request.url));
     }
 

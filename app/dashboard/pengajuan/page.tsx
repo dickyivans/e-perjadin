@@ -42,7 +42,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
     const params = await searchParams;
     const session = await getSession();
 
-    if (!session) redirect("/login");
+    if (!session) redirect("/login?expired=1");
 
     const currentPage = Number(params.page) || 1;
     const pageSize = 8;

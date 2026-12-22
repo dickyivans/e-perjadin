@@ -4,8 +4,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { getSession, ROLE_PENYETUJU } from "@/lib/auth";
 import { STATUS_BISA_EDIT } from "@/lib/utils";
 import { hitungOpsi30, TARIF_PENGINAPAN_PER_MALAM } from "@/lib/penginapan";
 
@@ -78,6 +77,8 @@ export async function createPengajuan(data: PengajuanInput): Promise<ActionResul
     const { uraian, pdId, subKegiatanId, tujuan, jenisPerjadin, pegawai, pptkNip, penerimaNip } = data;
 
     try {
+        if (!(await getSession())) return { error: "Sesi berakhir, silakan login ulang." };
+
         const v = await validatePengajuan(data);
         if ("error" in v) return { error: v.error as string };
         const { mulai, selesai, jumlahHari } = v;
@@ -201,8 +202,15 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
     }
 }
 
+async function bolehMenyetujui() {
+    const session = await getSession();
+    return !!session && ROLE_PENYETUJU.includes(session.role);
+}
+
 export async function rejectPengajuan(id: string) {
     try {
+        if (!(await bolehMenyetujui())) return { error: "Anda tidak punya akses untuk menolak pengajuan." };
+
         await prisma.pengajuan.update({
             where: { id },
             data: { status: "DITOLAK" }
@@ -226,6 +234,8 @@ export async function approvePengajuan(
     }
 ) {
     try {
+        if (!(await bolehMenyetujui())) return { error: "Anda tidak punya akses untuk menyetujui pengajuan." };
+
         if (!formData.noSuratTugas?.trim() || !formData.noSPPD?.trim()) {
             return { error: "Nomor Surat Tugas dan Nomor SPPD wajib diisi." };
         }
@@ -446,6 +456,8 @@ export async function submitReporting(
     }
 ) {
     try {
+        if (!(await getSession())) return { error: "Sesi berakhir, silakan login ulang." };
+
         // VALIDASI: Semua URL harus sudah ada (sudah diupload di frontend)
         if (!data.urlLaporan) {
             return { error: "File laporan belum diunggah." };

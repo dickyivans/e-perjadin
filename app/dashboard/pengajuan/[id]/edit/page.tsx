@@ -14,7 +14,7 @@ const toDateInput = (d: Date) => d.toISOString().slice(0, 10);
 export default async function EditPengajuanPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     const session = await getSession();
-    if (!session) redirect("/login");
+    if (!session) redirect("/login?expired=1");
 
     const [pengajuan, formData] = await Promise.all([
         prisma.pengajuan.findUnique({

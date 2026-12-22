@@ -349,7 +349,6 @@ export default function FormPengajuan({
         };
 
         try {
-            console.log("Submitting data:", data);
             const res = initial ? await updatePengajuan(initial.id, data) : await createPengajuan(data);
 
             if (res?.error) {

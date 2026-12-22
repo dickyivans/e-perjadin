@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { tolakAkses } from "@/lib/auth";
 
 interface UpdateKuitansiBody {
     url: string;
@@ -9,15 +10,15 @@ export async function PATCH(
     req: Request,
     { params }: { params: Promise<{ id: string }> } // 1. Definisikan params sebagai Promise
 ) {
+    const ditolak = await tolakAkses();
+    if (ditolak) return ditolak;
+
     try {
         // 2. WAJIB di-await agar ID tidak undefined
         const { id } = await params;
 
         const body: UpdateKuitansiBody = await req.json();
         const { url } = body;
-
-        console.log("Attempting to update kuitansi for ID:", id); // Untuk debugging
-        console.log("Received URL:", url);
 
         if (!id || id === "undefined") {
             return NextResponse.json({ error: "ID Pengajuan tidak valid" }, { status: 400 });

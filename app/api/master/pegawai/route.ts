@@ -1,8 +1,12 @@
+import { tolakAkses } from "@/lib/auth";
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma'; //
 import bcrypt from 'bcryptjs';
 
 export async function GET() {
+    const ditolak = await tolakAkses(["SUPERADMIN"]);
+    if (ditolak) return ditolak;
+
     try {
         const pegawai = await prisma.pegawai.findMany({
             include: {
@@ -20,6 +24,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+    const ditolak = await tolakAkses(["SUPERADMIN"]);
+    if (ditolak) return ditolak;
+
     try {
         const body = await req.json();
         const { nip, nama, jabatan, pangkatGol, password, role, perangkatDaerahId, bidangId } = body;

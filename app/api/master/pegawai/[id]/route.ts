@@ -1,3 +1,4 @@
+import { tolakAkses } from "@/lib/auth";
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
@@ -6,6 +7,9 @@ export async function PATCH(
     req: Request,
     { params }: { params: Promise<{ id: string }> } // 1. Ubah tipe menjadi Promise
 ) {
+    const ditolak = await tolakAkses(["SUPERADMIN"]);
+    if (ditolak) return ditolak;
+
     try {
         // 2. Unwrapped params menggunakan await
         const { id } = await params;
@@ -82,6 +86,9 @@ export async function DELETE(
     req: Request,
     { params }: { params: Promise<{ id: string }> } // 3. Lakukan hal yang sama di DELETE
 ) {
+    const ditolak = await tolakAkses(["SUPERADMIN"]);
+    if (ditolak) return ditolak;
+
     try {
         const { id } = await params;
         const nip = id;

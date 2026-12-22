@@ -1,3 +1,4 @@
+import { tolakAkses } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -8,6 +9,9 @@ export async function PATCH(
     req: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const ditolak = await tolakAkses(["SUPERADMIN"]);
+    if (ditolak) return ditolak;
+
     try {
         const { id } = await params;
         const targetId = parseInt(id);
@@ -64,6 +68,9 @@ export async function DELETE(
     req: Request,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const ditolak = await tolakAkses(["SUPERADMIN"]);
+    if (ditolak) return ditolak;
+
     try {
         const { id } = await params;
         const targetId = parseInt(id);

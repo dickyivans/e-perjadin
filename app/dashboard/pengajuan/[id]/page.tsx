@@ -38,7 +38,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
     const session = await getSession();
 
     if (!session) {
-        redirect("/login");
+        redirect("/login?expired=1");
     }
 
     const userRole = session.role?.toUpperCase();

@@ -1,16 +1,14 @@
+import { jwtSecret } from "@/lib/jwt";
 import { prisma } from "@/lib/prisma";
 import { compare } from "bcryptjs";
 import { SignJWT } from "jose";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-const JWT_SECRET = new TextEncoder().encode(process.env.BETTER_AUTH_SECRET || "rahasia_super_aman_123");
 const MAX_ATTEMPTS = 3;
 const LOCK_TIME_MINUTES = 15;
 
 export async function POST(req: Request) {
-    const startTime = Date.now();
-
     try {
         const { nip, password } = await req.json();
 
@@ -26,10 +24,6 @@ export async function POST(req: Request) {
                 perangkatDaerahId: true,
                 bidangId: true,
             },
-            cacheStrategy: {
-                ttl: 60,
-                swr: 120,
-            },
         });
 
         // Check user exists
@@ -44,17 +38,14 @@ export async function POST(req: Request) {
         }
 
         // 4. Password Verification
-        console.time('bcrypt-compare');
         const isMatch = await compare(password, pegawai.password);
-        console.timeEnd('bcrypt-compare');
 
         if (!isMatch) {
             const newAttempts = pegawai.loginAttempts + 1;
             let lockUntil = null;
             if (newAttempts >= MAX_ATTEMPTS) lockUntil = new Date(Date.now() + LOCK_TIME_MINUTES * 60 * 1000);
 
-            // Non-blocking update
-            prisma.pegawai.update({
+            await prisma.pegawai.update({
                 where: { nip },
                 data: { loginAttempts: newAttempts, lockUntil }
             }).catch(err => console.error('Update failed attempts error:', err));
@@ -65,7 +56,6 @@ export async function POST(req: Request) {
         }
 
         // 5. Success - Parallel JWT + DB update
-        console.time('jwt-and-db-update');
         const [jwtToken] = await Promise.all([
             new SignJWT({
                 nip: pegawai.nip,
@@ -75,14 +65,13 @@ export async function POST(req: Request) {
             })
                 .setProtectedHeader({ alg: "HS256" })
                 .setExpirationTime("24h")
-                .sign(JWT_SECRET),
+                .sign(jwtSecret()),
 
             prisma.pegawai.update({
                 where: { nip },
                 data: { loginAttempts: 0, lockUntil: null }
             })
         ]);
-        console.timeEnd('jwt-and-db-update');
 
         const cookieStore = await cookies();
 
@@ -94,16 +83,6 @@ export async function POST(req: Request) {
             maxAge: 60 * 60 * 24,
         });
 
-        cookieStore.set("user_role", pegawai.role, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: "/",
-            maxAge: 60 * 60 * 24,
-        });
-
-        const totalTime = Date.now() - startTime;
-        console.log(`✅ Total login time: ${totalTime}ms`);
 
         return NextResponse.json({ message: "Login Berhasil", role: pegawai.role });
     } catch (error) {
