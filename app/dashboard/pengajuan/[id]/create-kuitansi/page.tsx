@@ -3,6 +3,7 @@ import { kodeRekeningLengkap } from "@/lib/anggaran";
 import { notFound } from "next/navigation";
 import { isoValid, isoWib } from "@/lib/pejabat";
 import { pejabatDinas } from "@/lib/pejabatDinas";
+import { biayaPelaksana } from "@/lib/pencairan";
 import KuitansiPreviewClient from "@/components/KuitansiPreviewClient";
 import { KuitansiData } from "@/components/KuitansiPDFTemplate";
 import { TARIF_PENGINAPAN_PER_MALAM, PERSEN_TANPA_HOTEL } from "@/lib/penginapan";
@@ -145,7 +146,7 @@ export default async function CreateKuitansiPage({ params, searchParams }: PageP
         const days = rawData.jumlahHari;
         const dailyRate = days > 0 ? totalBiayaLain / days : 0;
 
-        const grandTotal = totalTransport + totalHotel + total30 + totalBiayaLain;
+        const grandTotal = biayaPelaksana(rawData, nip);
 
         return {
             nomor: fullNomor,

@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-    LayoutDashboard, FileText, Users, UserCheck, LogOut, Menu, X, Loader2,
+    LayoutDashboard, FileText, Users, UserCheck, HandCoins, LogOut, Menu, X, Loader2,
     Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange, FolderCheck, Target, FileSpreadsheet, Handshake,
 } from "lucide-react";
 import { showToast } from "@/lib/swal";
@@ -35,6 +35,7 @@ const MENU = [
         items: [
             { name: "Pengadaan dan Kontrak", icon: Handshake, path: "/dashboard/pengadaan", roles: ADMIN },
             { name: "Belanja", icon: ReceiptText, path: "/dashboard/belanja", roles: ADMIN },
+            { name: "Rekap Pencairan", icon: HandCoins, path: "/dashboard/pencairan", roles: ADMIN },
             { name: "Kelengkapan SPJ", icon: FolderCheck, path: "/dashboard/spj", roles: ADMIN },
             { name: "Rencana Kas", icon: CalendarRange, path: "/dashboard/rencana-kas", roles: ADMIN },
             { name: "History Anggaran", icon: History, path: "/dashboard/history-anggaran", roles: ADMIN },
