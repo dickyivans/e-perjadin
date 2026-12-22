@@ -31,6 +31,8 @@ export const confirmDestructive = async (
     return Swal.fire({
         title,
         text,
+        confirmButtonText,
+        cancelButtonText,
         icon: 'warning',
         iconColor: '#f89406', // Warna orange yang lebih elegan
         showCancelButton: true,

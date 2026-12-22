@@ -165,7 +165,7 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
         });
         if (!existing) return { error: "Pengajuan tidak ditemukan." };
         if (!STATUS_BISA_EDIT.includes(existing.status)) {
-            return { error: "Pengajuan yang ditolak tidak bisa diedit." };
+            return { error: "Pengajuan yang ditolak atau dibatalkan tidak bisa diedit." };
         }
 
         const v = await validatePengajuan(data);
@@ -246,14 +246,34 @@ async function bolehMenyetujui() {
     return !!session && ROLE_PENYETUJU.includes(session.role);
 }
 
+const SUDAH_BERUBAH = "Status pengajuan sudah berubah. Muat ulang halaman.";
+
+/** Batalkan perjalanan yang sudah disetujui; perkiraan biayanya tidak lagi mengurangi jatah pengajuan lain. */
+export async function batalkanPengajuan(id: string): Promise<ActionResult> {
+    try {
+        if (!(await bolehMenyetujui())) return { error: "Anda tidak punya akses untuk membatalkan perjalanan." };
+
+        const { count } = await prisma.pengajuan.updateMany({
+            where: { id, status: { in: ["PERJALANAN_DINAS", "PELAPORAN"] } },
+            data: { status: "DIBATALKAN" },
+        });
+        if (count === 0) return { error: SUDAH_BERUBAH };
+        revalidatePath(`/dashboard/pengajuan/${id}`);
+        revalidatePath("/dashboard/pengajuan");
+        return { success: true };
+    } catch (error) {
+        console.error("Batalkan Error:", error);
+        return { error: "Gagal membatalkan perjalanan." };
+    }
+}
+
 export async function rejectPengajuan(id: string) {
     try {
         if (!(await bolehMenyetujui())) return { error: "Anda tidak punya akses untuk menolak pengajuan." };
 
-        await prisma.pengajuan.update({
-            where: { id },
-            data: { status: "DITOLAK" }
-        });
+        // Syarat status mencegah halaman yang sudah basi mengubah pengajuan yang sudah diproses
+        const { count } = await prisma.pengajuan.updateMany({ where: { id, status: "PENGAJUAN" }, data: { status: "DITOLAK" } });
+        if (count === 0) return { error: SUDAH_BERUBAH };
         revalidatePath(`/dashboard/pengajuan/${id}`);
         revalidatePath("/dashboard/pengajuan");
         return { success: true };
@@ -284,8 +304,8 @@ export async function approvePengajuan(
         const pesan = pengajuan?.perkiraanBiaya ? await cekPerkiraan(prisma, pengajuan.rekeningId, Number(pengajuan.perkiraanBiaya), id) : null;
         if (pesan) return { error: pesan };
 
-        await prisma.pengajuan.update({
-            where: { id },
+        const { count } = await prisma.pengajuan.updateMany({
+            where: { id, status: "PENGAJUAN" },
             data: {
                 status: "PERJALANAN_DINAS",
                 noSuratTugas: formData.noSuratTugas,
@@ -294,6 +314,7 @@ export async function approvePengajuan(
                 urlSPPD: formData.urlSPPD || null,
             }
         });
+        if (count === 0) return { error: SUDAH_BERUBAH };
 
         revalidatePath(`/dashboard/pengajuan/${id}`);
         revalidatePath("/dashboard/pengajuan");
@@ -493,6 +514,7 @@ export async function submitReporting(
             });
             if (!pengajuan) throw new Error("Data pengajuan tidak ditemukan");
             if (pengajuan.status === "PENCAIRAN") throw new Error("Laporan sudah dikirim. Gunakan Edit laporan.");
+            if (!["PERJALANAN_DINAS", "PELAPORAN"].includes(pengajuan.status)) throw new Error("Laporan hanya bisa dikirim untuk perjalanan yang disetujui.");
 
             // 2. Bersihkan data lama
             // await tx.kendaraan.deleteMany({ where: { pengajuanId: id } });

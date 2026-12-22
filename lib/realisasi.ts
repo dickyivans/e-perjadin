@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { tolakLebih } from "@/lib/anggaran";
 import { jumlahkan } from "@/lib/rencanaKas";
+import { STATUS_GUGUR } from "@/lib/utils";
 
 export type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
@@ -39,10 +40,10 @@ export async function pastikanCukup(tx: Tx, rekeningId: number | null, pengajuan
     if (pesan) throw new Error(pesan);
 }
 
-/** Perkiraan biaya per id rekening dari pengajuan yang masih berjalan, yaitu belum dilaporkan dan tidak ditolak. */
+/** Perkiraan biaya per id rekening dari pengajuan yang masih berjalan, yaitu belum dilaporkan dan tidak ditolak atau dibatalkan. */
 export async function perkiraanPerRekening(db: Tx, rekening: Prisma.RekeningBelanjaWhereInput, kecuali?: string) {
     const daftar = await (db.pengajuan.groupBy({
-        by: ["rekeningId"], where: { status: { notIn: ["PENCAIRAN", "DITOLAK"] }, rekening, id: { not: kecuali } }, _sum: { perkiraanBiaya: true },
+        by: ["rekeningId"], where: { status: { notIn: ["PENCAIRAN", ...STATUS_GUGUR] }, rekening, id: { not: kecuali } }, _sum: { perkiraanBiaya: true },
     }) as unknown as Promise<{ rekeningId: number; _sum: { perkiraanBiaya: unknown } }[]>);
     return new Map(daftar.map((p) => [p.rekeningId, Number(p._sum.perkiraanBiaya ?? 0)]));
 }

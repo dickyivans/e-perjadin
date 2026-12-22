@@ -321,4 +321,5 @@ enum StatusPengajuan {
   PELAPORAN
   PENCAIRAN
   DITOLAK
+  DIBATALKAN
 }

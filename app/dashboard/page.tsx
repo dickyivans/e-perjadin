@@ -7,7 +7,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { tahunValid } from "@/lib/anggaran";
-import { getDisplayStatus, whereDisplayStatus } from "@/lib/utils";
+import { getDisplayStatus, STATUS_GUGUR, whereDisplayStatus } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 
 const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
@@ -89,7 +89,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     for (const p of pengajuan) {
         const status = getDisplayStatus(p);
         jumlah[status] = (jumlah[status] ?? 0) + 1;
-        if (status !== "DITOLAK" && p.tglMulai.getFullYear() === tahun) {
+        if (!STATUS_GUGUR.includes(status) && p.tglMulai.getFullYear() === tahun) {
             perBulan[p.tglMulai.getMonth()][status === "PENCAIRAN" ? "selesai" : "lainnya"]++;
         }
     }
@@ -122,7 +122,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     ["Sedang dinas", jumlah.PERJALANAN_DINAS ?? 0],
                     ["Perlu laporan", jumlah.PELAPORAN ?? 0],
                     ["Selesai", jumlah.PENCAIRAN ?? 0],
-                    ["Ditolak", jumlah.DITOLAK ?? 0],
+                    ["Ditolak atau batal", (jumlah.DITOLAK ?? 0) + (jumlah.DIBATALKAN ?? 0)],
                 ]} />
 
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">

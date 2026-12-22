@@ -16,6 +16,9 @@ export interface PengajuanStatusInput {
 // Status yang datanya boleh diedit; di PENCAIRAN anggaran ikut dikoreksi (lihat updatePengajuan)
 export const STATUS_BISA_EDIT: StatusPengajuan[] = ['PENGAJUAN', 'PERJALANAN_DINAS', 'PELAPORAN', 'PENCAIRAN'];
 
+// Tidak jadi berangkat: tidak dihitung di jadwal maupun perkiraan biaya
+export const STATUS_GUGUR: StatusPengajuan[] = ['DITOLAK', 'DIBATALKAN'];
+
 export function getDisplayStatus(item: PengajuanStatusInput) {
   const hariIni = new Date();
   if (item.status === 'PERJALANAN_DINAS' && hariIni > new Date(item.tglSelesai) && !item.urlLaporan) {

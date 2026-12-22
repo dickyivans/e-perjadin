@@ -43,6 +43,7 @@ export default function FilterSection() {
                     <option value="PELAPORAN">Perlu Laporan</option>
                     <option value="PENCAIRAN">Selesai</option>
                     <option value="DITOLAK">Ditolak</option>
+                    <option value="DIBATALKAN">Dibatalkan</option>
                 </select>
             </div>
             <div>

@@ -4,6 +4,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
     PELAPORAN: { label: "Perlu Laporan", className: "bg-brand-50 text-brand-700" },
     PENCAIRAN: { label: "Selesai", className: "bg-emerald-50 text-emerald-800" },
     DITOLAK: { label: "Ditolak", className: "bg-slate-100 text-slate-700" },
+    DIBATALKAN: { label: "Dibatalkan", className: "bg-slate-100 text-slate-700" },
 };
 
 export function StatusBadge({ status }: { status: string }) {

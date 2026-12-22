@@ -6,6 +6,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getDisplayStatus, STATUS_BISA_EDIT, type PengajuanStatusInput } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ApprovalButtons } from "@/app/dashboard/pengajuan/[id]/ApprovalButtons";
+import { BatalkanButton } from "@/app/dashboard/pengajuan/[id]/BatalkanButton";
 import { ReportingButtons } from "@/app/dashboard/pengajuan/[id]/ReportingButtons";
 import type { PengajuanDetailData } from "@/app/dashboard/pengajuan/[id]/types";
 import { UploadKuitansiButton } from "@/app/dashboard/pengajuan/[id]/UploadKuitansiButton";
@@ -120,6 +121,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                             <FileText className="size-4" aria-hidden="true" /> Buat dokumen SPPD
                         </Link>
                     )}
+                    {canApprove && ['PERJALANAN_DINAS', 'PELAPORAN'].includes(data.status) && <BatalkanButton id={data.id} />}
                     {STATUS_BISA_EDIT.includes(data.status) && (
                         <Link href={`/dashboard/pengajuan/${data.id}/edit`} prefetch={false} className={sekunder}>
                             <Pencil className="size-4" aria-hidden="true" /> Edit data
