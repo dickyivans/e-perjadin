@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
     LayoutDashboard, FileText, Users, UserCheck, HandCoins, LogOut, Menu, X, Loader2,
-    Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange, FolderCheck, Target, FileSpreadsheet, Handshake,
+    Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange, FolderCheck, Target, FileSpreadsheet, Handshake, PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { showToast } from "@/lib/swal";
 
@@ -53,8 +53,9 @@ const MENU = [
     },
 ];
 
-export default function DashboardShell({ user, children }: { user: ShellUser; children: React.ReactNode }) {
+export default function DashboardShell({ user, ringkasAwal, children }: { user: ShellUser; ringkasAwal: boolean; children: React.ReactNode }) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [ringkas, setRingkas] = useState(ringkasAwal); // hanya berlaku di layar lebar
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const pathname = usePathname();
@@ -62,6 +63,13 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
     const profileRef = useRef<HTMLDivElement>(null);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+    // Disimpan di cookie supaya server langsung merender lebar yang benar
+    const ubahRingkas = () => {
+        document.cookie = `sidebar=${ringkas ? "penuh" : "ringkas"}; path=/; max-age=31536000; samesite=lax`;
+        setRingkas(!ringkas);
+    };
+    const teksMenu = ringkas ? "lg:sr-only" : "";
 
     const closeSidebar = () => {
         setIsSidebarOpen(false);
@@ -117,12 +125,12 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
             )}
 
             <aside
-                className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink text-slate-300 transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:visible lg:translate-x-0 print:hidden ${isSidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+                className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink text-slate-300 transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:visible lg:translate-x-0 print:hidden ${ringkas ? "lg:w-[4.5rem]" : ""} ${isSidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
             >
-                <div className="flex items-center gap-3 px-5 py-5">
-                    <Link href="/dashboard" prefetch={false} onClick={() => setIsSidebarOpen(false)} aria-label="SIKAT, ke Ringkasan" className="flex min-h-11 min-w-0 items-center gap-3 rounded-md pr-3">
-                        <Image src="/logo-sgu.png" alt="" width={36} height={36} className="object-contain" />
-                        <span className="min-w-0">
+                <div className={`flex items-center gap-3 px-5 py-5 ${ringkas ? "lg:px-[18px]" : ""}`}>
+                    <Link href="/dashboard" prefetch={false} onClick={() => setIsSidebarOpen(false)} aria-label="SIKAT, ke Ringkasan" className={`flex min-h-11 min-w-0 items-center gap-3 rounded-md pr-3 ${ringkas ? "lg:pr-0" : ""}`}>
+                        <Image src="/logo-sgu.png" alt="" width={36} height={36} className="shrink-0 object-contain" />
+                        <span className={`min-w-0 ${teksMenu}`}>
                             <span className="block text-base font-bold leading-tight text-white">SIKAT</span>
                             <span className="block text-xs text-slate-400">Kabupaten Sanggau</span>
                         </span>
@@ -137,8 +145,8 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
                         const items = group.items.filter((i) => !i.roles || i.roles.includes(user.role));
                         if (items.length === 0) return null;
                         return (
-                            <div key={group.label} className="mt-5 first:mt-1">
-                                <p className="mb-1 px-3 text-xs text-slate-400">{group.label}</p>
+                            <div key={group.label} className={`mt-5 first:mt-1 ${ringkas ? "lg:mt-3 lg:border-t lg:border-slate-700 lg:pt-3 lg:first:border-0 lg:first:pt-0" : ""}`}>
+                                <p className={`mb-1 px-3 text-xs text-slate-400 ${teksMenu}`}>{group.label}</p>
                                 <ul className="space-y-0.5">
                                     {items.map((item) => {
                                         const active = isActive(item.path);
@@ -148,11 +156,12 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
                                                     href={item.path}
                                                     prefetch={false}
                                                     onClick={() => setIsSidebarOpen(false)}
+                                                    title={ringkas ? item.name : undefined}
                                                     aria-current={active ? "page" : undefined}
-                                                    className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors ${active ? "bg-brand-600 font-semibold text-white" : "font-medium hover:bg-ink-soft hover:text-white"}`}
+                                                    className={`relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors ${ringkas ? "lg:justify-center lg:px-0" : ""} ${active ? "bg-brand-600 font-semibold text-white" : "font-medium hover:bg-ink-soft hover:text-white"}`}
                                                 >
                                                     <item.icon className="size-[18px] shrink-0" aria-hidden="true" />
-                                                    {item.name}
+                                                    <span className={teksMenu}>{item.name}</span>
                                                 </Link>
                                             </li>
                                         );
@@ -175,6 +184,16 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
                         className="flex size-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 lg:hidden"
                     >
                         <Menu className="size-5" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={ubahRingkas}
+                        aria-label={ringkas ? "Lebarkan menu samping" : "Kecilkan menu samping"}
+                        title={ringkas ? "Lebarkan menu samping" : "Kecilkan menu samping"}
+                        aria-expanded={!ringkas}
+                        className="-ml-3 hidden size-11 shrink-0 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 lg:flex"
+                    >
+                        {ringkas ? <PanelLeftOpen className="size-5" aria-hidden="true" /> : <PanelLeftClose className="size-5" aria-hidden="true" />}
                     </button>
                     <p className="hidden min-w-0 truncate text-sm font-semibold text-slate-700 sm:block">{user.unitKerja}</p>
 

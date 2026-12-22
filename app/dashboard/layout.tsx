@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import DashboardShell from "./DashboardShell";
@@ -8,6 +9,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
     return (
         <DashboardShell
+            ringkasAwal={(await cookies()).get("sidebar")?.value === "ringkas"}
             user={{
                 nip: session.nip,
                 nama: session.nama,
