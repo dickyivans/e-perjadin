@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, FileText, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { statusPengadaan } from "@/lib/pengadaan";
 import { jumlahkan } from "@/lib/rencanaKas";
@@ -37,6 +37,25 @@ export default async function PaketPage({ params }: { params: Promise<{ id: stri
                 <h1 className="text-xl font-bold text-slate-900">{p.nama}</h1>
                 <p className={`mt-1 text-sm font-semibold ${status.mendesak ? "text-red-700" : "text-slate-700"}`}>{status.label}</p>
             </div>
+
+            {(p.metode === "E-purchasing" || p.persiapan) && (
+                <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-5">
+                    <div>
+                        <h2 className="text-base font-semibold text-slate-900">Dokumen persiapan e-purchasing</h2>
+                        <p className="text-sm text-slate-600">Nota dinas, surat permohonan, spesifikasi teknis, berita acara, dan kertas kerja.</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        <Link href={`/dashboard/pengadaan/${id}/persiapan`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-5 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                            {p.persiapan ? "Ubah data" : "Isi data"}
+                        </Link>
+                        {p.persiapan && (
+                            <Link href={`/dashboard/pengadaan/${id}/dokumen`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">
+                                <FileText className="size-4" aria-hidden="true" /> Lihat dan cetak
+                            </Link>
+                        )}
+                    </div>
+                </section>
+            )}
 
             {p.nilai && (
                 <section aria-labelledby="judul-bayar" className="rounded-lg bg-white p-5">

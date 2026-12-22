@@ -6,6 +6,8 @@ import { getSession, lingkupSubKegiatan, ROLE_PENYETUJU } from "@/lib/auth";
 import { periksaPengadaan, type PengadaanInput } from "@/lib/pengadaan";
 import { jumlahkan } from "@/lib/rencanaKas";
 import type { Tx } from "@/lib/realisasi";
+import type { Prisma } from "@prisma/client";
+import { hitungPersiapan, periksaPersiapan, type Persiapan } from "@/lib/persiapan";
 
 type Hasil = { error?: string; tahun?: number; sub?: number };
 type Boleh = ReturnType<typeof lingkupSubKegiatan>;
@@ -46,6 +48,10 @@ export async function simpanPengadaan(id: string | null, input: PengadaanInput):
             const sisa = jumlahkan([Number(rekening.pagu), -Number(kontrakLain._sum.nilai ?? 0)]);
             if (data.nilai > sisa) return { error: `Nilai kontrak melebihi pagu rekening ${rekening.kode} yang belum terikat kontrak lain (${rupiah(sisa)}).` };
         }
+        if (lama?.persiapan) {
+            const { total } = hitungPersiapan(lama.persiapan as unknown as Persiapan);
+            if (data.hps !== total) return { error: `HPS mengikuti rincian barang di persiapan e-purchasing (${rupiah(total)}). Ubah lewat halaman itu.` };
+        }
         if (lama?.belanja.length) {
             const dibayar = jumlahkan(lama.belanja.map((b) => Number(b.jumlah)));
             if (lama.rekeningId !== data.rekeningId) return { error: "Rekening tidak bisa diganti karena kontrak ini sudah dibayar." };
@@ -55,6 +61,33 @@ export async function simpanPengadaan(id: string | null, input: PengadaanInput):
         if (id) await tx.pengadaan.update({ where: { id }, data });
         else await tx.pengadaan.create({ data });
         return { tahun: rekening.subKegiatan.tahun, sub: rekening.subKegiatan.id };
+    });
+}
+
+/** Simpan bahan surat e-purchasing; HPS paket mengikuti jumlah rincian barangnya. */
+export async function simpanPersiapan(id: string, input: Persiapan): Promise<Hasil> {
+    if (typeof id !== "string") return { error: "Paket tidak valid." };
+    const hasil = periksaPersiapan(input);
+    if (!hasil.data) return { error: hasil.error };
+    const { data } = hasil;
+    const { total } = hitungPersiapan(data);
+
+    return ubahPengadaan(async (tx, boleh) => {
+        await tx.$queryRaw`SELECT id FROM "RekeningBelanja" WHERE id = (SELECT "rekeningId" FROM "Pengadaan" WHERE id = ${id}) FOR UPDATE`;
+        const paket = await tx.pengadaan.findFirst({
+            where: { id, rekening: { subKegiatan: boleh } },
+            include: { rekening: { select: { pagu: true, subKegiatan: { select: { id: true, tahun: true, bidang: { select: { perangkatDaerahId: true } } } } } } },
+        });
+        if (!paket) return { error: "Paket tidak ditemukan. Mungkin sudah dihapus." };
+        const { pagu, subKegiatan } = paket.rekening;
+        if (data.paguPaket > Number(pagu)) return { error: `Pagu paket melebihi pagu rekening (${rupiah(Number(pagu))}).` };
+        if (Number(paket.nilai ?? 0) > total) return { error: `Jumlah rincian barang tidak boleh kurang dari nilai kontrak (${rupiah(Number(paket.nilai))}).` };
+        const nip = [...new Set([data.pptkNip, data.paNip].filter(Boolean))];
+        const ada = await tx.pegawai.count({ where: { nip: { in: nip }, perangkatDaerahId: subKegiatan.bidang.perangkatDaerahId } });
+        if (ada !== nip.length) return { error: "PPTK atau Pengguna Anggaran bukan pegawai dinas ini." };
+
+        await tx.pengadaan.update({ where: { id }, data: { hps: total, persiapan: data as unknown as Prisma.InputJsonValue } });
+        return { tahun: subKegiatan.tahun, sub: subKegiatan.id };
     });
 }
 

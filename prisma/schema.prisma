@@ -153,6 +153,8 @@ model Pengadaan {
   noBast     String?
   tglBast    DateTime?       @db.Date
   urlBast    String?
+  /// Bahan surat e-purchasing (lihat Persiapan di lib/persiapan.ts)
+  persiapan  Json?
   rekening   RekeningBelanja @relation(fields: [rekeningId], references: [id], onDelete: Restrict)
   belanja    Belanja[]
 
