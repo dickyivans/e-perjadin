@@ -5,7 +5,6 @@ import {
     Search,
     Edit2,
     Trash2,
-    Loader2,
     ChevronLeft,
     ChevronRight,
     ShieldCheck,
@@ -18,6 +17,7 @@ import {
     Building2,
     Wallet
 } from 'lucide-react';
+import { BarisKerangka } from "@/components/Kerangka";
 import ModalPegawai from '@/components/ModalPegawai';
 import Swal from 'sweetalert2';
 
@@ -210,7 +210,7 @@ export default function PegawaiPage() {
                         </thead>
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
-                                <tr><td colSpan={5} className="py-20 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto text-brand-600" /></td></tr>
+                                <BarisKerangka kolom={5} />
                             ) : currentItems.length === 0 ? (
                                 <tr><td colSpan={5} className="py-20 text-center text-slate-600 text-sm">Tidak ada data ditemukan</td></tr>
                             ) : currentItems.map((item, idx) => {

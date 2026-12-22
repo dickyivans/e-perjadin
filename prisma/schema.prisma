@@ -92,6 +92,8 @@ model RekeningBelanja {
   kode          String
   uraian        String
   pagu          Decimal      @db.Decimal(15, 2)
+  /// Rincian barang (lihat BarangDpa di lib/anggaran.ts); bila ada, pagu mengikuti jumlahnya
+  barang        Json         @default("[]")
   subKegiatan   SubKegiatan  @relation(fields: [subKegiatanId], references: [id], onDelete: Cascade)
   pengajuan     Pengajuan[]
   belanja       Belanja[]

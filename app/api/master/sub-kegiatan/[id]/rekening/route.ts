@@ -1,7 +1,9 @@
 import { tolakAkses } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { periksaRekening } from "@/lib/anggaran";
+import type { Prisma } from "@prisma/client";
+import { periksaRekening, volumeTerpakai, type BarangDpa } from "@/lib/anggaran";
+import { jumlahkan } from "@/lib/rencanaKas";
 import { realisasiPerRekening } from "@/lib/realisasi";
 
 type Params = { params: Promise<{ id: string }> };
@@ -21,7 +23,7 @@ export async function GET(_req: Request, { params }: Params) {
             prisma.pengajuan.aggregate({ where: { subKegiatanId, status: "PENCAIRAN", rekeningId: null }, _sum: { totalBiayaRiil: true } }),
         ]);
         return NextResponse.json({
-            rekening: rekening.map((r) => ({ id: r.id, kode: r.kode, uraian: r.uraian, pagu: Number(r.pagu), realisasi: realisasi.get(r.id) ?? 0 })),
+            rekening: rekening.map((r) => ({ id: r.id, kode: r.kode, uraian: r.uraian, pagu: Number(r.pagu), barang: r.barang, realisasi: realisasi.get(r.id) ?? 0 })),
             tanpaRekening: Number(tanpaRekening._sum.totalBiayaRiil ?? 0),
         });
     } catch (error) {
@@ -48,10 +50,11 @@ export async function PUT(req: Request, { params }: Params) {
         const error = await prisma.$transaction(async (tx) => {
             // Kunci rekening supaya belanja yang masuk bersamaan tidak lolos dari pagu baru
             await tx.$queryRaw`SELECT id FROM "RekeningBelanja" WHERE "subKegiatanId" = ${subKegiatanId} FOR UPDATE`;
-            const [sub, lama, realisasi] = await Promise.all([
+            const [sub, lama, realisasi, paket] = await Promise.all([
                 tx.subKegiatan.findUnique({ where: { id: subKegiatanId }, select: { paguAnggaran: true } }),
                 tx.rekeningBelanja.findMany({ where: { subKegiatanId }, include: { _count: { select: { pengajuan: true, belanja: true, pengadaan: true } } } }),
                 realisasiPerRekening(tx, { subKegiatanId }),
+                tx.pengadaan.findMany({ where: { rekening: { subKegiatanId } }, select: { persiapan: true } }),
             ]);
             if (!sub) return "Sub kegiatan tidak ditemukan";
 
@@ -73,7 +76,14 @@ export async function PUT(req: Request, { params }: Params) {
                 catat(b.kode, Number(asal?.pagu ?? 0), b.pagu);
             }
 
-            const total = baris.reduce((t, b) => t + b.pagu, 0);
+            const dipaketkan = volumeTerpakai(paket.map((p) => p.persiapan));
+            const volumeBaru = new Map(baris.flatMap((b) => b.barang.map((x) => [x.id, x.volume])));
+            for (const x of lama.flatMap((l) => l.barang as unknown as BarangDpa[])) {
+                const dipakai = dipaketkan.get(x.id) ?? 0;
+                if ((volumeBaru.get(x.id) ?? 0) < dipakai) return `${x.uraian}: ${dipakai.toLocaleString("id-ID")} ${x.satuan} sudah masuk paket pengadaan, volumenya tidak bisa kurang dari itu`;
+            }
+
+            const total = jumlahkan(baris.map((b) => b.pagu));
             const paguLama = Number(sub.paguAnggaran);
             if (lama.length === 0) {
                 // Pengisian pertama bukan pergeseran; yang dicatat hanya bila pagu manual ikut berubah
@@ -84,7 +94,8 @@ export async function PUT(req: Request, { params }: Params) {
             }
 
             await tx.rekeningBelanja.deleteMany({ where: { id: { in: dihapus.map((l) => l.id) } } });
-            for (const { id, ...data } of baris) {
+            for (const { id, barang, ...isi } of baris) {
+                const data = { ...isi, barang: barang as unknown as Prisma.InputJsonValue };
                 if (id === undefined) await tx.rekeningBelanja.create({ data: { ...data, subKegiatanId } });
                 else await tx.rekeningBelanja.update({ where: { id }, data });
             }

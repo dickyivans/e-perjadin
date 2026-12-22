@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Loader2, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Loader2, Plus, Trash2, X } from "lucide-react";
+import { totalBarang } from "@/lib/anggaran";
+import { jumlahkan } from "@/lib/rencanaKas";
+import BarangRekening, { type BarisBarang } from "./BarangRekening";
 
 interface Baris {
     kunci: number;
@@ -8,6 +11,7 @@ interface Baris {
     kode: string;
     uraian: string;
     pagu: string;
+    barang: BarisBarang[];
     realisasi: number;
 }
 
@@ -20,13 +24,16 @@ interface Props {
 const rupiah = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 const kelasInput = "w-full px-4 py-2.5 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20";
 let kunciBerikut = 0;
-const barisKosong = (): Baris => ({ kunci: kunciBerikut++, kode: "", uraian: "", pagu: "", realisasi: 0 });
+const barisKosong = (): Baris => ({ kunci: kunciBerikut++, kode: "", uraian: "", pagu: "", barang: [], realisasi: 0 });
+/** Pagu rekening yang punya rincian barang selalu mengikuti jumlahnya. */
+const paguBaris = (b: Baris) => (b.barang.length ? totalBarang(b.barang) : Number(b.pagu) || 0);
 
 export default function ModalRekening({ sub, onClose, onSaved }: Props) {
     const [baris, setBaris] = useState<Baris[] | null>(null);
     const [paguAwal, setPaguAwal] = useState(0);
     const [sudahAda, setSudahAda] = useState(false);
     const [tanpaRekening, setTanpaRekening] = useState(0);
+    const [terbuka, setTerbuka] = useState<number | null>(null);
     const [keterangan, setKeterangan] = useState("");
     const [error, setError] = useState("");
     const [menyimpan, setMenyimpan] = useState(false);
@@ -40,7 +47,7 @@ export default function ModalRekening({ sub, onClose, onSaved }: Props) {
                 if (!res.ok) throw new Error(data.error);
                 if (batal) return;
                 const isi: Baris[] = data.rekening.map((r: Omit<Baris, "kunci" | "pagu"> & { pagu: number }) => ({ ...r, kunci: kunciBerikut++, pagu: r.pagu.toString() }));
-                setPaguAwal(isi.reduce((t, b) => t + Number(b.pagu), 0));
+                setPaguAwal(jumlahkan(isi.map(paguBaris)));
                 setSudahAda(isi.length > 0);
                 setTanpaRekening(data.tanpaRekening);
                 setBaris(isi.length ? isi : [barisKosong()]);
@@ -56,7 +63,10 @@ export default function ModalRekening({ sub, onClose, onSaved }: Props) {
     }, [onClose]);
 
     const ubah = (kunci: number, isi: Partial<Baris>) => setBaris((b) => b && b.map((x) => (x.kunci === kunci ? { ...x, ...isi } : x)));
-    const total = (baris ?? []).reduce((t, b) => t + (Number(b.pagu) || 0), 0);
+    const total = jumlahkan((baris ?? []).map(paguBaris));
+    const adaBarang = !!baris?.some((b) => b.barang.length);
+    const perubahan = !!baris?.some((b) => b.barang.some((x) => x.awal));
+    const mulaiPerubahan = () => setBaris((s) => s && s.map((b) => ({ ...b, barang: b.barang.filter((x) => Number(x.volume) > 0).map((x) => ({ ...x, awal: { volume: x.volume, harga: x.harga, ppn: x.ppn } })) })));
 
     const simpan = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -67,7 +77,7 @@ export default function ModalRekening({ sub, onClose, onSaved }: Props) {
             const res = await fetch(url, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ rekening: baris.map(({ id, kode, uraian, pagu }) => ({ id, kode, uraian, pagu })), keterangan }),
+                body: JSON.stringify({ rekening: baris.map(({ id, kode, uraian, pagu, barang }) => ({ id, kode, uraian, pagu, barang })), keterangan }),
             });
             const data = await res.json();
             if (res.ok) return onSaved();
@@ -102,20 +112,32 @@ export default function ModalRekening({ sub, onClose, onSaved }: Props) {
                                 <input required className={`${kelasInput} mt-1.5 font-normal text-slate-900`} placeholder="Belanja alat tulis kantor" value={b.uraian} onChange={(e) => ubah(b.kunci, { uraian: e.target.value })} />
                             </label>
                             <label className="text-xs font-bold text-slate-600">Pagu (Rp)
-                                <input required type="number" min={0} step="0.01" className={`${kelasInput} mt-1.5 font-normal text-slate-900`} value={b.pagu} onChange={(e) => ubah(b.kunci, { pagu: e.target.value })} />
+                                <input required type="number" min={0} step="0.01" readOnly={b.barang.length > 0} className={`${kelasInput} mt-1.5 font-normal text-slate-900 read-only:bg-slate-100`} value={b.barang.length ? paguBaris(b) : b.pagu} onChange={(e) => ubah(b.kunci, { pagu: e.target.value })} />
                             </label>
                             <button type="button" onClick={() => setBaris(baris.filter((x) => x.kunci !== b.kunci))} aria-label={`Hapus rekening ${b.kode || "baru"}`} className="inline-flex size-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 hover:text-red-700"><Trash2 className="h-4 w-4" /></button>
                             {b.id !== undefined && (
                                 <p className="text-xs text-slate-600 md:col-span-4">
-                                    Realisasi {rupiah(b.realisasi)}, sisa <span className="font-bold text-slate-900">{rupiah((Number(b.pagu) || 0) - b.realisasi)}</span>
+                                    Realisasi {rupiah(b.realisasi)}, sisa <span className="font-bold text-slate-900">{rupiah(paguBaris(b) - b.realisasi)}</span>
                                 </p>
                             )}
+                            <div className="min-w-0 md:col-span-4">
+                                <button type="button" aria-expanded={terbuka === b.kunci} onClick={() => setTerbuka(terbuka === b.kunci ? null : b.kunci)} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-slate-100 px-5 text-sm font-bold text-slate-700 hover:bg-slate-200">
+                                    <ChevronDown className={`h-4 w-4 ${terbuka === b.kunci ? "rotate-180" : ""}`} aria-hidden="true" /> Rincian barang ({b.barang.length})
+                                </button>
+                                {terbuka === b.kunci && <BarangRekening barang={b.barang} perubahan={perubahan} onUbah={(barang) => ubah(b.kunci, { barang })} />}
+                            </div>
                         </fieldset>
                     ))}
                     {baris && (
                         <button type="button" onClick={() => setBaris([...baris, barisKosong()])} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-200 px-5 text-sm font-bold text-slate-700 hover:bg-slate-50">
                             <Plus className="h-4 w-4" /> Tambah rekening
                         </button>
+                    )}
+                    {sudahAda && adaBarang && (
+                        <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-700">
+                            <p><span className="font-bold text-slate-900">Perubahan DPA.</span> {perubahan ? "Kolom Sebelum sudah tercatat. Klik lagi hanya bila ada perubahan berikutnya, karena nilai Sebelum yang lama akan diganti." : "Klik sebelum mengubah volume atau harga, supaya nilai sekarang tersimpan sebagai kolom Sebelum."}</p>
+                            <button type="button" onClick={mulaiPerubahan} className="mt-2 min-h-11 rounded-md border border-slate-300 bg-white px-5 font-bold text-slate-700 hover:bg-slate-100">Jadikan nilai sekarang sebagai Sebelum</button>
+                        </div>
                     )}
                     {tanpaRekening > 0 && (
                         <p className="text-sm text-slate-700">Realisasi {rupiah(tanpaRekening)} belum punya rekening. Pilih rekeningnya lewat Edit di pengajuan terkait.</p>

@@ -1,3 +1,4 @@
+import { hargaBaris } from "./anggaran.ts";
 import { jumlahkan } from "./rencanaKas.ts";
 
 export interface Barang {
@@ -14,6 +15,8 @@ export interface Barang {
     tautan: string;
     /** Harga satuan tayang tiap penyedia pembanding; 0 = tidak menyediakan */
     hargaTayang: number[];
+    /** id barang di rincian DPA, bila dipilih dari sana */
+    dpaId?: string;
 }
 
 export const SURAT = [
@@ -169,10 +172,7 @@ const bulatkan = (n: number) => Math.round(n * 100) / 100;
 
 /** Jumlah tiap barang, total HPS, dan total harga tayang tiap penyedia (null bila barangnya tidak lengkap). */
 export function hitungPersiapan(p: Pick<Persiapan, "barang" | "penyedia">) {
-    const barang = p.barang.map((b) => {
-        const ppn = bulatkan((b.volume * b.harga * b.ppn) / 100);
-        return { ppn, jumlah: bulatkan(b.volume * b.harga + ppn) };
-    });
+    const barang = p.barang.map(hargaBaris);
     const penyedia = p.penyedia.map((nama, i) =>
         nama && p.barang.every((b) => b.hargaTayang[i] > 0) ? jumlahkan(p.barang.map((b) => bulatkan(b.volume * b.hargaTayang[i]))) : null);
     const lengkap = penyedia.filter((n) => n !== null);
@@ -199,6 +199,7 @@ export function periksaPersiapan(input: Persiapan): { error: string; data?: unde
         uraian: teks(b?.uraian), spesifikasi: teks(b?.spesifikasi, 1000), satuan: teks(b?.satuan, 50), volume: angka(b?.volume), harga: angka(b?.harga), ppn: angka(b?.ppn),
         kategori: teks(b?.kategori), produk: teks(b?.produk), tautan: teks(b?.tautan, 500),
         hargaTayang: penyedia.map((_, i) => angka(daftar(b?.hargaTayang)[i])),
+        ...(b?.dpaId && { dpaId: teks(b.dpaId, 40) }),
     }));
     if (barang.length === 0) return { error: "Isi minimal satu barang atau jasa." };
     if (barang.length > 50) return { error: "Maksimal 50 barang dalam satu paket." };

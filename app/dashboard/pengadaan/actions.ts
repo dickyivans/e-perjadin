@@ -7,6 +7,7 @@ import { periksaPengadaan, type PengadaanInput } from "@/lib/pengadaan";
 import { jumlahkan } from "@/lib/rencanaKas";
 import type { Tx } from "@/lib/realisasi";
 import type { Prisma } from "@prisma/client";
+import { volumeTerpakai, type BarangDpa } from "@/lib/anggaran";
 import { periksaPenilaian, type Penilaian } from "@/lib/penilaian";
 import { hitungPersiapan, periksaPersiapan, type Persiapan } from "@/lib/persiapan";
 
@@ -77,10 +78,15 @@ export async function simpanPersiapan(id: string, input: Persiapan): Promise<Has
         await tx.$queryRaw`SELECT id FROM "RekeningBelanja" WHERE id = (SELECT "rekeningId" FROM "Pengadaan" WHERE id = ${id}) FOR UPDATE`;
         const paket = await tx.pengadaan.findFirst({
             where: { id, rekening: { subKegiatan: boleh } },
-            include: { rekening: { select: { pagu: true, subKegiatan: { select: { id: true, tahun: true, bidang: { select: { perangkatDaerahId: true } } } } } } },
+            include: { rekening: { select: { pagu: true, barang: true, subKegiatan: { select: { id: true, tahun: true, bidang: { select: { perangkatDaerahId: true } } } } } } },
         });
         if (!paket) return { error: "Paket tidak ditemukan. Mungkin sudah dihapus." };
         const { pagu, subKegiatan } = paket.rekening;
+        const lain = await tx.pengadaan.findMany({ where: { rekeningId: paket.rekeningId, id: { not: id } }, select: { persiapan: true } });
+        const dipakai = volumeTerpakai([...lain.map((p) => p.persiapan), data]);
+        for (const b of paket.rekening.barang as unknown as BarangDpa[]) {
+            if ((dipakai.get(b.id) ?? 0) > b.volume) return { error: `${b.uraian}: volume semua paket (${dipakai.get(b.id)!.toLocaleString("id-ID")}) melebihi volume di DPA (${b.volume.toLocaleString("id-ID")} ${b.satuan}).` };
+        }
         if (data.paguPaket > Number(pagu)) return { error: `Pagu paket melebihi pagu rekening (${rupiah(Number(pagu))}).` };
         if (Number(paket.nilai ?? 0) > total) return { error: `Jumlah rincian barang tidak boleh kurang dari nilai kontrak (${rupiah(Number(paket.nilai))}).` };
         const nip = [...new Set([data.pptkNip, data.paNip].filter(Boolean))];

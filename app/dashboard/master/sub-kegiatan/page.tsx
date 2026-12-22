@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Search, Edit2, Trash2, Loader2, ChevronLeft, ChevronRight, Filter, ChevronDown, ListTree } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, ChevronLeft, ChevronRight, Filter, ChevronDown, ListTree } from 'lucide-react';
+import { BarisKerangka } from "@/components/Kerangka";
 import ModalSubKegiatan from '@/components/ModalSubKegiatan';
 import ModalRekening from '@/components/ModalRekening';
 import Swal from 'sweetalert2';
@@ -203,7 +204,7 @@ export default function SubKegiatanPage() {
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                         {loading ? (
-                            <tr><td colSpan={5} className="py-10 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-brand-500" /></td></tr>
+                            <BarisKerangka kolom={5} />
                         ) : currentItems.length > 0 ? (
                             currentItems.map((item, idx) => (
                                 <tr key={item.id} className="hover:bg-slate-50/50 transition-colors group">

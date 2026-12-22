@@ -1,14 +1,17 @@
 // app/dashboard/page.tsx
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Plane, Wallet } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getSession, lingkupSubKegiatan, ROLE_PENYETUJU } from "@/lib/auth";
 import { tahunValid } from "@/lib/anggaran";
 import { getDisplayStatus, STATUS_GUGUR, whereDisplayStatus } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
+import RingkasanKeuangan from "./RingkasanKeuangan";
+import { KerangkaKeuangan } from "@/components/Kerangka";
+import Strip from "./Strip";
 
 const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 const persen = (pakai: number, pagu: number) => (pagu > 0 ? (pakai / pagu) * 100 : 0);
@@ -243,25 +246,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     </div>
                 </div>
             </section>
-        </div>
-    );
-}
 
-function Strip({ id, icon: Icon, judul, metrik }: { id: string; icon: LucideIcon; judul: string; metrik: [string, string | number][] }) {
-    return (
-        <div className="flex flex-col gap-4 rounded-lg bg-white px-5 py-4 xl:flex-row xl:items-center">
-            <div className="flex items-center gap-3">
-                <span className="flex size-9 items-center justify-center rounded-full bg-brand-600 text-white" aria-hidden="true"><Icon className="size-[18px]" /></span>
-                <h2 id={id} className="text-base font-semibold text-slate-900">{judul}</h2>
-            </div>
-            <dl className="flex flex-wrap gap-x-6 gap-y-2 xl:ml-auto xl:gap-x-0 xl:divide-x xl:divide-slate-200">
-                {metrik.map(([label, nilai]) => (
-                    <div key={label} className="flex items-baseline gap-2 xl:px-5 xl:last:pr-0">
-                        <dt className="text-xs text-slate-600">{label}</dt>
-                        <dd className="whitespace-nowrap text-lg font-bold tabular-nums text-slate-900">{nilai}</dd>
-                    </div>
-                ))}
-            </dl>
+            {ROLE_PENYETUJU.includes(session.role) && (
+                <Suspense key={tahun} fallback={<KerangkaKeuangan />}>
+                    <RingkasanKeuangan tahun={tahun} lingkup={isUpperAdmin ? { bidang: { perangkatDaerahId: session.perangkatDaerahId } } : lingkupSubKegiatan(session)} />
+                </Suspense>
+            )}
         </div>
     );
 }

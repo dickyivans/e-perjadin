@@ -1,16 +1,13 @@
 "use client";
 
 import { tolakLebih } from "@/lib/anggaran";
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { createPengajuan, updatePengajuan } from './actions';
-import {
-    Info, Users, MapPin, Calendar, Landmark,
-    Search, ChevronDown, ChevronUp, Plus, Trash2
-} from 'lucide-react';
-import { Pegawai, PerangkatDaerah, Bidang, SubKegiatan } from './types';
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronDown, ChevronUp, Loader2, Plus, Trash2, X } from "lucide-react";
+import { createPengajuan, updatePengajuan } from "./actions";
+import Pilih from "./Pilih";
+import { Pegawai, PerangkatDaerah, Bidang, SubKegiatan } from "./types";
 
-// --- INTERFACES ---
 interface FormProps {
     daftarPegawai: Pegawai[];
     daftarPD: PerangkatDaerah[];
@@ -39,688 +36,275 @@ export interface PengajuanAwal {
     penerimaNip: string; // penerima kuitansi total, kosong = PPTK
 }
 
-interface DropdownItem {
-    id: number | string;
-    nama: string;
-    kodeKegiatan?: string;
+const rp = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
+const kelasLabel = "mb-1.5 block text-sm font-semibold text-slate-700";
+const kelasInput = (salah?: string) => `min-h-11 w-full border bg-white px-4 text-sm text-slate-900 ${salah ? "border-red-600" : "border-slate-300 hover:border-slate-500"}`;
+
+function Salah({ id, teks }: { id: string; teks?: string }) {
+    return teks ? <p id={id} className="mt-1 text-xs font-semibold text-red-700">{teks}</p> : null;
 }
 
-interface SearchableSelectProps {
-    label: string;
-    currentLabel: string;
-    type: string;
-    items: DropdownItem[];
-    onSelect: (id: string) => void;
-    openDropdown: string | null;
-    setOpenDropdown: (type: string | null) => void;
-    searchQuery: string;
-    setSearchQuery: (query: string) => void;
-    disabled?: boolean;
-    placeholder?: string;
-    isSelected: boolean;
-}
-
-// --- REUSABLE DROPDOWN COMPONENT ---
-const SearchableSelect = ({
-    label,
-    currentLabel,
-    type,
-    items,
-    onSelect,
-    openDropdown,
-    setOpenDropdown,
-    searchQuery,
-    setSearchQuery,
-    disabled = false,
-    placeholder = "Cari...",
-    isSelected
-}: SearchableSelectProps) => (
-    <div className="space-y-1.5 flex-1 relative">
-        <label className="text-sm font-semibold text-slate-700 ml-1">{label}</label>
-        <button
-            type="button"
-            onClick={() => !disabled && setOpenDropdown(openDropdown === type ? null : type)}
-            className={`w-full px-4 py-2.5 bg-white border rounded-md text-sm flex items-center justify-between transition-colors ${disabled ? 'bg-slate-50 border-slate-200 opacity-60' : 'border-slate-200 cursor-pointer hover:border-slate-300'
-                } ${openDropdown === type ? 'ring-2 ring-brand-500/20 border-brand-500' : ''}`}
-        >
-            <span className={`truncate ${!isSelected ? 'text-slate-600' : 'text-slate-700 font-medium'}`}>
-                {currentLabel}
-            </span>
-            <ChevronDown className={`w-4 h-4 text-slate-600 transition-transform ${openDropdown === type ? 'rotate-180' : ''}`} />
-        </button>
-
-        {openDropdown === type && (
-            <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-                <div className="p-2 border-b bg-slate-50">
-                    <div className="relative">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-600" />
-                        <input
-                            type="text"
-                            className="w-full pl-8 pr-4 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-brand-500"
-                            placeholder={placeholder} aria-label={placeholder}
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            autoFocus
-                        />
-                    </div>
-                </div>
-                <div className="max-h-60 overflow-y-auto">
-                    {items.length > 0 ? (
-                        items.map((item) => (
-                            <button
-                                type="button"
-                                key={item.id}
-                                onClick={() => {
-                                    onSelect(item.id.toString());
-                                    setOpenDropdown(null);
-                                    setSearchQuery("");
-                                }}
-                                className="w-full text-left px-4 py-2.5 text-xs cursor-pointer hover:bg-brand-50 hover:text-brand-600 border-b border-slate-50 last:border-0 transition-colors"
-                            >
-                                {item.kodeKegiatan ? `${item.kodeKegiatan} - ${item.nama}` : item.nama}
-                            </button>
-                        ))
-                    ) : (
-                        <div className="px-4 py-3 text-xs text-slate-600 text-center">Data tidak ditemukan</div>
-                    )}
-                </div>
-            </div>
-        )}
-    </div>
-);
-
-// --- MAIN COMPONENT ---
-// --- PILIH SATU PEGAWAI (PPTK / PENERIMA KUITANSI) ---
-interface PegawaiPickerProps {
-    judul: string;
-    keterangan: string;
-    placeholder: string;
-    daftarPegawai: Pegawai[];
-    selected: string;
-    onSelect: (nip: string) => void;
-}
-
-const PegawaiPicker = ({ judul, keterangan, placeholder, daftarPegawai, selected, onSelect }: PegawaiPickerProps) => {
-    const [search, setSearch] = useState("");
-    const filtered = useMemo(() =>
-        daftarPegawai.filter(p =>
-            p.nama.toLowerCase().includes(search.toLowerCase()) ||
-            p.nip.includes(search)
-        ),
-        [daftarPegawai, search]);
-
-    return (
-        <div className="bg-white p-6 rounded-lg  space-y-3">
-            <div className="flex items-start gap-2 text-brand-600 font-bold">
-                <Users className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <div>
-                    <p>{judul}</p>
-                    <p className="text-xs text-slate-600 font-normal">{keterangan}</p>
-                </div>
-            </div>
-
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
-                <input
-                    type="text"
-                    placeholder={placeholder} aria-label={judul}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white focus:border-brand-500 transition-colors"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
-            </div>
-
-            {selected && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
-                    <div>
-                        <p className="text-sm font-bold text-emerald-700">{daftarPegawai.find(p => p.nip === selected)?.nama}</p>
-                        <p className="text-xs text-emerald-700 font-semibold ">{selected}</p>
-                    </div>
-                    <button type="button" onClick={() => onSelect("")} className="text-xs text-rose-700 hover:text-rose-700 font-semibold">Hapus</button>
-                </div>
-            )}
-
-            <div className="max-h-48 overflow-y-auto space-y-1.5">
-                {filtered.map((p) => (
-                    <button
-                        type="button"
-                        key={p.nip}
-                        onClick={() => { onSelect(p.nip); setSearch(""); }}
-                        className={`w-full text-left flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selected === p.nip
-                            ? 'bg-brand-50 border-brand-200'
-                            : 'hover:bg-slate-50 border-slate-100'
-                            }`}
-                    >
-                        <div className="min-w-0">
-                            <p className="text-sm font-bold text-slate-700 truncate">{p.nama}</p>
-                            <p className="text-xs text-slate-600 font-semibold ">{p.nip}</p>
-                        </div>
-                    </button>
-                ))}
-            </div>
-        </div>
-    );
-};
-
-export default function FormPengajuan({
-    daftarPegawai,
-    daftarPD,
-    daftarBidang,
-    daftarSubKegiatan,
-    userPdId,
-    initial,
-}: FormProps) {
+export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, daftarSubKegiatan, userPdId, initial }: FormProps) {
     const router = useRouter();
-    const [loading, setLoading] = useState(false);
-
-    // State Multi-Tujuan (MAKSIMAL 2)
-    const [listTujuan, setListTujuan] = useState<string[]>(initial?.tujuan.length ? initial.tujuan : ['']);
-
-    // State Pilihan ID
-    const [selectedPD, setSelectedPD] = useState(initial?.pdId ?? "");
-    const [selectedBidang, setSelectedBidang] = useState(initial?.bidangId ?? "");
-    const [selectedSubKeg, setSelectedSubKeg] = useState(initial?.subKegiatanId ?? "");
-    const [selectedRekening, setSelectedRekening] = useState(initial?.rekeningId ?? "");
-    const [perkiraan, setPerkiraan] = useState(initial?.perkiraanBiaya ?? "");
-    const [tahun, setTahun] = useState(initial?.tahun ?? new Date().getFullYear());
-    const daftarTahun = [...new Set([tahun, new Date().getFullYear(), ...daftarSubKegiatan.map(s => s.tahun)])].sort();
-    const [selectedPPTK, setSelectedPPTK] = useState(initial?.pptkNip ?? "");
-    const [selectedPenerima, setSelectedPenerima] = useState(initial?.penerimaNip ?? "");
-
-    // Controlled employee selection (fixes checkbox-disappearing bug)
-    const [selectedNips, setSelectedNips] = useState<string[]>(initial?.pegawai ?? []);
-    // Filter tab: 'all' | 'selected'
-    const [pegawaiFilter, setPegawaiFilter] = useState<'all' | 'selected'>(initial ? 'selected' : 'all');
-
-    // State UI Dropdown & Search
-    const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-    const [searchQuery, setSearchQuery] = useState("");
-    const [searchPegawai, setSearchPegawai] = useState("");
-
     const formRef = useRef<HTMLFormElement>(null);
+    const [loading, setLoading] = useState(false);
+    const [galat, setGalat] = useState("");
+    const [diperiksa, setDiperiksa] = useState(false);
 
-    // Pre-select the user's own PD on first render
-    useEffect(() => {
-        if (userPdId && !initial) {
-            setSelectedPD(userPdId.toString());
-        }
-    }, [userPdId, initial]);
+    const [tahun, setTahun] = useState(initial?.tahun ?? new Date().getFullYear());
+    const [pd, setPd] = useState(initial?.pdId ?? userPdId?.toString() ?? "");
+    const [bidang, setBidang] = useState(initial?.bidangId ?? "");
+    const [subKeg, setSubKeg] = useState(initial?.subKegiatanId ?? "");
+    const [rekening, setRekening] = useState(initial?.rekeningId ?? "");
+    const [perkiraan, setPerkiraan] = useState(initial?.perkiraanBiaya ?? "");
+    const [uraian, setUraian] = useState(initial?.uraian ?? "");
+    const [tglMulai, setTglMulai] = useState(initial?.tglMulai ?? "");
+    const [tglSelesai, setTglSelesai] = useState(initial?.tglSelesai ?? "");
+    const [tujuan, setTujuan] = useState<string[]>(initial?.tujuan.length ? initial.tujuan : [""]);
+    const [jenis, setJenis] = useState(initial?.jenisPerjadin === "Luar Provinsi" ? "Luar Provinsi" : "Dalam Provinsi");
+    const [pelaksana, setPelaksana] = useState<string[]>(initial?.pegawai ?? []);
+    const [pptk, setPptk] = useState(initial?.pptkNip ?? "");
+    const [penerima, setPenerima] = useState(initial?.penerimaNip ?? "");
 
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (formRef.current && !formRef.current.contains(event.target as Node)) {
-                setOpenDropdown(null);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+    const daftarTahun = [...new Set([tahun, new Date().getFullYear(), ...daftarSubKegiatan.map((s) => s.tahun)])].sort();
+    const subBidang = (idBidang: string, thn: number) => daftarSubKegiatan.filter((s) => s.bidangId.toString() === idBidang && s.tahun === thn);
 
-    // --- HANDLERS MULTI TUJUAN (MAKSIMAL 2) ---
-    const handleAddTujuan = () => {
-        if (listTujuan.length >= 2) {
-            alert("Maksimal hanya 2 lokasi!");
-            return;
-        }
-        setListTujuan([...listTujuan, '']);
+    // Pilihan yang hanya satu langsung diisi
+    const gantiSub = (s?: SubKegiatan) => {
+        setSubKeg(s?.id.toString() ?? "");
+        setRekening(s?.rekening.length === 1 ? s.rekening[0].id.toString() : "");
+    };
+    const gantiBidang = (idBidang: string, thn = tahun) => {
+        setBidang(idBidang);
+        const daftar = subBidang(idBidang, thn);
+        gantiSub(daftar.length === 1 ? daftar[0] : undefined);
     };
 
-    const handleRemoveTujuan = (index: number) => {
-        const newTujuan = listTujuan.filter((_, i) => i !== index);
-        setListTujuan(newTujuan.length ? newTujuan : ['']);
+    const subAktif = daftarSubKegiatan.find((s) => s.id.toString() === subKeg);
+    const rekAktif = subAktif?.rekening.find((r) => r.id.toString() === rekening);
+    // Sisa mengikuti rekening yang dipilih; tanpa rincian DPA memakai pagu sub kegiatan
+    const pagu = rekAktif?.pagu ?? subAktif?.paguAnggaran ?? 0;
+    const sisa = pagu - (rekAktif?.realisasi ?? subAktif?.paguTerpakai ?? 0);
+    const dipesan = rekAktif?.dipesan ?? 0;
+    const biaya = Number(perkiraan) || 0;
+    // Sama dengan server: rekening dan perkiraan yang sudah tersimpan tetap boleh dipakai saat edit
+    const tetap = !!initial && (initial.sudahLapor || (rekening === initial.rekeningId && biaya <= Number(initial.perkiraanBiaya)));
+    const melebihi = rekAktif && !tetap ? tolakLebih(rekAktif.kode, sisa, biaya || 0.01, dipesan) : null;
+    const pesanAnggaran = melebihi && !biaya ? `Sisa rekening ${rekAktif?.kode} sudah habis. Pilih rekening lain atau minta pagunya ditambah di Rincian DPA.` : melebihi;
+
+    const hari = tglMulai && tglSelesai ? Math.round((Date.parse(tglSelesai) - Date.parse(tglMulai)) / 86_400_000) + 1 : 0;
+    const wajibBiaya = !initial || !!initial.perkiraanBiaya;
+
+    const kesalahan = {
+        pd: !pd && "Pilih perangkat daerah.",
+        bidang: !bidang && "Pilih bidang.",
+        subKeg: !subKeg && "Pilih sub kegiatan.",
+        rekening: !!subAktif?.rekening.length && !rekAktif && "Pilih rekening belanja.",
+        biaya: (wajibBiaya || perkiraan !== "") && biaya <= 0 && "Isi perkiraan biaya, lebih dari nol.",
+        uraian: !uraian.trim() && "Isi uraian tugas.",
+        tglMulai: !tglMulai ? "Isi tanggal mulai." : Number(tglMulai.slice(0, 4)) !== tahun && `Harus di tahun ${tahun}.`,
+        tglSelesai: !tglSelesai ? "Isi tanggal selesai." : hari < 1 && tglMulai !== "" && "Tidak boleh sebelum tanggal mulai.",
+        tujuan: !tujuan.some((t) => t.trim()) && "Isi minimal satu tujuan.",
+        pelaksana: pelaksana.length === 0 && "Pilih minimal satu pelaksana.",
     };
+    const jumlahSalah = Object.values(kesalahan).filter(Boolean).length;
+    const salah = (k: keyof typeof kesalahan) => (diperiksa && kesalahan[k]) || undefined;
 
-    const handleChangeTujuan = (index: number, value: string) => {
-        const newTujuan = [...listTujuan];
-        newTujuan[index] = value;
-        setListTujuan(newTujuan);
-    };
-
-    // --- LOGIKA FILTER ---
-    const filteredPD = useMemo(() =>
-        daftarPD.filter(pd => pd.nama.toLowerCase().includes(searchQuery.toLowerCase())),
-        [daftarPD, searchQuery]);
-
-    const filteredBidang = useMemo(() =>
-        daftarBidang.filter(b =>
-            b.perangkatDaerahId === parseInt(selectedPD) &&
-            b.nama.toLowerCase().includes(searchQuery.toLowerCase())
-        ),
-        [selectedPD, daftarBidang, searchQuery]);
-
-    const filteredSubKeg = useMemo(() =>
-        daftarSubKegiatan.filter(s =>
-            s.bidangId === parseInt(selectedBidang) &&
-            s.tahun === tahun &&
-            (s.nama.toLowerCase().includes(searchQuery.toLowerCase()) || s.kodeKegiatan.includes(searchQuery))
-        ),
-        [selectedBidang, tahun, daftarSubKegiatan, searchQuery]);
-
-    const filteredPegawai = useMemo(() => {
-        const bySearch = daftarPegawai.filter(p =>
-            p.nama.toLowerCase().includes(searchPegawai.toLowerCase()) ||
-            p.nip.includes(searchPegawai)
-        );
-        if (pegawaiFilter === 'selected') {
-            // urutan pilihan = urutan nama di surat
-            return selectedNips
-                .map(nip => bySearch.find(p => p.nip === nip))
-                .filter((p): p is Pegawai => !!p);
-        }
-        return bySearch;
-    }, [daftarPegawai, searchPegawai, pegawaiFilter, selectedNips]);
-
-    const movePegawai = (nip: string, dir: -1 | 1) => setSelectedNips(prev => {
-        const i = prev.indexOf(nip), j = i + dir;
-        if (i < 0 || j < 0 || j >= prev.length) return prev;
-        const next = [...prev];
-        [next[i], next[j]] = [next[j], next[i]];
+    const opsiPegawai = daftarPegawai.map((p) => ({ id: p.nip, nama: p.nama, ket: p.nip }));
+    const pindah = (i: number, arah: -1 | 1) => setPelaksana((lama) => {
+        const next = [...lama];
+        [next[i], next[i + arah]] = [next[i + arah], next[i]];
         return next;
     });
 
-    const activeSubKeg = useMemo(() =>
-        daftarSubKegiatan.find((s) => s.id === parseInt(selectedSubKeg)),
-        [selectedSubKeg, daftarSubKegiatan]);
-
-    const activeRekening = activeSubKeg?.rekening.find(r => r.id.toString() === selectedRekening);
-    const filteredRekening = (activeSubKeg?.rekening ?? [])
-        .filter(r => `${r.kode} ${r.uraian}`.toLowerCase().includes(searchQuery.toLowerCase()))
-        .map(r => ({ id: r.id, nama: r.uraian, kodeKegiatan: r.kode }));
-    // Sisa mengikuti rekening yang dipilih; tanpa rincian DPA memakai pagu sub kegiatan
-    const pagu = activeRekening?.pagu ?? activeSubKeg?.paguAnggaran ?? 0;
-    const terpakai = activeRekening?.realisasi ?? activeSubKeg?.paguTerpakai ?? 0;
-    const dipesan = activeRekening?.dipesan ?? 0;
-    // Sama dengan server: rekening dan perkiraan yang sudah tersimpan tetap boleh dipakai saat edit
-    const tetap = !!initial && (initial.sudahLapor || (selectedRekening === initial.rekeningId && Number(perkiraan) <= Number(initial.perkiraanBiaya)));
-    const melebihi = activeRekening && !tetap ? tolakLebih(activeRekening.kode, pagu - terpakai, Number(perkiraan) || 0.01, dipesan) : null;
-    const pesanAnggaran = melebihi && !Number(perkiraan) ? `Sisa rekening ${activeRekening?.kode} sudah habis. Pilih rekening lain atau minta pagunya ditambah di Rincian DPA.` : melebihi;
-
-    const pdLabel = daftarPD.find(p => p.id.toString() === selectedPD)?.nama || "Pilih Perangkat Daerah";
-    const bidangLabel = daftarBidang.find(b => b.id.toString() === selectedBidang)?.nama || "Pilih Bidang / Bagian";
-    const subKegLabel = activeSubKeg ? `${activeSubKeg.kodeKegiatan} - ${activeSubKeg.nama}` : "Pilih Sub Kegiatan";
-    const pptkLabel = selectedPPTK ? (daftarPegawai.find(p => p.nip === selectedPPTK)?.nama || "Pilih PPTK") : "Pilih PPTK";
-
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    const kirim = async (e: React.FormEvent) => {
         e.preventDefault();
-        const formData = new FormData(e.currentTarget);
-
-        // Validasi anggaran
-        if (!selectedSubKeg) return alert("Mohon lengkapi informasi anggaran!");
-        if (activeSubKeg?.rekening.length && !activeRekening) return alert("Mohon pilih rekening belanja!");
-
-        // Validasi tujuan
-        const validTujuan = listTujuan.filter(t => t.trim() !== "");
-        if (validTujuan.length === 0) return alert("Mohon isi minimal satu lokasi!");
-
-        // Validasi pegawai — use controlled state instead of FormData
-        if (selectedNips.length === 0) return alert("Mohon pilih minimal satu pelaksana!");
-
-        // Validasi tanggal
-        const tglMulai = formData.get("tglMulai") as string;
-        const tglSelesai = formData.get("tglSelesai") as string;
-        if (new Date(tglSelesai) < new Date(tglMulai)) {
-            return alert("Tanggal selesai tidak boleh lebih awal dari tanggal mulai!");
+        setGalat("");
+        setDiperiksa(true);
+        if (jumlahSalah > 0) {
+            // Tunggu tanda salahnya tampil, lalu bawa ke isian pertama yang perlu dibetulkan
+            setTimeout(() => formRef.current?.querySelector<HTMLElement>("[data-salah]")?.focus());
+            return;
         }
-
         setLoading(true);
-
         const data = {
-            uraian: formData.get("uraian") as string,
-            pdId: selectedPD,
-            subKegiatanId: selectedSubKeg,
-            rekeningId: activeRekening?.id.toString(),
+            uraian,
+            pdId: pd,
+            subKegiatanId: subKeg,
+            rekeningId: rekAktif?.id.toString(),
             perkiraanBiaya: perkiraan,
             tglMulai,
             tglSelesai,
-            tujuan: validTujuan,
-            jenisPerjadin: formData.get("jenisPerjadin") as string,
-            pegawai: selectedNips,
-            pptkNip: selectedPPTK || undefined,
-            penerimaNip: selectedPenerima || undefined,
+            tujuan: tujuan.filter((t) => t.trim()),
+            jenisPerjadin: jenis,
+            pegawai: pelaksana,
+            pptkNip: pptk || undefined,
+            penerimaNip: penerima || undefined,
         };
-
         try {
             const res = initial ? await updatePengajuan(initial.id, data) : await createPengajuan(data);
-
-            if (res?.error) {
-                console.error("Server error:", res.error);
-                alert(`Error: ${res.error}`);
-            } else if (res?.success) {
+            if (res.success) {
                 router.push(initial ? `/dashboard/pengajuan/${initial.id}` : "/dashboard/pengajuan");
-                router.refresh(); // Refresh to show updated data
+                router.refresh();
+                return; // tombol tetap mati sampai halaman berganti
             }
-        } catch (error) {
-            console.error("Submit error:", error);
-            const errorMessage = error instanceof Error ? error.message : "Terjadi kesalahan sistem.";
-            alert(`Terjadi kesalahan: ${errorMessage}`);
-        } finally {
-            setLoading(false);
+            setGalat(res.error ?? "Pengajuan gagal disimpan. Coba lagi.");
+        } catch {
+            setGalat("Server tidak bisa dihubungi. Periksa koneksi lalu coba lagi.");
         }
+        setLoading(false);
     };
 
+    const tandai = (k: keyof typeof kesalahan) => ({
+        "aria-invalid": salah(k) ? true : undefined,
+        "aria-describedby": salah(k) ? `salah-${k}` : undefined,
+        "data-salah": salah(k) ? "" : undefined,
+    });
+    const pesanBawah = galat || pesanAnggaran || (diperiksa && jumlahSalah > 0 ? `${jumlahSalah} isian belum benar. Lihat tanda merah di formulir.` : "");
+
     return (
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-4 max-w-7xl mx-auto" ref={formRef}>
-            <div className="lg:col-span-2 space-y-6">
-
-                {/* SEKSI ANGGARAN */}
-                <div className="bg-white p-6 rounded-lg  space-y-5">
-                    <div className="flex items-center gap-2 text-brand-600 font-bold">
-                        <Landmark className="w-5 h-5" />
-                        <span>Informasi Anggaran</span>
-                    </div>
-
-                    <div className="space-y-4">
-                        <div className="space-y-1.5">
-                            <label htmlFor="form-pengajuan-tahun" className="text-sm font-semibold text-slate-700 ml-1">Tahun Anggaran</label>
-                            <select
-                                id="form-pengajuan-tahun"
-                                value={tahun}
-                                onChange={(e) => { setTahun(Number(e.target.value)); setSelectedSubKeg(""); setSelectedRekening(""); }}
-                                className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-md text-sm font-medium text-slate-700"
-                            >
-                                {daftarTahun.map(t => <option key={t} value={t}>{t}</option>)}
+        <form ref={formRef} onSubmit={kirim} noValidate className="space-y-4">
+            <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <section aria-labelledby="judul-anggaran" className="space-y-4 rounded-lg bg-white p-5">
+                    <h2 id="judul-anggaran" className="text-base font-semibold text-slate-900">Anggaran</h2>
+                    <div className={daftarPD.length > 1 ? "grid grid-cols-[6.5rem_1fr] gap-3" : ""}>
+                        <div>
+                            <label htmlFor="tahun" className={kelasLabel}>Tahun</label>
+                            <select id="tahun" value={tahun} onChange={(e) => { const t = Number(e.target.value); setTahun(t); gantiBidang(bidang, t); }} className={kelasInput()}>
+                                {daftarTahun.map((t) => <option key={t} value={t}>{t}</option>)}
                             </select>
                         </div>
-                        <SearchableSelect
-                            label="Perangkat Daerah"
-                            type="pd"
-                            currentLabel={pdLabel}
-                            items={filteredPD}
-                            onSelect={(id) => { setSelectedPD(id); setSelectedBidang(""); setSelectedSubKeg(""); setSelectedRekening(""); }}
-                            openDropdown={openDropdown}
-                            setOpenDropdown={setOpenDropdown}
-                            searchQuery={searchQuery}
-                            setSearchQuery={setSearchQuery}
-                            placeholder="Cari Perangkat Daerah..." aria-label="Cari Perangkat Daerah"
-                            isSelected={!!selectedPD}
-                        />
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <SearchableSelect
-                                label="Bidang / Bagian"
-                                type="bidang"
-                                currentLabel={bidangLabel}
-                                items={filteredBidang}
-                                disabled={!selectedPD}
-                                onSelect={(id) => { setSelectedBidang(id); setSelectedSubKeg(""); setSelectedRekening(""); }}
-                                openDropdown={openDropdown}
-                                setOpenDropdown={setOpenDropdown}
-                                searchQuery={searchQuery}
-                                setSearchQuery={setSearchQuery}
-                                placeholder="Cari Bidang..." aria-label="Cari Bidang"
-                                isSelected={!!selectedBidang}
-                            />
-                            <SearchableSelect
-                                label="Sub Kegiatan"
-                                type="subkeg"
-                                currentLabel={subKegLabel}
-                                items={filteredSubKeg}
-                                disabled={!selectedBidang}
-                                onSelect={(id) => { setSelectedSubKeg(id); setSelectedRekening(""); }}
-                                openDropdown={openDropdown}
-                                setOpenDropdown={setOpenDropdown}
-                                searchQuery={searchQuery}
-                                setSearchQuery={setSearchQuery}
-                                placeholder="Cari Kode atau Nama Sub Kegiatan..." aria-label="Cari Kode atau Nama Sub Kegiatan"
-                                isSelected={!!selectedSubKeg}
-                            />
-                        </div>
-                        {!!activeSubKeg?.rekening.length && (
-                            <SearchableSelect
-                                label="Rekening Belanja"
-                                type="rekening"
-                                currentLabel={activeRekening ? `${activeRekening.kode} - ${activeRekening.uraian}` : "Pilih Rekening Belanja"}
-                                items={filteredRekening}
-                                onSelect={setSelectedRekening}
-                                openDropdown={openDropdown}
-                                setOpenDropdown={setOpenDropdown}
-                                searchQuery={searchQuery}
-                                setSearchQuery={setSearchQuery}
-                                placeholder="Cari kode atau uraian rekening..."
-                                isSelected={!!activeRekening}
-                            />
+                        {daftarPD.length > 1 && (
+                            <Pilih label="Perangkat daerah" kosong="Pilih perangkat daerah" nilai={pd} salah={salah("pd")}
+                                opsi={daftarPD.map((p) => ({ id: p.id.toString(), nama: p.nama }))}
+                                onPilih={(id) => { setPd(id); gantiBidang(""); }} />
                         )}
                     </div>
-
-                    {activeSubKeg && (
-                        <div className="p-4 bg-brand-50 rounded-lg border border-brand-100 flex justify-between items-center">
-                            <div>
-                                <p className="text-xs font-bold text-brand-700 ">{activeRekening ? "Sisa Rekening" : "Sisa Anggaran"}</p>
-                                <p className="text-xl font-bold text-brand-700">
-                                    Rp {new Intl.NumberFormat('id-ID').format(pagu - terpakai)}
-                                </p>
-                                {dipesan > 0 && <p className="mt-1 text-xs text-slate-700">Rp {new Intl.NumberFormat('id-ID').format(dipesan)} di antaranya untuk pengajuan lain yang belum dilaporkan</p>}
-                            </div>
-                            <div className="text-right">
-                                <p className="text-xs font-bold text-slate-600 ">Total Pagu</p>
-                                <p className="text-xs font-bold text-slate-600">Rp {new Intl.NumberFormat('id-ID').format(pagu)}</p>
-                            </div>
-                        </div>
+                    <Pilih label="Bidang" kosong="Pilih bidang" nilai={bidang} disabled={!pd} salah={salah("bidang")}
+                        opsi={daftarBidang.filter((b) => b.perangkatDaerahId.toString() === pd).map((b) => ({ id: b.id.toString(), nama: b.nama }))}
+                        onPilih={(id) => gantiBidang(id)} />
+                    <Pilih label="Sub kegiatan" kosong={bidang ? "Pilih sub kegiatan" : "Pilih bidang dulu"} nilai={subKeg} disabled={!bidang} salah={salah("subKeg")}
+                        opsi={subBidang(bidang, tahun).map((s) => ({ id: s.id.toString(), nama: s.nama, ket: s.kodeKegiatan }))}
+                        onPilih={(id) => gantiSub(daftarSubKegiatan.find((s) => s.id.toString() === id))} />
+                    {!!subAktif?.rekening.length && (
+                        <Pilih label="Rekening belanja" kosong="Pilih rekening" nilai={rekening} salah={salah("rekening")}
+                            opsi={subAktif.rekening.map((r) => ({ id: r.id.toString(), nama: r.uraian, ket: `${r.kode}, sisa ${rp(r.pagu - r.realisasi)}` }))}
+                            onPilih={setRekening} />
                     )}
-                </div>
-
-                {/* DETAIL KEGIATAN */}
-                <div className="bg-white p-6 rounded-lg  space-y-4">
-                    <div className="flex items-center gap-2 text-brand-600 font-bold mb-2">
-                        <Info className="w-5 h-5" />
-                        <span>Detail Perjalanan</span>
+                    <div>
+                        <label htmlFor="biaya" className={kelasLabel}>Perkiraan biaya (Rp)</label>
+                        <input id="biaya" type="number" inputMode="decimal" min={1} step="0.01" value={perkiraan} onChange={(e) => setPerkiraan(e.target.value)} {...tandai("biaya")} className={kelasInput(salah("biaya"))} />
+                        <Salah id="salah-biaya" teks={salah("biaya")} />
+                        <p className="mt-1 text-xs text-slate-600">{biaya > 0 && <strong className="text-slate-900">{rp(biaya)}. </strong>}Total semua pelaksana: transportasi, penginapan, uang harian.</p>
                     </div>
-
-                    <div className="space-y-1.5">
-                        <label htmlFor="form-pengajuan-1" className="text-sm font-semibold text-slate-700 ml-1">Uraian Tugas / Kegiatan</label>
-                        <textarea id="form-pengajuan-1"
-                            name="uraian"
-                            defaultValue={initial?.uraian}
-                            placeholder="Contoh: Koordinasi teknis pelaksanaan kegiatan..."
-                            required
-                            className="w-full p-4 rounded-lg border border-slate-200 h-24 focus:ring-2 focus:ring-brand-500 outline-none text-sm resize-none transition-colors focus:border-brand-500"
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                            <label htmlFor="form-pengajuan-2" className="text-sm font-semibold text-slate-700 ml-1">Tanggal Mulai</label>
-                            <div className="relative">
-                                <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-600" />
-                                <input id="form-pengajuan-2" name="tglMulai" type="date" min={`${tahun}-01-01`} max={`${tahun}-12-31`} defaultValue={initial?.tglMulai} required className="w-full pl-11 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500" />
-                            </div>
-                        </div>
-                        <div className="space-y-1.5">
-                            <label htmlFor="form-pengajuan-3" className="text-sm font-semibold text-slate-700 ml-1">Tanggal Selesai</label>
-                            <div className="relative">
-                                <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-600" />
-                                <input id="form-pengajuan-3" name="tglSelesai" type="date" defaultValue={initial?.tglSelesai} required className="w-full pl-11 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                        <label htmlFor="form-pengajuan-biaya" className="text-sm font-semibold text-slate-700 ml-1">Perkiraan Biaya (Rp)</label>
-                        <input id="form-pengajuan-biaya" type="number" inputMode="decimal" min={1} step="0.01" value={perkiraan} onChange={(e) => setPerkiraan(e.target.value)} required={!initial || !!initial.perkiraanBiaya} aria-describedby="form-pengajuan-biaya-ket" className="w-full px-4 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500" />
-                        <p id="form-pengajuan-biaya-ket" className="ml-1 text-xs text-slate-600">Total untuk semua pelaksana: transportasi, penginapan, dan uang harian.</p>
-                    </div>
-
-                    {/* SEKSI MULTI-TUJUAN (MAKSIMAL 2) */}
-                    <div className="space-y-3">
-                        <label htmlFor="form-pengajuan-4" className="text-sm font-semibold text-slate-700 ml-1 flex items-center justify-between">
-                            <span>Lokasi Tujuan <span className="text-xs text-slate-600 font-normal">(Maks. 2)</span></span>
-                            {listTujuan.length < 2 && (
-                                <button
-                                    type="button"
-                                    onClick={handleAddTujuan}
-                                    className="text-xs flex items-center gap-1 bg-brand-50 text-brand-600 px-2 py-1 rounded-lg hover:bg-brand-100 transition-colors"
-                                >
-                                    <Plus className="w-3 h-3" /> Tambah Lokasi
-                                </button>
-                            )}
-                        </label>
-
-                        <div className="space-y-2">
-                            {listTujuan.map((tujuan, index) => (
-                                <div key={index} className="flex gap-2 animate-in slide-in-from-left-2 duration-200">
-                                    <div className="relative flex-1">
-                                        <MapPin className="absolute left-3 top-3 w-5 h-5 text-slate-600" />
-                                        <input id="form-pengajuan-4"
-                                            value={tujuan}
-                                            onChange={(e) => handleChangeTujuan(index, e.target.value)}
-                                            aria-label={`Lokasi tujuan ${index + 1}`} placeholder={`Contoh: Kota Pontianak/Kecamatan Kapuas`}
-                                            required
-                                            className="w-full pl-11 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500"
-                                        />
-                                    </div>
-                                    {listTujuan.length > 1 && (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleRemoveTujuan(index)}
-                                            aria-label="Hapus" className="inline-flex size-11 items-center justify-center text-rose-700 hover:bg-rose-50 rounded-md transition-colors"
-                                        >
-                                            <Trash2 className="w-5 h-5" />
-                                        </button>
-                                    )}
+                    {subAktif && (
+                        <dl className="space-y-1.5 rounded-lg bg-slate-100 p-4 text-sm tabular-nums">
+                            {([
+                                ["Pagu", pagu],
+                                [rekAktif ? "Sisa rekening" : "Sisa anggaran", sisa],
+                                ...(dipesan > 0 ? [["Dipesan pengajuan lain", dipesan]] : []),
+                                ...(biaya > 0 && !initial?.sudahLapor ? [["Sisa setelah perjalanan ini", sisa - dipesan - biaya]] : []),
+                            ] as [string, number][]).map(([nama, n]) => (
+                                <div key={nama} className="flex flex-wrap justify-between gap-x-3">
+                                    <dt className="text-slate-700">{nama}</dt>
+                                    <dd className={`font-semibold ${n < 0 ? "text-red-700" : "text-slate-900"}`}>{rp(n)}</dd>
                                 </div>
                             ))}
+                        </dl>
+                    )}
+                </section>
+
+                <section aria-labelledby="judul-perjalanan" className="space-y-4 rounded-lg bg-white p-5">
+                    <h2 id="judul-perjalanan" className="text-base font-semibold text-slate-900">Perjalanan</h2>
+                    <div>
+                        <label htmlFor="uraian" className={kelasLabel}>Uraian tugas</label>
+                        <textarea id="uraian" rows={4} value={uraian} onChange={(e) => setUraian(e.target.value)} placeholder="Contoh: Koordinasi teknis pelaksanaan kegiatan" {...tandai("uraian")} className={`${kelasInput(salah("uraian"))} block py-3`} />
+                        <Salah id="salah-uraian" teks={salah("uraian")} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div>
+                            <label htmlFor="mulai" className={kelasLabel}>Tanggal mulai</label>
+                            <input id="mulai" type="date" min={`${tahun}-01-01`} max={`${tahun}-12-31`} value={tglMulai}
+                                onChange={(e) => { setTglMulai(e.target.value); if (!tglSelesai) setTglSelesai(e.target.value); }}
+                                {...tandai("tglMulai")} className={`${kelasInput(salah("tglMulai"))} px-3`} />
+                            <Salah id="salah-tglMulai" teks={salah("tglMulai")} />
+                        </div>
+                        <div>
+                            <label htmlFor="selesai" className={kelasLabel}>Tanggal selesai</label>
+                            <input id="selesai" type="date" min={tglMulai || undefined} value={tglSelesai} onChange={(e) => setTglSelesai(e.target.value)} {...tandai("tglSelesai")} className={`${kelasInput(salah("tglSelesai"))} px-3`} />
+                            <Salah id="salah-tglSelesai" teks={salah("tglSelesai")} />
                         </div>
                     </div>
-
-                    <div className="space-y-1.5">
-                        <label className="text-sm font-semibold text-slate-700 ml-1">Jenis Perjalanan</label>
-                        <div className="flex gap-3">
-                            <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-md border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-brand-50 has-[:checked]:border-brand-200 transition-colors group">
-                                <input type="radio" name="jenisPerjadin" value="Dalam Provinsi" defaultChecked={initial?.jenisPerjadin !== "Luar Provinsi"} className="hidden" />
-                                <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-brand-700">Dalam Provinsi</span>
-                            </label>
-                            <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-md border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-brand-50 has-[:checked]:border-brand-200 transition-colors group">
-                                <input type="radio" name="jenisPerjadin" value="Luar Provinsi" defaultChecked={initial?.jenisPerjadin === "Luar Provinsi"} className="hidden" />
-                                <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-brand-700">Luar Provinsi</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* KOLOM KANAN: PILIH PELAKSANA & PPTK */}
-            <div className="space-y-6">
-                <div className="bg-white p-6 rounded-lg  flex flex-col h-[600px]">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2 text-brand-600 font-bold">
-                            <Users className="w-5 h-5" />
-                            <span>Pilih Pelaksana</span>
-                        </div>
-                    </div>
-
-                    <div className="relative mb-4">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
-                        <input
-                            type="text"
-                            placeholder="Cari Nama atau NIP..." aria-label="Cari Nama atau NIP"
-                            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white focus:border-brand-500 transition-colors"
-                            value={searchPegawai}
-                            onChange={(e) => setSearchPegawai(e.target.value)}
-                        />
-                    </div>
-
-                    {/* Filter tabs */}
-                    <div className="flex gap-2 mb-3">
-                        <button
-                            type="button"
-                            onClick={() => setPegawaiFilter('all')}
-                            className={`flex-1 py-1.5 rounded-md text-xs font-bold transition-colors ${pegawaiFilter === 'all'
-                                ? 'bg-brand-600 text-white shadow-sm'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                }`}
-                        >
-                            Semua
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setPegawaiFilter('selected')}
-                            className={`flex-1 py-1.5 rounded-md text-xs font-bold transition-colors ${pegawaiFilter === 'selected'
-                                ? 'bg-brand-600 text-white shadow-sm'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                }`}
-                        >
-                            Dipilih {selectedNips.length > 0 && `(${selectedNips.length})`}
-                        </button>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto pr-2 space-y-2">
-                        {filteredPegawai.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center h-full text-slate-600 gap-2">
-                                <Users className="w-8 h-8" />
-                                <p className="text-xs font-semibold">
-                                    {pegawaiFilter === 'selected' ? 'Belum ada pelaksana dipilih' : 'Tidak ada data'}
-                                </p>
-                            </div>
-                        ) : (
-                            filteredPegawai.map((p) => (
-                                <label key={p.nip} className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 border border-slate-100 cursor-pointer transition-colors group has-[:checked]:bg-brand-50 has-[:checked]:border-brand-200">
-                                    <input
-                                        type="checkbox"
-                                        name="pegawai"
-                                        value={p.nip}
-                                        checked={selectedNips.includes(p.nip)}
-                                        onChange={(e) => {
-                                            if (e.target.checked) {
-                                                setSelectedNips(prev => [...prev, p.nip]);
-                                            } else {
-                                                setSelectedNips(prev => prev.filter(n => n !== p.nip));
-                                            }
-                                        }}
-                                        className="w-5 h-5 rounded-lg border-slate-300 text-brand-600"
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-bold text-slate-700 truncate group-hover:text-brand-600">
-                                            {pegawaiFilter === 'selected' && `${selectedNips.indexOf(p.nip) + 1}. `}{p.nama}
-                                        </p>
-                                        <p className="text-xs text-slate-600 font-semibold ">{p.nip}</p>
-                                    </div>
-                                    {pegawaiFilter === 'selected' && (
-                                        <div className="flex flex-col shrink-0">
-                                            <button type="button" aria-label={`Naikkan urutan ${p.nama}`}
-                                                disabled={selectedNips.indexOf(p.nip) === 0}
-                                                onClick={(e) => { e.preventDefault(); movePegawai(p.nip, -1); }}
-                                                className="p-0.5 rounded-md text-slate-600 hover:text-brand-600 hover:bg-white disabled:opacity-50 disabled:pointer-events-none">
-                                                <ChevronUp className="w-4 h-4" />
-                                            </button>
-                                            <button type="button" aria-label={`Turunkan urutan ${p.nama}`}
-                                                disabled={selectedNips.indexOf(p.nip) === selectedNips.length - 1}
-                                                onClick={(e) => { e.preventDefault(); movePegawai(p.nip, 1); }}
-                                                className="p-0.5 rounded-md text-slate-600 hover:text-brand-600 hover:bg-white disabled:opacity-50 disabled:pointer-events-none">
-                                                <ChevronDown className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                    )}
+                    <fieldset>
+                        <legend className={kelasLabel}>Jenis perjalanan</legend>
+                        <div className="grid grid-cols-2 gap-1 rounded-md bg-slate-100 p-1">
+                            {["Dalam Provinsi", "Luar Provinsi"].map((j) => (
+                                <label key={j} className="flex min-h-10 cursor-pointer items-center justify-center rounded-md px-2 text-center text-sm font-semibold text-slate-700 has-[:checked]:bg-brand-600 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600">
+                                    <input type="radio" name="jenis" checked={jenis === j} onChange={() => setJenis(j)} className="sr-only" />{j}
                                 </label>
-                            ))
+                            ))}
+                        </div>
+                    </fieldset>
+                    <div className="space-y-3">
+                        {tujuan.map((t, i) => (
+                            <div key={i}>
+                                <label htmlFor={`tujuan-${i}`} className={kelasLabel}>{i === 0 ? "Tujuan" : "Tujuan kedua"}</label>
+                                <div className="flex gap-2">
+                                    <input id={`tujuan-${i}`} value={t} onChange={(e) => setTujuan(tujuan.map((x, k) => (k === i ? e.target.value : x)))} placeholder="Contoh: Kota Pontianak" {...(i === 0 ? tandai("tujuan") : {})} className={kelasInput(i === 0 ? salah("tujuan") : undefined)} />
+                                    {i > 0 && <button type="button" onClick={() => setTujuan(tujuan.slice(0, 1))} aria-label="Hapus tujuan kedua" className="flex size-11 shrink-0 items-center justify-center text-red-700 hover:bg-red-50"><Trash2 className="size-5" aria-hidden="true" /></button>}
+                                </div>
+                                {i === 0 && <Salah id="salah-tujuan" teks={salah("tujuan")} />}
+                            </div>
+                        ))}
+                        {tujuan.length < 2 && (
+                            <button type="button" onClick={() => setTujuan([...tujuan, ""])} className="inline-flex min-h-10 items-center gap-2 bg-slate-100 px-4 text-sm font-semibold text-slate-800 hover:bg-slate-200">
+                                <Plus className="size-4" aria-hidden="true" /> Tambah tujuan kedua
+                            </button>
                         )}
                     </div>
-                </div>
+                </section>
 
-                <PegawaiPicker
-                    judul="Pilih PPTK"
-                    keterangan="(Pejabat Pelaksana Teknis Kegiatan)"
-                    placeholder="Cari Nama atau NIP PPTK..."
-                    daftarPegawai={daftarPegawai}
-                    selected={selectedPPTK}
-                    onSelect={setSelectedPPTK}
-                />
+                <section aria-labelledby="judul-pelaksana" className="grid gap-4 rounded-lg bg-white p-5 md:col-span-2 md:grid-cols-2 md:items-start xl:col-span-1 xl:grid-cols-1">
+                    <h2 id="judul-pelaksana" className="text-base font-semibold text-slate-900 md:col-span-2 xl:col-span-1">Pelaksana dan pejabat</h2>
+                    <div className="space-y-3">
+                        <Pilih label="Pelaksana" kosong={pelaksana.length ? `${pelaksana.length} orang dipilih` : "Pilih pelaksana"} nilai={pelaksana} opsi={opsiPegawai} salah={salah("pelaksana")}
+                            bantuan="Urutannya dipakai di surat tugas."
+                            onPilih={(nip) => setPelaksana((lama) => (lama.includes(nip) ? lama.filter((n) => n !== nip) : [...lama, nip]))} />
+                        {pelaksana.length > 0 && (
+                            <ol className="divide-y divide-slate-200">
+                                {pelaksana.map((nip, i) => {
+                                    const nama = daftarPegawai.find((p) => p.nip === nip)?.nama ?? nip;
+                                    return (
+                                        <li key={nip} className="flex items-center gap-2 py-2">
+                                            <span className="w-5 shrink-0 text-sm font-semibold tabular-nums text-slate-600">{i + 1}.</span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block text-sm font-semibold leading-snug text-slate-900">{nama}</span>
+                                                <span className="block text-xs tabular-nums text-slate-600">{nip}</span>
+                                            </span>
+                                            {pelaksana.length > 1 && <>
+                                                <button type="button" disabled={i === 0} onClick={() => pindah(i, -1)} aria-label={`Naikkan urutan ${nama}`} className="flex size-8 shrink-0 items-center justify-center text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><ChevronUp className="size-4" aria-hidden="true" /></button>
+                                                <button type="button" disabled={i === pelaksana.length - 1} onClick={() => pindah(i, 1)} aria-label={`Turunkan urutan ${nama}`} className="flex size-8 shrink-0 items-center justify-center text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30"><ChevronDown className="size-4" aria-hidden="true" /></button>
+                                            </>}
+                                            <button type="button" onClick={() => setPelaksana(pelaksana.filter((n) => n !== nip))} aria-label={`Hapus ${nama} dari pelaksana`} className="flex size-8 shrink-0 items-center justify-center text-red-700 hover:bg-red-50"><X className="size-4" aria-hidden="true" /></button>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        )}
+                    </div>
+                    <div className="space-y-4">
+                        <Pilih label="PPTK" kosong="Belum ditentukan" nilai={pptk} opsi={[{ id: "", nama: "Belum ditentukan" }, ...opsiPegawai]} onPilih={setPptk} />
+                        <Pilih label="Penerima kuitansi total" kosong="Sama dengan PPTK" nilai={penerima} opsi={[{ id: "", nama: "Sama dengan PPTK" }, ...opsiPegawai]} onPilih={setPenerima} />
+                    </div>
+                </section>
+            </div>
 
-                <PegawaiPicker
-                    judul="Penerima Kuitansi Total"
-                    keterangan="(Kosongkan jika penerimanya PPTK)"
-                    placeholder="Cari Nama atau NIP penerima..."
-                    daftarPegawai={daftarPegawai}
-                    selected={selectedPenerima}
-                    onSelect={setSelectedPenerima}
-                />
-
-                {pesanAnggaran && <p role="alert" className="rounded-lg bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">{pesanAnggaran}</p>}
-                <button
-                    type="submit"
-                    disabled={loading || !!pesanAnggaran}
-                    className="w-full py-4 bg-brand-600 text-white rounded-lg font-bold hover:bg-brand-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                    {loading ? "Memproses..." : initial ? "Simpan Perubahan" : "Buat Pengajuan"}
+            <div className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-lg sm:flex-row sm:items-center sm:justify-between sm:pl-5">
+                {pesanBawah
+                    ? <p role="alert" className="text-sm font-semibold text-red-700">{pesanBawah}</p>
+                    : <p className="text-sm tabular-nums text-slate-700">{pelaksana.length} pelaksana, {Math.max(hari, 0)} hari, perkiraan {rp(biaya)}</p>}
+                <button type="submit" disabled={loading || !!pesanAnggaran} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-brand-600 px-8 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    {loading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />} {loading ? "Menyimpan" : initial ? "Simpan perubahan" : "Buat pengajuan"}
                 </button>
             </div>
         </form>

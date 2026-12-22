@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { KerangkaRincian } from "@/components/Kerangka";
 import { Loader2, Save, User, ShieldCheck, Building2 } from 'lucide-react';
 
 export default function ProfilePage() {
@@ -59,7 +60,7 @@ export default function ProfilePage() {
         }
     };
 
-    if (isLoading) return <div className="flex justify-center p-10"><Loader2 className="animate-spin text-brand-600" /></div>;
+    if (isLoading) return <KerangkaRincian judul="Pengaturan Profil" ket="Kelola informasi data diri Anda dalam SIKAT." className="max-w-3xl" />;
 
     return (
         <div className="max-w-3xl mx-auto">

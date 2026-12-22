@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus, Trash2 } from "lucide-react";
+import type { BarangDpa } from "@/lib/anggaran";
 import { HASIL_VERIFIKASI, hitungPersiapan, KERTAS_KERJA, KUALIFIKASI, SURAT, VERIFIKASI, type Barang, type Persiapan } from "@/lib/persiapan";
 import { showToast } from "@/lib/swal";
 import { simpanPersiapan } from "../../actions";
 
 interface Props {
     id: string;
+    /** Barang di DPA rekening ini; volume = yang belum masuk paket lain */
+    barangDpa: BarangDpa[];
     awal: Persiapan;
     namaPaket: string;
     kodeSurat: string;
@@ -27,7 +30,7 @@ const barangBaru = (uraian = ""): Barang => ({ uraian, spesifikasi: "", satuan: 
 // Angka disimpan sebagai teks selama diketik; server yang mengubah dan memeriksanya
 const ketik = (e: React.ChangeEvent<HTMLInputElement>) => e.target.value as unknown as number;
 
-export default function FormPersiapan({ id, awal, namaPaket, kodeSurat, daftarPegawai }: Props) {
+export default function FormPersiapan({ id, barangDpa, awal, namaPaket, kodeSurat, daftarPegawai }: Props) {
     const router = useRouter();
     const [isi, setIsi] = useState<Persiapan>(() => (awal.barang.length ? awal : { ...awal, barang: [barangBaru(namaPaket)] }));
     const [proses, setProses] = useState(false);
@@ -37,6 +40,14 @@ export default function FormPersiapan({ id, awal, namaPaket, kodeSurat, daftarPe
     const ubah = (x: Partial<Persiapan>) => setIsi((s) => ({ ...s, ...x }));
     const ubahBarang = (i: number, x: Partial<Barang>) => setIsi((s) => ({ ...s, barang: s.barang.map((b, k) => (k === i ? { ...b, ...x } : b)) }));
     const ganti = <T,>(daftar: T[], i: number, nilai: T) => daftar.map((x, k) => (k === i ? nilai : x));
+    const ambilDpa = (dpaId: string) => {
+        const d = barangDpa.find((b) => b.id === dpaId);
+        if (!d) return;
+        const baru: Barang = { ...barangBaru(d.uraian), spesifikasi: d.spesifikasi, satuan: d.satuan, volume: d.volume, harga: d.harga, ppn: d.ppn, dpaId };
+        // Baris yang belum diisi diganti, bukan disisakan kosong
+        ubah({ barang: [...isi.barang.filter((b) => b.dpaId || Number(b.harga) > 0 || Number(b.volume) > 0), baru] });
+    };
+    const belumDiambil = barangDpa.filter((d) => !isi.barang.some((b) => b.dpaId === d.id));
     const kolom = (nama: KolomTeks) => ({
         value: isi[nama],
         onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => ubah({ [nama]: e.target.value }),
@@ -134,6 +145,14 @@ export default function FormPersiapan({ id, awal, namaPaket, kodeSurat, daftarPe
 
             <section className={KARTU}>
                 <h2 className={JUDUL}>Rincian barang atau jasa</h2>
+                {barangDpa.length > 0 && (
+                    <label className={LABEL}>Ambil dari rincian DPA
+                        <select value="" disabled={belumDiambil.length === 0} onChange={(e) => ambilDpa(e.target.value)} className={INPUT}>
+                            <option value="">{belumDiambil.length ? "Pilih barang" : "Semua barang sudah diambil"}</option>
+                            {belumDiambil.map((d) => <option key={d.id} value={d.id}>{d.uraian}{d.spesifikasi && ` (${d.spesifikasi})`}, {d.volume.toLocaleString("id-ID")} {d.satuan} x {rupiah(d.harga)}</option>)}
+                        </select>
+                    </label>
+                )}
                 {isi.barang.map((b, i) => (
                     <fieldset key={i} className="space-y-4 border-t border-slate-200 pt-4">
                         <legend className="sr-only">Barang {i + 1}</legend>
@@ -149,6 +168,7 @@ export default function FormPersiapan({ id, awal, namaPaket, kodeSurat, daftarPe
                             <label className={LABEL}>Uraian<input required value={b.uraian} onChange={(e) => ubahBarang(i, { uraian: e.target.value })} placeholder="Contoh: Makanan Rapat" className={INPUT} /></label>
                             <label className={LABEL}>Spesifikasi<input value={b.spesifikasi} onChange={(e) => ubahBarang(i, { spesifikasi: e.target.value })} className={INPUT} /></label>
                         </div>
+                        {b.dpaId && <p className="text-sm text-slate-600">Dari DPA, tersedia {(barangDpa.find((d) => d.id === b.dpaId)?.volume ?? 0).toLocaleString("id-ID")} {b.satuan}.</p>}
                         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                             <label className={LABEL}>Volume<input required type="number" inputMode="decimal" min={0.01} step="0.01" value={b.volume || ""} onChange={(e) => ubahBarang(i, { volume: ketik(e) })} className={INPUT} /></label>
                             <label className={LABEL}>Satuan<input required value={b.satuan} onChange={(e) => ubahBarang(i, { satuan: e.target.value })} placeholder="Porsi" className={INPUT} /></label>

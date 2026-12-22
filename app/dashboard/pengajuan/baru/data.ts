@@ -7,12 +7,13 @@ export async function loadFormData(perangkatDaerahId: number | null | undefined,
     const [pegawai, perangkatDaerah, bidang, rawSubKegiatan, rawRekening, realisasi, perkiraan] = await Promise.all([
         prisma.pegawai.findMany({
             where: { perangkatDaerahId: perangkatDaerahId ?? undefined },
+            select: { nip: true, nama: true, jabatan: true }, // dikirim ke browser, jangan ikutkan kolom lain
             orderBy: { nama: 'asc' }
         }),
         prisma.perangkatDaerah.findMany({ orderBy: { nama: 'asc' } }),
         prisma.bidang.findMany({ orderBy: { nama: 'asc' } }),
         prisma.subKegiatan.findMany({ orderBy: { nama: 'asc' } }),
-        prisma.rekeningBelanja.findMany({ orderBy: { kode: 'asc' } }),
+        prisma.rekeningBelanja.findMany({ orderBy: { kode: 'asc' }, omit: { barang: true } }),
         realisasiPerRekening(prisma, {}),
         perkiraanPerRekening(prisma, {}, pengajuanId),
     ]);

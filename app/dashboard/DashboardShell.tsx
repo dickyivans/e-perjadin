@@ -120,11 +120,13 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
                 className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink text-slate-300 transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:visible lg:translate-x-0 print:hidden ${isSidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
             >
                 <div className="flex items-center gap-3 px-5 py-5">
-                    <Image src="/logo-sgu.png" alt="Lambang Kabupaten Sanggau" width={36} height={36} className="object-contain" />
-                    <div className="min-w-0">
-                        <p className="text-base font-bold leading-tight text-white">SIKAT</p>
-                        <p className="text-xs text-slate-400">Kabupaten Sanggau</p>
-                    </div>
+                    <Link href="/dashboard" prefetch={false} onClick={() => setIsSidebarOpen(false)} aria-label="SIKAT, ke Ringkasan" className="flex min-h-11 min-w-0 items-center gap-3 rounded-md pr-3">
+                        <Image src="/logo-sgu.png" alt="" width={36} height={36} className="object-contain" />
+                        <span className="min-w-0">
+                            <span className="block text-base font-bold leading-tight text-white">SIKAT</span>
+                            <span className="block text-xs text-slate-400">Kabupaten Sanggau</span>
+                        </span>
+                    </Link>
                     <button ref={closeButtonRef} type="button" onClick={closeSidebar} aria-label="Tutup menu" className="ml-auto flex size-11 items-center justify-center rounded-md hover:bg-ink-soft lg:hidden">
                         <X className="size-5" />
                     </button>

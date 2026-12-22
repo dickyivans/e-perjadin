@@ -2,15 +2,21 @@ import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { volumeTerpakai, type BarangDpa } from "@/lib/anggaran";
 import { isoWib } from "@/lib/pejabat";
 import { pejabatDinas } from "@/lib/pejabatDinas";
 import { JUMLAH_PENYEDIA, SURAT, VERIFIKASI, type Persiapan } from "@/lib/persiapan";
+import { jumlahkan } from "@/lib/rencanaKas";
 import { dataPersiapan } from "../data";
 import FormPersiapan from "./FormPersiapan";
 
 export default async function PersiapanPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     const { paket, persiapan, rekening, subKegiatan, bidang, dinas, pegawai } = await dataPersiapan(id);
+
+    const lain = await prisma.pengadaan.findMany({ where: { rekeningId: rekening.id, id: { not: id } }, select: { persiapan: true } });
+    const dipakai = volumeTerpakai(lain.map((p) => p.persiapan));
+    const barangDpa = (rekening.barang as unknown as BarangDpa[]).map((b) => ({ ...b, volume: jumlahkan([b.volume, -(dipakai.get(b.id) ?? 0)]) })).filter((b) => b.volume > 0);
 
     // Paket baru meniru data tetap (program, DPA, pejabat) dari paket terakhir di sub kegiatan yang sama
     const contoh = persiapan ? null : (await prisma.pengadaan.findFirst({
@@ -39,7 +45,7 @@ export default async function PersiapanPage({ params }: { params: Promise<{ id: 
                 <p className="mt-1 text-sm text-slate-600">{paket.nama}. Rekening {rekening.kode}, pagu Rp {Number(rekening.pagu).toLocaleString("id-ID")}.</p>
                 {contoh && <p className="mt-1 text-sm text-slate-600">Program, DPA, dan pejabat disalin dari paket sebelumnya. Periksa lagi sebelum disimpan.</p>}
             </div>
-            <FormPersiapan id={id} awal={awal} namaPaket={paket.nama} kodeSurat={bidang.kodeSurat ?? ""} daftarPegawai={pegawai.map((p) => ({ nip: p.nip, nama: p.nama }))} />
+            <FormPersiapan id={id} barangDpa={barangDpa} awal={awal} namaPaket={paket.nama} kodeSurat={bidang.kodeSurat ?? ""} daftarPegawai={pegawai.map((p) => ({ nip: p.nip, nama: p.nama }))} />
         </div>
     );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { BarisKerangka } from "@/components/Kerangka";
 import React, { useState, useEffect, useRef } from "react";
 import {
     History, ArrowUpCircle, ArrowDownCircle, Search, Calendar,
@@ -266,7 +267,7 @@ export default function HistoryAnggaranPage() {
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                         {loading ? (
-                            <tr><td colSpan={4} className="p-10 text-center text-slate-600">Memuat riwayat anggaran</td></tr>
+                            <BarisKerangka kolom={4} />
                         ) : filteredLogs.length > 0 ? (
                             filteredLogs.map((log) => (
                                 <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
