@@ -8,6 +8,14 @@ import { cookies } from "next/headers";
 const MAX_ATTEMPTS = 3;
 const LOCK_TIME_MINUTES = 15;
 
+export const dynamic = "force-dynamic";
+
+/** Dipanggil saat form masuk dibuka: membangunkan fungsi dan koneksi database sebelum tombol ditekan. */
+export async function GET() {
+    await prisma.$queryRaw`SELECT 1`.catch(() => null);
+    return new NextResponse(null, { status: 204 });
+}
+
 export async function POST(req: Request) {
     try {
         const { nip, password } = await req.json();
@@ -55,7 +63,7 @@ export async function POST(req: Request) {
             }, { status: 401 });
         }
 
-        // 5. Success - Parallel JWT + DB update
+        // 5. Success: tulis ke database hanya bila ada percobaan gagal yang perlu dihapus
         const [jwtToken] = await Promise.all([
             new SignJWT({
                 nip: pegawai.nip,
@@ -67,7 +75,7 @@ export async function POST(req: Request) {
                 .setExpirationTime("24h")
                 .sign(jwtSecret()),
 
-            prisma.pegawai.update({
+            (pegawai.loginAttempts > 0 || pegawai.lockUntil) && prisma.pegawai.update({
                 where: { nip },
                 data: { loginAttempts: 0, lockUntil: null }
             })

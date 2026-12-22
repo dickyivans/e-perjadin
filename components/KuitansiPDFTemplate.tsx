@@ -147,7 +147,7 @@ export interface KuitansiData {
     tempat: string;
     tanggal: string;
 
-    rincian: {
+    rincian?: {
         biayaTambahanList: Array<{  // Changed from single object to array
             label: string;
             jml: number;
@@ -396,7 +396,7 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                     <Text style={styles.signatureNip}>NIP. {data.kepala.nip}</Text>
                                 </View>
 
-                                {data.rincian && data.pptK && !data.isAggregate && (
+                                {data.pptK && !data.isAggregate && (
                                     <View style={styles.signatureBox}>
                                         <Text style={styles.signatureTextblank}>aaa</Text>
                                         <Text style={styles.signatureText}>Pejabat Pelaksana Teknis</Text>
@@ -413,7 +413,7 @@ export const KuitansiDocument = ({ items, kopData }: KuitansiProps) => {
                                     <Text style={styles.signatureText}>Yang Menerima,</Text>
                                     <Text style={[styles.signatureName, { marginTop: 60 }]}>{data.penerima.nama}</Text>
                                     <Text style={styles.signatureNip}>{data.penerima.pangkatGol}</Text>
-                                    <Text style={styles.signatureNip}>NIP. {data.penerima.nip}</Text>
+                                    {data.penerima.nip ? <Text style={styles.signatureNip}>NIP. {data.penerima.nip}</Text> : null}
                                 </View>
                             </View>
 

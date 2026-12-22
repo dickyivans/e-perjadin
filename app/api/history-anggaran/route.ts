@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getSession, lingkupSubKegiatan } from "@/lib/auth";
 import { Prisma } from "@prisma/client";
 
 
@@ -11,11 +11,7 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: "Sesi habis, silakan login kembali" }, { status: 401 });
         }
 
-        // SUPERADMIN: semua. ADMIN_DINAS: satu dinas. Lainnya: bidangnya sendiri.
-        const subKegiatanWhere: Prisma.SubKegiatanWhereInput =
-            session.role === "SUPERADMIN" ? {}
-                : session.role === "ADMIN_DINAS" ? { bidang: { perangkatDaerahId: session.perangkatDaerahId } }
-                    : { bidangId: session.bidangId ?? 0 };
+        const subKegiatanWhere = lingkupSubKegiatan(session);
 
         const { searchParams } = new URL(request.url);
         const subKegiatanId = searchParams.get("subKegiatanId");

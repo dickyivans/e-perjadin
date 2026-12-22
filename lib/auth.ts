@@ -2,6 +2,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { verifyToken } from "@/lib/jwt";
 
@@ -27,6 +28,13 @@ export const getSession = cache(async () => {
         },
     });
 });
+
+/** Sub kegiatan yang boleh dilihat: SUPERADMIN semua, ADMIN_DINAS satu dinas, lainnya bidangnya sendiri. */
+export function lingkupSubKegiatan(session: { role: string; perangkatDaerahId: number; bidangId: number | null }): Prisma.SubKegiatanWhereInput {
+    if (session.role === "SUPERADMIN") return {};
+    if (session.role === "ADMIN_DINAS") return { bidang: { perangkatDaerahId: session.perangkatDaerahId } };
+    return { bidangId: session.bidangId ?? 0 };
+}
 
 /** Penjaga API route: mengembalikan respons 401/403 bila ditolak, null bila boleh lanjut. */
 export async function tolakAkses(roles?: string[]) {

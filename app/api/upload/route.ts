@@ -16,9 +16,9 @@ export async function POST(req: NextRequest) {
         }
 
         // --- VALIDASI JENIS FILE ---
-        const allowedTypes = ["application/pdf", "application/zip", "application/x-rar-compressed"];
+        const allowedTypes = ["application/pdf", "application/zip", "application/x-rar-compressed", "image/jpeg", "image/png"];
         if (!allowedTypes.includes(file.type)) {
-            return NextResponse.json({ error: "Format file tidak didukung. Harus PDF, ZIP, atau RAR!" }, { status: 400 });
+            return NextResponse.json({ error: "Format file tidak didukung. Harus PDF, JPG, PNG, ZIP, atau RAR!" }, { status: 400 });
         }
 
         // --- VALIDASI UKURAN FILE (5MB) ---

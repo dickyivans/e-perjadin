@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { RealisasiRekening } from "@/lib/anggaran";
+import { realisasiPerRekening } from "@/lib/realisasi";
 import { Pegawai, PerangkatDaerah, Bidang, SubKegiatan } from "./types";
 
 // Data master untuk FormPengajuan (dipakai halaman baru & edit)
@@ -13,11 +13,7 @@ export async function loadFormData(perangkatDaerahId: number | null | undefined)
         prisma.bidang.findMany({ orderBy: { nama: 'asc' } }),
         prisma.subKegiatan.findMany({ orderBy: { nama: 'asc' } }),
         prisma.rekeningBelanja.findMany({ orderBy: { kode: 'asc' } }),
-        prisma.pengajuan.groupBy({
-            by: ['rekeningId'],
-            where: { rekeningId: { not: null }, status: 'PENCAIRAN' },
-            _sum: { totalBiayaRiil: true },
-        }) as unknown as Promise<RealisasiRekening[]>
+        realisasiPerRekening(prisma, {})
     ]);
 
     const subKegiatan = rawSubKegiatan.map(sk => ({
@@ -29,7 +25,7 @@ export async function loadFormData(perangkatDaerahId: number | null | undefined)
             kode: r.kode,
             uraian: r.uraian,
             pagu: Number(r.pagu),
-            realisasi: Number(realisasi.find(x => x.rekeningId === r.id)?._sum.totalBiayaRiil ?? 0),
+            realisasi: realisasi.get(r.id) ?? 0,
         })),
     }));
 

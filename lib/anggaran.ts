@@ -1,10 +1,3 @@
-/** Hasil groupBy pengajuan per rekening (tipe groupBy hilang pada client Prisma yang di-extend). */
-export interface RealisasiRekening {
-    rekeningId: number | null;
-    status?: string;
-    _sum: { totalBiayaRiil: unknown };
-}
-
 export interface BarisRekening {
     id?: number;
     kode: string;

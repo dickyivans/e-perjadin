@@ -1,11 +1,12 @@
 import { tolakAkses } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { periksaRekening, type RealisasiRekening } from "@/lib/anggaran";
+import { periksaRekening } from "@/lib/anggaran";
+import { realisasiPerRekening } from "@/lib/realisasi";
 
 type Params = { params: Promise<{ id: string }> };
 
-/** Rincian DPA beserta realisasinya (dihitung dari pengajuan yang laporannya sudah dikirim). */
+/** Rincian DPA beserta realisasinya (perjalanan dinas dan belanja lain). */
 export async function GET(_req: Request, { params }: Params) {
     const ditolak = await tolakAkses(["SUPERADMIN"]);
     if (ditolak) return ditolak;
@@ -14,18 +15,14 @@ export async function GET(_req: Request, { params }: Params) {
         const subKegiatanId = parseInt((await params).id);
         if (isNaN(subKegiatanId)) return NextResponse.json({ error: "ID tidak valid" }, { status: 400 });
 
-        const [rekening, realisasi] = await Promise.all([
+        const [rekening, realisasi, tanpaRekening] = await Promise.all([
             prisma.rekeningBelanja.findMany({ where: { subKegiatanId }, orderBy: { kode: "asc" } }),
-            prisma.pengajuan.groupBy({
-                by: ["rekeningId"],
-                where: { subKegiatanId, status: "PENCAIRAN" },
-                _sum: { totalBiayaRiil: true },
-            }) as unknown as Promise<RealisasiRekening[]>,
+            realisasiPerRekening(prisma, { subKegiatanId }),
+            prisma.pengajuan.aggregate({ where: { subKegiatanId, status: "PENCAIRAN", rekeningId: null }, _sum: { totalBiayaRiil: true } }),
         ]);
-        const total = (id: number | null) => Number(realisasi.find((r) => r.rekeningId === id)?._sum.totalBiayaRiil ?? 0);
         return NextResponse.json({
-            rekening: rekening.map((r) => ({ id: r.id, kode: r.kode, uraian: r.uraian, pagu: Number(r.pagu), realisasi: total(r.id) })),
-            tanpaRekening: total(null),
+            rekening: rekening.map((r) => ({ id: r.id, kode: r.kode, uraian: r.uraian, pagu: Number(r.pagu), realisasi: realisasi.get(r.id) ?? 0 })),
+            tanpaRekening: Number(tanpaRekening._sum.totalBiayaRiil ?? 0),
         });
     } catch (error) {
         console.error("GET_REKENING_ERROR:", error);
@@ -49,14 +46,12 @@ export async function PUT(req: Request, { params }: Params) {
         const alasan = String(body.keterangan ?? "").trim();
 
         const error = await prisma.$transaction(async (tx) => {
-            const [sub, lama, pemakaian] = await Promise.all([
+            // Kunci rekening supaya belanja yang masuk bersamaan tidak lolos dari pagu baru
+            await tx.$queryRaw`SELECT id FROM "RekeningBelanja" WHERE "subKegiatanId" = ${subKegiatanId} FOR UPDATE`;
+            const [sub, lama, realisasi] = await Promise.all([
                 tx.subKegiatan.findUnique({ where: { id: subKegiatanId }, select: { paguAnggaran: true } }),
-                tx.rekeningBelanja.findMany({ where: { subKegiatanId } }),
-                tx.pengajuan.groupBy({
-                    by: ["rekeningId", "status"],
-                    where: { rekening: { subKegiatanId } },
-                    _sum: { totalBiayaRiil: true },
-                }) as unknown as Promise<RealisasiRekening[]>,
+                tx.rekeningBelanja.findMany({ where: { subKegiatanId }, include: { _count: { select: { pengajuan: true, belanja: true } } } }),
+                realisasiPerRekening(tx, { subKegiatanId }),
             ]);
             if (!sub) return "Sub kegiatan tidak ditemukan";
 
@@ -67,13 +62,13 @@ export async function PUT(req: Request, { params }: Params) {
 
             const dihapus = lama.filter((l) => !baris.some((b) => b.id === l.id));
             for (const l of dihapus) {
-                if (pemakaian.some((p) => p.rekeningId === l.id)) return `Rekening ${l.kode} sudah dipakai pengajuan, tidak bisa dihapus`;
+                if (l._count.pengajuan + l._count.belanja > 0) return `Rekening ${l.kode} sudah dipakai, tidak bisa dihapus`;
                 catat(l.kode, Number(l.pagu), 0);
             }
             for (const b of baris) {
                 const asal = lama.find((l) => l.id === b.id);
                 if (b.id !== undefined && !asal) return `Rekening ${b.kode} sudah berubah, muat ulang halaman`;
-                const terpakai = Number(pemakaian.find((p) => p.rekeningId === b.id && p.status === "PENCAIRAN")?._sum.totalBiayaRiil ?? 0);
+                const terpakai = realisasi.get(b.id ?? 0) ?? 0;
                 if (b.pagu < terpakai) return `Pagu ${b.kode} lebih kecil dari realisasinya (Rp ${terpakai.toLocaleString("id-ID")})`;
                 catat(b.kode, Number(asal?.pagu ?? 0), b.pagu);
             }

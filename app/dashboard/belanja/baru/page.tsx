@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import FormBelanja from "../FormBelanja";
+import { dataForm, sesiBelanja } from "../data";
+
+export default async function BelanjaBaruPage() {
+    const { session, boleh } = await sesiBelanja();
+    const data = await dataForm(boleh, session.perangkatDaerahId);
+
+    return (
+        <div className="mx-auto max-w-4xl space-y-4">
+            <Link href="/dashboard/belanja" prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">
+                <ArrowLeft className="size-4" aria-hidden="true" /> Daftar belanja
+            </Link>
+            <h1 className="text-xl font-bold text-slate-900">Catat belanja</h1>
+            {data.daftarSub.length === 0 ? (
+                <div className="rounded-lg bg-white px-6 py-16 text-center text-sm text-slate-600">
+                    <p className="font-semibold text-slate-900">Belum ada rekening belanja</p>
+                    <p className="mt-1">Superadmin perlu mengisi Rincian DPA lebih dulu di Master Data, Sub Kegiatan.</p>
+                    {session.role === "SUPERADMIN" && (
+                        <Link href="/dashboard/master/sub-kegiatan" className="mt-5 inline-flex min-h-11 items-center rounded-md bg-brand-600 px-6 font-semibold text-white hover:bg-brand-700">Isi rincian DPA</Link>
+                    )}
+                </div>
+            ) : (
+                <FormBelanja
+                    {...data}
+                    awal={{ rekeningId: "", tanggal: "", uraian: "", penerima: "", noBukti: "", metode: "GU", jumlah: "", ppn: "", pph: "", pptkNip: "", urlBukti: "" }}
+                />
+            )}
+        </div>
+    );
+}

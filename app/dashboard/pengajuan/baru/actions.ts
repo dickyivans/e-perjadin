@@ -5,6 +5,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getSession, ROLE_PENYETUJU } from "@/lib/auth";
+import { koreksiAnggaran, type Tx } from "@/lib/realisasi";
 import { STATUS_BISA_EDIT } from "@/lib/utils";
 import { hitungOpsi30, TARIF_PENGINAPAN_PER_MALAM } from "@/lib/penginapan";
 
@@ -296,8 +297,6 @@ interface DataPegawaiInput {
     }[];
 }
 
-type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
-
 /** Total biaya riil dari rincian tersimpan (kendaraan + penginapan + biaya tambahan). */
 async function hitungTotalRiil(tx: Tx, id: string) {
     const [k, p, b] = await Promise.all([
@@ -306,23 +305,6 @@ async function hitungTotalRiil(tx: Tx, id: string) {
         tx.biayaTambahanPegawai.aggregate({ where: { pengajuanId: id }, _sum: { jumlah: true } }),
     ]);
     return Number(k._sum.harga ?? 0) + Number(p._sum.totalHarga ?? 0) + Number(b._sum.jumlah ?? 0);
-}
-
-/** Ubah pagu terpakai sebesar selisih (+ = terpakai bertambah) dan catat di log anggaran. */
-async function koreksiAnggaran(tx: Tx, subKegiatanId: number, pengajuanId: string, selisih: number, keterangan: string) {
-    if (selisih === 0) return;
-    await Promise.all([
-        tx.subKegiatan.update({ where: { id: subKegiatanId }, data: { paguTerpakai: { increment: selisih } } }),
-        tx.logAnggaran.create({
-            data: {
-                subKegiatanId,
-                pengajuanId,
-                jumlah: Math.abs(selisih),
-                tipe: selisih > 0 ? "PENGURANGAN" : "PENAMBAHAN",
-                keterangan,
-            },
-        }),
-    ]);
 }
 
 /** Simpan kendaraan, penginapan & biaya tambahan; kembalikan total biaya riil seluruh pegawai. */
