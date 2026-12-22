@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { kodeRekeningLengkap } from "@/lib/anggaran";
 import { notFound } from "next/navigation";
 import KuitansiPreviewClient from "@/components/KuitansiPreviewClient";
 import { KuitansiData } from "@/components/KuitansiPDFTemplate";
@@ -30,6 +31,7 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
             biayaPegawai: true,
             tujuan: true,
             pptk: true, // Include the stored PPTK relation
+            rekening: true,
             penerima: true,
         }
     });
@@ -149,8 +151,8 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
 
         return {
             nomor: fullNomor,
-            tahunAnggaran: new Date().getFullYear().toString(),
-            kodeRekening: rawData.subKegiatan?.kodeKegiatan || "-",
+            tahunAnggaran: rawData.subKegiatan.tahun.toString(),
+            kodeRekening: kodeRekeningLengkap(rawData.subKegiatan.kodeKegiatan, rawData.rekening?.kode),
             sudahTerimaDari: `PENGGUNA ANGGARAN ${rawData.perangkatDaerah.nama.toUpperCase()} KAB.SANGGAU`,
             uangSejumlah: grandTotal,
             untukPembayaran: `Biaya Perjalanan Dinas ${jenisBiaya} a.n. ${peg.nama} ke ${tujuanList} sesuai ST No : ${rawData.noSuratTugas} dan SPPD No : 000.1.2.3/${rawData.noSPPD}, Tanggal ${tanggalPerjadin}`,
@@ -237,8 +239,8 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
     // Aggregate Item — recipient is penerimaTotal
     const aggregateData: KuitansiData = {
         nomor: fullNomor,
-        tahunAnggaran: new Date().getFullYear().toString(),
-        kodeRekening: rawData.subKegiatan?.kodeKegiatan || "-",
+        tahunAnggaran: rawData.subKegiatan.tahun.toString(),
+        kodeRekening: kodeRekeningLengkap(rawData.subKegiatan.kodeKegiatan, rawData.rekening?.kode),
         sudahTerimaDari: `PENGGUNA ANGGARAN ${rawData.perangkatDaerah.nama.toUpperCase()} KAB.SANGGAU`,
         uangSejumlah: globalGrandTotal,
         untukPembayaran: `Biaya Perjalanan Dinas ${jenisBiaya} a.n. ${namaPenerimaPembayaran} ke ${tujuanList} sesuai ST No : ${rawData.noSuratTugas} dan SPPD No : 000.1.2.3/${rawData.noSPPD}, Tanggal ${tanggalPerjadin}`,

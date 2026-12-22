@@ -49,7 +49,7 @@ export async function GET(request: Request) {
                 where: whereClause,
                 include: {
                     subKegiatan: {
-                        select: { nama: true, kodeKegiatan: true }
+                        select: { nama: true, kodeKegiatan: true, tahun: true }
                     },
                     pengajuan: {
                         select: { noSuratTugas: true, uraianKegiatan: true }
@@ -60,7 +60,8 @@ export async function GET(request: Request) {
             }),
             prisma.subKegiatan.findMany({
                 where: subKegiatanWhere,
-                select: { id: true, nama: true, kodeKegiatan: true }
+                select: { id: true, nama: true, kodeKegiatan: true, tahun: true },
+                orderBy: [{ tahun: 'desc' }, { nama: 'asc' }]
             })
         ]);
 

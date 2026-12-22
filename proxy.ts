@@ -7,7 +7,7 @@ export async function proxy(request: NextRequest) {
     // Role dibaca dari token bertanda tangan, bukan cookie yang bisa diubah pengguna
     const user = await verifyToken(request.cookies.get("auth_token")?.value);
 
-    if (pathname.startsWith("/login")) {
+    if (pathname === "/" || pathname.startsWith("/login")) {
         // ?expired: token sah tapi akunnya sudah tidak ada; tanpa ini terjadi redirect berulang
         if (user && !searchParams.has("expired")) {
             return NextResponse.redirect(new URL("/dashboard", request.url));
@@ -33,5 +33,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/dashboard/:path*", "/login"],
+    matcher: ["/", "/dashboard/:path*", "/login"],
 };

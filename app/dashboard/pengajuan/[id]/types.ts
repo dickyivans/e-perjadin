@@ -62,8 +62,10 @@ export interface PengajuanDetailData {
     penginapan: PenginapanItem[];
     biayaPegawai: BiayaTambahanPegawaiItem[];
     perangkatDaerah: { nama: string };
+    rekening?: { kode: string; uraian: string } | null;
     subKegiatan?: {
         nama: string;
+        tahun: number;
         bidang?: { nama: string };
     };
 }

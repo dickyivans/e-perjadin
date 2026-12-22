@@ -1,6 +1,6 @@
-# Aplikasi E-Perjadin
+# SIKAT (Sistem Kendali Sub Kegiatan)
 
-Aplikasi web untuk manajemen pengajuan dan pelaporan Perjalanan Dinas (Perjadin), dibangun menggunakan Next.js, Prisma, dan PostgreSQL.
+Aplikasi web untuk pengendalian anggaran sub kegiatan serta pengajuan dan pelaporan perjalanan dinas, dibangun menggunakan Next.js, Prisma, dan PostgreSQL.
 
 ## Daftar Isi
 - [Prasyarat](#prasyarat)

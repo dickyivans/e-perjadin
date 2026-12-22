@@ -19,7 +19,7 @@ export default async function EditPengajuanPage({ params }: { params: Promise<{ 
     const [pengajuan, formData] = await Promise.all([
         prisma.pengajuan.findUnique({
             where: { id },
-            include: { tujuan: true, pegawai: true, subKegiatan: { select: { bidangId: true } } },
+            include: { tujuan: true, pegawai: true, subKegiatan: { select: { bidangId: true, tahun: true } } },
         }),
         loadFormData(session.perangkatDaerahId),
     ]);
@@ -52,6 +52,8 @@ export default async function EditPengajuanPage({ params }: { params: Promise<{ 
                     pdId: pengajuan.perangkatDaerahId.toString(),
                     bidangId: pengajuan.subKegiatan.bidangId.toString(),
                     subKegiatanId: pengajuan.subKegiatanId.toString(),
+                    tahun: pengajuan.subKegiatan.tahun,
+                    rekeningId: pengajuan.rekeningId?.toString() ?? "",
                     uraian: pengajuan.uraianKegiatan,
                     tglMulai: toDateInput(pengajuan.tglMulai),
                     tglSelesai: toDateInput(pengajuan.tglSelesai),

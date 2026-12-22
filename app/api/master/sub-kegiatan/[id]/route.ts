@@ -1,6 +1,7 @@
 import { tolakAkses } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { tahunValid } from "@/lib/anggaran";
 
 /**
  * UPDATE SUB KEGIATAN
@@ -17,10 +18,20 @@ export async function PATCH(
         const targetId = parseInt(id);
 
         // Tambahkan kodeKegiatan dan paguAnggaran di sini
-        const { nama, bidangId, kodeKegiatan, paguAnggaran } = await req.json();
+        const { nama, bidangId, kodeKegiatan, paguAnggaran, tahun } = await req.json();
 
         if (isNaN(targetId)) {
             return NextResponse.json({ error: "ID tidak valid" }, { status: 400 });
+        }
+        if (!tahunValid(tahun)) return NextResponse.json({ error: "Tahun anggaran tidak valid" }, { status: 400 });
+
+        const sekarang = await prisma.subKegiatan.findUnique({
+            where: { id: targetId },
+            select: { tahun: true, _count: { select: { pengajuan: true, rekening: true } } },
+        });
+        if (!sekarang) return NextResponse.json({ error: "Sub Kegiatan tidak ditemukan" }, { status: 404 });
+        if (sekarang.tahun !== Number(tahun) && sekarang._count.pengajuan > 0) {
+            return NextResponse.json({ error: "Tahun tidak bisa diubah karena sudah ada pengajuan" }, { status: 400 });
         }
 
         // Cek apakah sub kegiatan dengan kode yang sama sudah ada (opsional tapi disarankan)
@@ -30,6 +41,7 @@ export async function PATCH(
                     { nama: { equals: nama, mode: 'insensitive' }, bidangId: parseInt(bidangId) },
                     { kodeKegiatan: { equals: kodeKegiatan, mode: 'insensitive' } }
                 ],
+                tahun: Number(tahun),
                 NOT: { id: targetId }
             }
         });
@@ -47,7 +59,9 @@ export async function PATCH(
                 nama: nama,
                 kodeKegiatan: kodeKegiatan, // Pastikan ini diupdate
                 bidangId: parseInt(bidangId),
-                paguAnggaran: parseFloat(paguAnggaran) // Pastikan ini diupdate
+                tahun: Number(tahun),
+                // Bila ada rincian DPA, pagu selalu jumlah rinciannya
+                ...(sekarang._count.rekening === 0 ? { paguAnggaran: parseFloat(paguAnggaran) } : {})
             }
         });
 
@@ -75,9 +89,11 @@ export async function DELETE(
         const { id } = await params;
         const targetId = parseInt(id);
 
-        await prisma.subKegiatan.delete({
-            where: { id: targetId }
-        });
+        // Log perubahan pagu ikut dihapus; bila ada pengajuan, database menolak dan semuanya batal
+        await prisma.$transaction([
+            prisma.logAnggaran.deleteMany({ where: { subKegiatanId: targetId, pengajuanId: null } }),
+            prisma.subKegiatan.delete({ where: { id: targetId } }),
+        ]);
 
         return NextResponse.json({ message: "Sub Kegiatan berhasil dihapus" });
     } catch (error: unknown) {

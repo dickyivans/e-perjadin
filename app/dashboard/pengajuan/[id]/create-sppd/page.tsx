@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { kodeRekeningLengkap } from "@/lib/anggaran";
 import { notFound } from "next/navigation";
 import SPDPreviewClient from "@/components/SPDPreviewClient";
 
@@ -25,6 +26,7 @@ export default async function CreateSPPDPage({ params }: PageProps) {
                 }
             },
             kendaraan: true,
+            rekening: true,
         }
     });
 
@@ -133,7 +135,7 @@ export default async function CreateSPPDPage({ params }: PageProps) {
         maksud: rawData.uraianKegiatan,
         alatAngkut: rawData.kendaraan?.[0]?.jenis || "Angkutan Umum",
         instansi: rawData.perangkatDaerah.nama,
-        akun: rawData.subKegiatan?.kodeKegiatan || "-",
+        akun: kodeRekeningLengkap(rawData.subKegiatan.kodeKegiatan, rawData.rekening?.kode),
         tanggalDikeluarkan: formattedDate,
         penandatangan: {
             nama: penandatangan?.nama || "................................",

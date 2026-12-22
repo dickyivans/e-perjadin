@@ -65,7 +65,7 @@ export default function ProfilePage() {
         <div className="max-w-3xl mx-auto">
             <div className="mb-8">
                 <h1 className="text-2xl font-bold text-slate-900">Pengaturan Profil</h1>
-                <p className="text-slate-600">Kelola informasi data diri Anda dalam sistem e-Perjadin.</p>
+                <p className="text-slate-600">Kelola informasi data diri Anda dalam SIKAT.</p>
             </div>
 
             <div className="bg-white rounded-lg p-8 md:p-10 ">

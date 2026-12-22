@@ -59,6 +59,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
             },
             pptk: true,
             penerima: true,
+            rekening: true,
         }
     });
 
@@ -134,6 +135,8 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                             {[
                                 ["Bidang", data.subKegiatan?.bidang?.nama],
                                 ["Sub kegiatan", data.subKegiatan?.nama],
+                                ["Rekening belanja", data.rekening && `${data.rekening.kode} ${data.rekening.uraian}`],
+                                ["Tahun anggaran", data.subKegiatan?.tahun],
                                 ["Tujuan", data.tujuan.map((t) => t.namaKota).join(", ")],
                                 ["Lama perjalanan", `${data.jumlahHari} hari`],
                                 ["Berangkat", tanggal(data.tglMulai)],

@@ -23,6 +23,8 @@ export interface SubKegiatan {
     bidangId: number;
     paguAnggaran: number;
     paguTerpakai: number;
+    tahun: number;
+    rekening: { id: number; kode: string; uraian: string; pagu: number; realisasi: number }[];
 }
 
 export interface ActionResponse {

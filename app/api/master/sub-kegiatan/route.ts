@@ -1,6 +1,7 @@
 import { tolakAkses } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { tahunValid } from "@/lib/anggaran";
 
 export async function GET() {
     const ditolak = await tolakAkses(["SUPERADMIN"]);
@@ -10,6 +11,7 @@ export async function GET() {
         const data = await prisma.subKegiatan.findMany({
             orderBy: { nama: 'asc' },
             include: {
+                _count: { select: { rekening: true } },
                 bidang: {
                     include: { perangkatDaerah: { select: { id: true, nama: true } } }
                 }
@@ -27,17 +29,19 @@ export async function POST(req: Request) {
 
     try {
         const body = await req.json();
-        const { nama, bidangId, kodeKegiatan, paguAnggaran } = body;
+        const { nama, bidangId, kodeKegiatan, paguAnggaran, tahun } = body;
 
         // Validasi input
         if (!nama || !bidangId || !kodeKegiatan) {
             return NextResponse.json({ error: "Nama, Bidang, dan Kode wajib diisi" }, { status: 400 });
         }
+        if (!tahunValid(tahun)) return NextResponse.json({ error: "Tahun anggaran tidak valid" }, { status: 400 });
 
         const newItem = await prisma.subKegiatan.create({
             data: {
                 nama: nama,
                 kodeKegiatan: kodeKegiatan,
+                tahun: Number(tahun),
                 paguAnggaran: parseFloat(paguAnggaran) || 0,
                 paguTerpakai: 0,
                 bidangId: parseInt(bidangId)
@@ -48,7 +52,7 @@ export async function POST(req: Request) {
         console.error("POST_SUB_KEGIATAN_ERROR:", error);
         const err = error as { code?: string };
         if (err.code === 'P2002') {
-            return NextResponse.json({ error: "Kode Kegiatan sudah terdaftar!" }, { status: 400 });
+            return NextResponse.json({ error: "Kode Kegiatan sudah terdaftar di tahun anggaran ini!" }, { status: 400 });
         }
         return NextResponse.json({ error: "Gagal menambah data" }, { status: 500 });
     }

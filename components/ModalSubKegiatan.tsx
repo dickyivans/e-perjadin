@@ -19,6 +19,8 @@ interface SubKegiatan {
     nama: string;
     kodeKegiatan: string;
     paguAnggaran: number;
+    tahun: number;
+    _count?: { rekening: number };
     bidangId: number;
     bidang: Bidang;
 }
@@ -30,18 +32,21 @@ interface ModalProps {
         nama: string,
         bidangId: string,
         kodeKegiatan: string,
-        paguAnggaran: number
+        paguAnggaran: number,
+        tahun: number
     }) => void;
     initialData?: SubKegiatan | null;
     bidangList: Bidang[];
+    tahunAwal: number;
     loading: boolean;
 }
 
-export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialData, bidangList, loading }: ModalProps) {
+export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialData, bidangList, tahunAwal, loading }: ModalProps) {
     const [nama, setNama] = useState("");
     const [bidangId, setBidangId] = useState("");
     const [kodeKegiatan, setKodeKegiatan] = useState("");
     const [paguAnggaran, setPaguAnggaran] = useState<string>("0");
+    const [tahun, setTahun] = useState("");
 
     const [searchTerm, setSearchTerm] = useState("");
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -53,13 +58,15 @@ export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialDat
             setBidangId(initialData.bidangId.toString());
             setKodeKegiatan(initialData.kodeKegiatan || "");
             setPaguAnggaran(initialData.paguAnggaran?.toString() || "0");
+            setTahun(initialData.tahun.toString());
         } else {
             setNama("");
             setBidangId("");
             setKodeKegiatan("");
             setPaguAnggaran("0");
+            setTahun(tahunAwal.toString());
         }
-    }, [initialData, isOpen]);
+    }, [initialData, isOpen, tahunAwal]);
 
     // Close dropdown click outside
     useEffect(() => {
@@ -76,6 +83,8 @@ export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialDat
     );
 
     const selectedBidang = bidangList.find(b => b.id.toString() === bidangId);
+
+    const adaRincian = !!initialData?._count?.rekening;
 
     if (!isOpen) return null;
 
@@ -114,12 +123,17 @@ export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialDat
                         )}
                     </div>
 
+                    <div>
+                        <label htmlFor="modal-sub-kegiatan-tahun" className="block text-xs font-bold text-slate-600 mb-1.5">Tahun Anggaran</label>
+                        <input id="modal-sub-kegiatan-tahun" type="number" min={2020} max={2100} className="w-full px-4 py-2.5 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20" value={tahun} onChange={(e) => setTahun(e.target.value)} />
+                    </div>
+
                     {/* Kode Kegiatan */}
                     <div>
-                        <label htmlFor="modal-sub-kegiatan-1" className="block text-xs font-bold text-slate-600 mb-1.5">Kode Rekening / Kegiatan</label>
+                        <label htmlFor="modal-sub-kegiatan-1" className="block text-xs font-bold text-slate-600 mb-1.5">Kode Sub Kegiatan</label>
                         <div className="relative">
                             <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
-                            <input id="modal-sub-kegiatan-1" type="text" className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20" placeholder="Contoh: 5.1.02.01..." value={kodeKegiatan} onChange={(e) => setKodeKegiatan(e.target.value)} />
+                            <input id="modal-sub-kegiatan-1" type="text" className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20" placeholder="Contoh: 2.20.01.2.01.0009" value={kodeKegiatan} onChange={(e) => setKodeKegiatan(e.target.value)} />
                         </div>
                     </div>
 
@@ -128,8 +142,9 @@ export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialDat
                         <label htmlFor="modal-sub-kegiatan-2" className="block text-xs font-bold text-slate-600  mb-1.5">Pagu Anggaran</label>
                         <div className="relative">
                             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-600">Rp</span>
-                            <input id="modal-sub-kegiatan-2" type="number" className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-md text-sm font-mono focus:ring-2 focus:ring-brand-500/20" placeholder="0" value={paguAnggaran} onChange={(e) => setPaguAnggaran(e.target.value)} />
+                            <input id="modal-sub-kegiatan-2" type="number" className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-md text-sm font-mono focus:ring-2 focus:ring-brand-500/20" placeholder="0" value={paguAnggaran} onChange={(e) => setPaguAnggaran(e.target.value)} disabled={adaRincian} />
                         </div>
+                        <p className="mt-1.5 text-xs text-slate-600">{adaRincian ? "Pagu mengikuti jumlah rincian DPA." : "Akan diganti otomatis setelah rincian DPA diisi."}</p>
                     </div>
 
                     {/* Nama Sub Kegiatan */}
@@ -142,8 +157,8 @@ export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialDat
                 <div className="p-6 bg-slate-50 border-t flex gap-3">
                     <button onClick={onClose} className="flex-1 px-4 py-2.5 text-slate-600 font-bold text-sm hover:bg-slate-200 rounded-md transition-colors">Batal</button>
                     <button
-                        disabled={loading || !nama || !bidangId || !kodeKegiatan}
-                        onClick={() => onSubmit({ nama, bidangId, kodeKegiatan, paguAnggaran: parseFloat(paguAnggaran) })}
+                        disabled={loading || !nama || !bidangId || !kodeKegiatan || !tahun}
+                        onClick={() => onSubmit({ nama, bidangId, kodeKegiatan, paguAnggaran: parseFloat(paguAnggaran), tahun: Number(tahun) })}
                         className="flex-1 px-4 py-2.5 bg-brand-600 text-white font-bold text-sm rounded-md hover:bg-brand-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
                     >
                         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Simpan Data'}

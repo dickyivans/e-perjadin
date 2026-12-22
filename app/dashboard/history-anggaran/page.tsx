@@ -10,7 +10,7 @@ import { id as localeId } from "date-fns/locale";
 
 interface LogAnggaran {
     id: string;
-    subKegiatan: { nama: string; kodeKegiatan: string; };
+    subKegiatan: { nama: string; kodeKegiatan: string; tahun: number; };
     pengajuan?: { noSuratTugas: string; uraianKegiatan: string; };
     jumlah: string;
     tipe: "PENAMBAHAN" | "PENGURANGAN";
@@ -22,6 +22,7 @@ interface SubKegiatanList {
     id: number;
     nama: string;
     kodeKegiatan: string;
+    tahun: number;
 }
 
 export default function HistoryAnggaranPage() {
@@ -186,7 +187,7 @@ export default function HistoryAnggaranPage() {
                                                 }}
                                                 className={`w-full text-left px-4 py-2 text-xs cursor-pointer transition-colors hover:bg-slate-50 ${selectedSub === sub.id.toString() ? 'bg-brand-50 text-brand-600 font-bold' : 'text-slate-600'}`}
                                             >
-                                                <div className="font-bold text-xs text-brand-700 ">{sub.kodeKegiatan}</div>
+                                                <div className="font-bold text-xs text-brand-700 ">{sub.kodeKegiatan} ({sub.tahun})</div>
                                                 <div className="truncate">{sub.nama}</div>
                                             </button>
                                         ))
@@ -274,7 +275,7 @@ export default function HistoryAnggaranPage() {
                                         <div className="text-xs text-slate-600 font-medium ">{format(new Date(log.createdAt), "HH:mm")} WIB</div>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <div className="text-xs font-bold text-brand-600 mb-0.5">{log.subKegiatan.kodeKegiatan}</div>
+                                        <div className="text-xs font-bold text-brand-600 mb-0.5">{log.subKegiatan.kodeKegiatan} ({log.subKegiatan.tahun})</div>
                                         <div className="text-sm text-slate-600 line-clamp-1">{log.subKegiatan.nama}</div>
                                     </td>
                                     <td className="px-6 py-4">

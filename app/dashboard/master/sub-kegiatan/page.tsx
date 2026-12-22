@@ -1,7 +1,8 @@
 "use client";
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Search, Edit2, Trash2, Loader2, ChevronLeft, ChevronRight, Filter, ChevronDown, X, Wallet } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Loader2, ChevronLeft, ChevronRight, Filter, ChevronDown, ListTree } from 'lucide-react';
 import ModalSubKegiatan from '@/components/ModalSubKegiatan';
+import ModalRekening from '@/components/ModalRekening';
 import Swal from 'sweetalert2';
 
 interface Bidang { id: number; nama: string; perangkatDaerahId: number; perangkatDaerah: { id: number; nama: string } }
@@ -11,6 +12,8 @@ interface SubKegiatan {
     kodeKegiatan: string;
     paguAnggaran: number;
     paguTerpakai?: number;
+    tahun: number;
+    _count: { rekening: number };
     bidangId: number;
     bidang: Bidang;
 }
@@ -20,6 +23,8 @@ export default function SubKegiatanPage() {
     const [bidangList, setBidangList] = useState<Bidang[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
+    const [tahun, setTahun] = useState(new Date().getFullYear());
+    const [rincian, setRincian] = useState<SubKegiatan | null>(null);
 
     const [filterBidang, setFilterBidang] = useState("");
     const [bidangSearchTerm, setBidangSearchTerm] = useState("");
@@ -59,13 +64,16 @@ export default function SubKegiatanPage() {
     };
 
     useEffect(() => { fetchData(); }, []);
-    useEffect(() => { setCurrentPage(1); }, [searchTerm, filterBidang]);
+    useEffect(() => { setCurrentPage(1); }, [searchTerm, filterBidang, tahun]);
+
+    const tahunIni = new Date().getFullYear();
+    const daftarTahun = [...new Set([tahunIni, tahunIni + 1, ...data.map(d => d.tahun)])].sort();
 
     const filteredData = data.filter(item => {
         const matchesSearch = item.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
             item.kodeKegiatan.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesBidang = filterBidang === "" || item.bidangId.toString() === filterBidang;
-        return matchesSearch && matchesBidang;
+        return matchesSearch && matchesBidang && item.tahun === tahun;
     });
 
     const indexOfLastItem = currentPage * itemsPerPage;
@@ -73,7 +81,7 @@ export default function SubKegiatanPage() {
     const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
     const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
-    const handleSubmit = async (formData: { nama: string; bidangId: string; kodeKegiatan: string; paguAnggaran: number }) => {
+    const handleSubmit = async (formData: { nama: string; bidangId: string; kodeKegiatan: string; paguAnggaran: number; tahun: number }) => {
         setModalLoading(true);
         const url = selectedData ? `/api/master/sub-kegiatan/${selectedData.id}` : '/api/master/sub-kegiatan';
         const method = selectedData ? 'PATCH' : 'POST';
@@ -87,6 +95,7 @@ export default function SubKegiatanPage() {
             const result = await res.json();
             if (res.ok) {
                 setIsModalOpen(false);
+                setTahun(formData.tahun);
                 fetchData();
                 Toast.fire({ icon: "success", title: "Data berhasil disimpan" });
             } else {
@@ -125,7 +134,7 @@ export default function SubKegiatanPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-xl font-bold text-slate-900">Master Sub Kegiatan</h1>
-                    <p className="text-sm text-slate-600 font-medium">Pengelolaan kode rekening dan pagu anggaran unit kerja.</p>
+                    <p className="text-sm text-slate-600 font-medium">Pengelolaan pagu dan rincian DPA per tahun anggaran.</p>
                 </div>
                 <button onClick={() => { setSelectedData(null); setIsModalOpen(true); }} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-600 text-white rounded-md font-bold text-sm hover:bg-brand-700 transition-colors">
                     <Plus className="w-5 h-5" /> Tambah Sub Kegiatan
@@ -139,7 +148,11 @@ export default function SubKegiatanPage() {
                         <input type="text" placeholder="Cari nama atau kode..." aria-label="Cari nama atau kode" className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                     </div>
 
-                    <div className="relative min-w-[300px]" ref={bidangDropdownRef}>
+                    <select aria-label="Tahun anggaran" value={tahun} onChange={(e) => setTahun(Number(e.target.value))} className="px-4 py-2.5 bg-white border border-slate-200 rounded-md text-sm font-medium text-slate-700">
+                        {daftarTahun.map(t => <option key={t} value={t}>Tahun {t}</option>)}
+                    </select>
+
+                    <div className="relative min-w-0 md:min-w-[300px]" ref={bidangDropdownRef}>
                         <button type="button" onClick={() => setIsBidangDropdownOpen(!isBidangDropdownOpen)} className="w-full text-left px-4 py-2.5 bg-white border border-slate-200 rounded-md text-sm flex items-center justify-between cursor-pointer hover:border-slate-300">
                             <span className="flex items-center gap-2 overflow-hidden text-slate-700 font-medium">
                                 <Filter className="w-4 h-4 text-slate-600" />
@@ -198,6 +211,7 @@ export default function SubKegiatanPage() {
                                     <td className="px-6 py-4">
                                         <div className="text-xs font-bold text-brand-500 font-mono mb-1">{item.kodeKegiatan}</div>
                                         <div className="font-bold text-slate-700 leading-relaxed text-sm">{item.nama}</div>
+                                        <div className="text-xs text-slate-600 mt-1">{item._count.rekening ? `${item._count.rekening} rekening belanja` : "Rincian DPA belum diisi"}</div>
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="text-slate-600 font-bold text-xs">{item.bidang?.nama}</div>
@@ -216,6 +230,7 @@ export default function SubKegiatanPage() {
                                     </td>
                                     <td className="px-6 py-4 text-center">
                                         <div className="flex justify-center gap-1">
+                                            <button onClick={() => setRincian(item)} aria-label={`Rincian DPA ${item.nama}`} title="Rincian DPA" className="inline-flex size-11 items-center justify-center text-slate-600 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors"><ListTree className="w-4 h-4" /></button>
                                             <button onClick={() => { setSelectedData(item); setIsModalOpen(true); }} aria-label="Edit" className="inline-flex size-11 items-center justify-center text-slate-600 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors"><Edit2 className="w-4 h-4" /></button>
                                             <button onClick={() => handleDelete(item.id)} aria-label="Hapus" className="inline-flex size-11 items-center justify-center text-slate-700 hover:text-red-700 hover:bg-slate-100 rounded-lg transition-colors"><Trash2 className="w-4 h-4" /></button>
                                         </div>
@@ -225,7 +240,7 @@ export default function SubKegiatanPage() {
                         ) : (
                             <tr>
                                 <td colSpan={5} className="py-12 text-center text-slate-600 font-medium">
-                                    Data sub kegiatan tidak ditemukan
+                                    Tidak ada sub kegiatan tahun {tahun} yang cocok
                                 </td>
                             </tr>
                         )}
@@ -250,7 +265,8 @@ export default function SubKegiatanPage() {
                 )}
             </div>
 
-            <ModalSubKegiatan isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSubmit={handleSubmit} initialData={selectedData} bidangList={bidangList} loading={modalLoading} />
+            <ModalSubKegiatan isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSubmit={handleSubmit} initialData={selectedData} bidangList={bidangList} tahunAwal={tahun} loading={modalLoading} />
+            {rincian && <ModalRekening sub={rincian} onClose={() => setRincian(null)} onSaved={() => { setRincian(null); fetchData(); Toast.fire({ icon: "success", title: "Rincian DPA tersimpan" }); }} />}
         </div>
     );
 }

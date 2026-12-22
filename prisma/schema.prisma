@@ -31,15 +31,32 @@ model Bidang {
 }
 
 model SubKegiatan {
-  id           Int           @id @default(autoincrement())
+  id           Int               @id @default(autoincrement())
   nama         String
-  kodeKegiatan String        @unique
-  paguAnggaran Decimal       @default(0) @db.Decimal(15, 2)
-  paguTerpakai Decimal       @default(0) @db.Decimal(15, 2)
+  kodeKegiatan String
+  tahun        Int
+  paguAnggaran Decimal           @default(0) @db.Decimal(15, 2)
+  paguTerpakai Decimal           @default(0) @db.Decimal(15, 2)
   bidangId     Int
   logs         LogAnggaran[]
   pengajuan    Pengajuan[]
-  bidang       Bidang        @relation(fields: [bidangId], references: [id])
+  rekening     RekeningBelanja[]
+  bidang       Bidang            @relation(fields: [bidangId], references: [id])
+
+  @@unique([kodeKegiatan, tahun])
+}
+
+/// Rincian DPA: satu baris belanja per kode rekening di bawah sub kegiatan
+model RekeningBelanja {
+  id            Int         @id @default(autoincrement())
+  subKegiatanId Int
+  kode          String
+  uraian        String
+  pagu          Decimal     @db.Decimal(15, 2)
+  subKegiatan   SubKegiatan @relation(fields: [subKegiatanId], references: [id], onDelete: Cascade)
+  pengajuan     Pengajuan[]
+
+  @@unique([subKegiatanId, kode])
 }
 
 model Pegawai {
@@ -89,6 +106,7 @@ model Pengajuan {
   biayaTambahanGlobal Decimal?               @default(0) @db.Decimal(15, 2)
   pptkNip             String?
   penerimaNip         String?
+  rekeningId          Int?
   biayaPegawai        BiayaTambahanPegawai[]
   kendaraan           Kendaraan[]
   logs                LogAnggaran[]
@@ -99,6 +117,7 @@ model Pengajuan {
   tujuan              TujuanPerjadin[]
   pptk                Pegawai?               @relation("PengajuanPPTK", fields: [pptkNip], references: [nip])
   penerima            Pegawai?               @relation("PengajuanPenerima", fields: [penerimaNip], references: [nip])
+  rekening            RekeningBelanja?       @relation(fields: [rekeningId], references: [id], onDelete: Restrict)
 }
 
 model TujuanPerjadin {
@@ -109,11 +128,11 @@ model TujuanPerjadin {
 }
 
 model PegawaiOnPengajuan {
-  pengajuanId        String
-  pegawaiNip         String
-  urutan             Int       @default(0)
-  pegawai            Pegawai   @relation(fields: [pegawaiNip], references: [nip])
-  pengajuan          Pengajuan @relation(fields: [pengajuanId], references: [id])
+  pengajuanId String
+  pegawaiNip  String
+  urutan      Int       @default(0)
+  pegawai     Pegawai   @relation(fields: [pegawaiNip], references: [nip])
+  pengajuan   Pengajuan @relation(fields: [pengajuanId], references: [id])
 
   @@id([pengajuanId, pegawaiNip])
 }

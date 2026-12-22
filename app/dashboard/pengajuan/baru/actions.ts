@@ -12,6 +12,7 @@ export type PengajuanInput = {
     uraian: string;
     pdId: string;
     subKegiatanId: string;
+    rekeningId?: string; // wajib bila sub kegiatan punya rincian DPA
     tglMulai: string;
     tglSelesai: string;
     tujuan: string[];
@@ -25,7 +26,7 @@ type ActionResult = { error?: string; success?: boolean; id?: string };
 
 // Validasi bersama untuk create & update
 async function validatePengajuan(data: PengajuanInput) {
-    const { uraian, pdId, subKegiatanId, tglMulai, tglSelesai, tujuan, jenisPerjadin, pegawai } = data;
+    const { uraian, pdId, subKegiatanId, rekeningId, tglMulai, tglSelesai, tujuan, jenisPerjadin, pegawai } = data;
 
     if (!uraian || !pdId || !subKegiatanId || !tglMulai || !tglSelesai || !jenisPerjadin) {
         return { error: "Semua field wajib diisi." } as const;
@@ -50,18 +51,24 @@ async function validatePengajuan(data: PengajuanInput) {
     }
     const jumlahHari = Math.ceil((selesai.getTime() - mulai.getTime()) / (1000 * 60 * 60 * 24)) + 1;
 
-    const [pdExists, subKegExists, pegawaiExists] = await Promise.all([
+    const [pdExists, subKegExists, daftarRekening, pegawaiExists] = await Promise.all([
         prisma.perangkatDaerah.findUnique({ where: { id: parseInt(pdId) } }),
         prisma.subKegiatan.findUnique({ where: { id: parseInt(subKegiatanId) } }),
+        prisma.rekeningBelanja.findMany({ where: { subKegiatanId: parseInt(subKegiatanId) }, select: { id: true } }),
         prisma.pegawai.findMany({ where: { nip: { in: pegawai } }, select: { nip: true } }),
     ]);
     if (!pdExists) return { error: "Perangkat Daerah tidak ditemukan." } as const;
     if (!subKegExists) return { error: "Sub Kegiatan tidak ditemukan." } as const;
+    if (subKegExists.tahun !== mulai.getUTCFullYear()) {
+        return { error: `Tanggal mulai harus di tahun anggaran sub kegiatan (${subKegExists.tahun}).` } as const;
+    }
+    const rekening = daftarRekening.find((r) => r.id === Number(rekeningId));
+    if (daftarRekening.length > 0 && !rekening) return { error: "Rekening belanja wajib dipilih." } as const;
     if (pegawaiExists.length !== pegawai.length) {
         return { error: "Beberapa pegawai tidak ditemukan di database." } as const;
     }
 
-    return { mulai, selesai, jumlahHari } as const;
+    return { mulai, selesai, jumlahHari, rekeningId: rekening?.id ?? null } as const;
 }
 
 function prismaErrorMessage(error: unknown) {
@@ -81,7 +88,7 @@ export async function createPengajuan(data: PengajuanInput): Promise<ActionResul
 
         const v = await validatePengajuan(data);
         if ("error" in v) return { error: v.error as string };
-        const { mulai, selesai, jumlahHari } = v;
+        const { mulai, selesai, jumlahHari, rekeningId } = v;
 
         // Create pengajuan dengan transaksi
         const result = await prisma.pengajuan.create({
@@ -89,6 +96,7 @@ export async function createPengajuan(data: PengajuanInput): Promise<ActionResul
                 uraianKegiatan: uraian,
                 perangkatDaerahId: parseInt(pdId),
                 subKegiatanId: parseInt(subKegiatanId),
+                rekeningId,
                 tglMulai: mulai,
                 tglSelesai: selesai,
                 jumlahHari: jumlahHari,
@@ -144,7 +152,7 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
 
         const v = await validatePengajuan(data);
         if ("error" in v) return { error: v.error as string };
-        const { mulai, selesai, jumlahHari } = v;
+        const { mulai, selesai, jumlahHari, rekeningId } = v;
         const subBaru = parseInt(subKegiatanId);
 
         await prisma.$transaction(async (tx) => {
@@ -156,6 +164,7 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
                     uraianKegiatan: uraian,
                     perangkatDaerahId: parseInt(pdId),
                     subKegiatanId: subBaru,
+                    rekeningId,
                     tglMulai: mulai,
                     tglSelesai: selesai,
                     jumlahHari,

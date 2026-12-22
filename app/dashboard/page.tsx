@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { tahunValid } from "@/lib/anggaran";
 import { getDisplayStatus, whereDisplayStatus } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 
@@ -18,16 +19,18 @@ const TINDAKAN = {
     tujuan: { select: { namaKota: true } },
 } satisfies Prisma.PengajuanSelect;
 
-const BIDANG = {
+const pilihBidang = (tahun: number) => ({
     nama: true,
-    subKegiatan: { select: { nama: true, kodeKegiatan: true, paguAnggaran: true, paguTerpakai: true } },
-} satisfies Prisma.BidangSelect;
+    subKegiatan: { where: { tahun }, select: { nama: true, kodeKegiatan: true, paguAnggaran: true, paguTerpakai: true } },
+}) satisfies Prisma.BidangSelect;
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ tahun?: string }> }) {
     const session = await getSession();
     if (!session) redirect("/login?expired=1");
 
-    const tahun = new Date().getFullYear();
+    const tahunIni = new Date().getFullYear();
+    const diminta = (await searchParams).tahun;
+    const tahun = tahunValid(diminta) ? Number(diminta) : tahunIni;
     const isUpperAdmin = session.role === "ADMIN_DINAS" || session.role === "SUPERADMIN";
 
     const where: Prisma.PengajuanWhereInput = isUpperAdmin
@@ -38,7 +41,7 @@ export default async function DashboardPage() {
 
     // Query Prisma baru jalan saat di-await, jadi ketiganya tetap paralel di Promise.all
     const qPengajuan = prisma.pengajuan.findMany({
-            where,
+            where: { AND: [where, { subKegiatan: { tahun } }] },
             select: { status: true, tglMulai: true, tglSelesai: true, urlLaporan: true },
         });
     const qTindakan = prisma.pengajuan.findMany({
@@ -54,9 +57,13 @@ export default async function DashboardPage() {
     const qBidang = prisma.bidang.findMany({
             where: isUpperAdmin ? { perangkatDaerahId: session.perangkatDaerahId } : { id: session.bidangId ?? 0 },
             orderBy: { nama: "asc" },
-            select: BIDANG,
-        }) as unknown as Promise<Prisma.BidangGetPayload<{ select: typeof BIDANG }>[]>;
-    const [pengajuan, tindakan, bidang] = await Promise.all([qPengajuan, qTindakan, qBidang]);
+            select: pilihBidang(tahun),
+        }) as unknown as Promise<Prisma.BidangGetPayload<{ select: ReturnType<typeof pilihBidang> }>[]>;
+    const [pengajuan, tindakan, bidang, adaTahun] = await Promise.all([
+        qPengajuan, qTindakan, qBidang,
+        prisma.subKegiatan.findMany({ distinct: ["tahun"], select: { tahun: true } }),
+    ]);
+    const daftarTahun = [...new Set([tahunIni, tahun, ...adaTahun.map((s) => s.tahun)])].sort();
 
     // Admin dinas melihat per bidang, admin bidang melihat per sub kegiatan
     const baris = isUpperAdmin
@@ -90,9 +97,24 @@ export default async function DashboardPage() {
 
     return (
         <div className="mx-auto max-w-7xl space-y-4">
-            <h1 className="text-xl font-bold text-slate-900">
-                {isUpperAdmin ? "Ringkasan Dinas" : `Ringkasan ${bidang[0]?.nama ?? ""}`}
-            </h1>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-xl font-bold text-slate-900">
+                    {isUpperAdmin ? "Ringkasan Dinas" : `Ringkasan ${bidang[0]?.nama ?? ""}`}
+                </h1>
+                <nav aria-label="Tahun anggaran" className="flex flex-wrap gap-2">
+                    {daftarTahun.map((t) => (
+                        <Link
+                            key={t}
+                            href={`/dashboard?tahun=${t}`}
+                            prefetch={false}
+                            aria-current={t === tahun ? "page" : undefined}
+                            className={`inline-flex min-h-11 items-center rounded-md px-5 text-sm font-semibold ${t === tahun ? "bg-brand-600 text-white" : "bg-white text-slate-700 hover:bg-slate-50"}`}
+                        >
+                            {t}
+                        </Link>
+                    ))}
+                </nav>
+            </div>
 
             <section aria-labelledby="judul-perjalanan" className="space-y-4">
                 <Strip id="judul-perjalanan" icon={Plane} judul="Perjalanan Dinas" metrik={[
@@ -178,7 +200,7 @@ export default async function DashboardPage() {
                     <div className="rounded-lg bg-white p-5 lg:col-span-3">
                         <h3 className="mb-3 text-sm font-semibold text-slate-900">{isUpperAdmin ? "Realisasi per bidang" : "Realisasi per sub kegiatan"}</h3>
                         {baris.length === 0 ? (
-                            <p className="py-10 text-center text-sm text-slate-600">Belum ada pagu. Pagu diisi oleh Superadmin di Master Data, Sub Kegiatan.</p>
+                            <p className="py-10 text-center text-sm text-slate-600">Belum ada pagu tahun {tahun}. Pagu diisi oleh Superadmin di Master Data, Sub Kegiatan.</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full min-w-[640px] text-left text-sm">

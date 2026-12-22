@@ -24,6 +24,8 @@ export interface PengajuanAwal {
     pdId: string;
     bidangId: string;
     subKegiatanId: string;
+    tahun: number;
+    rekeningId: string;
     uraian: string;
     tglMulai: string; // yyyy-mm-dd
     tglSelesai: string;
@@ -215,6 +217,9 @@ export default function FormPengajuan({
     const [selectedPD, setSelectedPD] = useState(initial?.pdId ?? "");
     const [selectedBidang, setSelectedBidang] = useState(initial?.bidangId ?? "");
     const [selectedSubKeg, setSelectedSubKeg] = useState(initial?.subKegiatanId ?? "");
+    const [selectedRekening, setSelectedRekening] = useState(initial?.rekeningId ?? "");
+    const [tahun, setTahun] = useState(initial?.tahun ?? new Date().getFullYear());
+    const daftarTahun = [...new Set([tahun, new Date().getFullYear(), ...daftarSubKegiatan.map(s => s.tahun)])].sort();
     const [selectedPPTK, setSelectedPPTK] = useState(initial?.pptkNip ?? "");
     const [selectedPenerima, setSelectedPenerima] = useState(initial?.penerimaNip ?? "");
 
@@ -282,9 +287,10 @@ export default function FormPengajuan({
     const filteredSubKeg = useMemo(() =>
         daftarSubKegiatan.filter(s =>
             s.bidangId === parseInt(selectedBidang) &&
+            s.tahun === tahun &&
             (s.nama.toLowerCase().includes(searchQuery.toLowerCase()) || s.kodeKegiatan.includes(searchQuery))
         ),
-        [selectedBidang, daftarSubKegiatan, searchQuery]);
+        [selectedBidang, tahun, daftarSubKegiatan, searchQuery]);
 
     const filteredPegawai = useMemo(() => {
         const bySearch = daftarPegawai.filter(p =>
@@ -312,6 +318,14 @@ export default function FormPengajuan({
         daftarSubKegiatan.find((s) => s.id === parseInt(selectedSubKeg)),
         [selectedSubKeg, daftarSubKegiatan]);
 
+    const activeRekening = activeSubKeg?.rekening.find(r => r.id.toString() === selectedRekening);
+    const filteredRekening = (activeSubKeg?.rekening ?? [])
+        .filter(r => `${r.kode} ${r.uraian}`.toLowerCase().includes(searchQuery.toLowerCase()))
+        .map(r => ({ id: r.id, nama: r.uraian, kodeKegiatan: r.kode }));
+    // Sisa mengikuti rekening yang dipilih; tanpa rincian DPA memakai pagu sub kegiatan
+    const pagu = activeRekening?.pagu ?? activeSubKeg?.paguAnggaran ?? 0;
+    const terpakai = activeRekening?.realisasi ?? activeSubKeg?.paguTerpakai ?? 0;
+
     const pdLabel = daftarPD.find(p => p.id.toString() === selectedPD)?.nama || "Pilih Perangkat Daerah";
     const bidangLabel = daftarBidang.find(b => b.id.toString() === selectedBidang)?.nama || "Pilih Bidang / Bagian";
     const subKegLabel = activeSubKeg ? `${activeSubKeg.kodeKegiatan} - ${activeSubKeg.nama}` : "Pilih Sub Kegiatan";
@@ -323,6 +337,7 @@ export default function FormPengajuan({
 
         // Validasi anggaran
         if (!selectedSubKeg) return alert("Mohon lengkapi informasi anggaran!");
+        if (activeSubKeg?.rekening.length && !activeRekening) return alert("Mohon pilih rekening belanja!");
 
         // Validasi tujuan
         const validTujuan = listTujuan.filter(t => t.trim() !== "");
@@ -344,6 +359,7 @@ export default function FormPengajuan({
             uraian: formData.get("uraian") as string,
             pdId: selectedPD,
             subKegiatanId: selectedSubKeg,
+            rekeningId: activeRekening?.id.toString(),
             tglMulai,
             tglSelesai,
             tujuan: validTujuan,
@@ -384,12 +400,23 @@ export default function FormPengajuan({
                     </div>
 
                     <div className="space-y-4">
+                        <div className="space-y-1.5">
+                            <label htmlFor="form-pengajuan-tahun" className="text-sm font-semibold text-slate-700 ml-1">Tahun Anggaran</label>
+                            <select
+                                id="form-pengajuan-tahun"
+                                value={tahun}
+                                onChange={(e) => { setTahun(Number(e.target.value)); setSelectedSubKeg(""); setSelectedRekening(""); }}
+                                className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-md text-sm font-medium text-slate-700"
+                            >
+                                {daftarTahun.map(t => <option key={t} value={t}>{t}</option>)}
+                            </select>
+                        </div>
                         <SearchableSelect
                             label="Perangkat Daerah"
                             type="pd"
                             currentLabel={pdLabel}
                             items={filteredPD}
-                            onSelect={(id) => { setSelectedPD(id); setSelectedBidang(""); setSelectedSubKeg(""); }}
+                            onSelect={(id) => { setSelectedPD(id); setSelectedBidang(""); setSelectedSubKeg(""); setSelectedRekening(""); }}
                             openDropdown={openDropdown}
                             setOpenDropdown={setOpenDropdown}
                             searchQuery={searchQuery}
@@ -405,7 +432,7 @@ export default function FormPengajuan({
                                 currentLabel={bidangLabel}
                                 items={filteredBidang}
                                 disabled={!selectedPD}
-                                onSelect={(id) => { setSelectedBidang(id); setSelectedSubKeg(""); }}
+                                onSelect={(id) => { setSelectedBidang(id); setSelectedSubKeg(""); setSelectedRekening(""); }}
                                 openDropdown={openDropdown}
                                 setOpenDropdown={setOpenDropdown}
                                 searchQuery={searchQuery}
@@ -419,7 +446,7 @@ export default function FormPengajuan({
                                 currentLabel={subKegLabel}
                                 items={filteredSubKeg}
                                 disabled={!selectedBidang}
-                                onSelect={(id) => setSelectedSubKeg(id)}
+                                onSelect={(id) => { setSelectedSubKeg(id); setSelectedRekening(""); }}
                                 openDropdown={openDropdown}
                                 setOpenDropdown={setOpenDropdown}
                                 searchQuery={searchQuery}
@@ -428,19 +455,34 @@ export default function FormPengajuan({
                                 isSelected={!!selectedSubKeg}
                             />
                         </div>
+                        {!!activeSubKeg?.rekening.length && (
+                            <SearchableSelect
+                                label="Rekening Belanja"
+                                type="rekening"
+                                currentLabel={activeRekening ? `${activeRekening.kode} - ${activeRekening.uraian}` : "Pilih Rekening Belanja"}
+                                items={filteredRekening}
+                                onSelect={setSelectedRekening}
+                                openDropdown={openDropdown}
+                                setOpenDropdown={setOpenDropdown}
+                                searchQuery={searchQuery}
+                                setSearchQuery={setSearchQuery}
+                                placeholder="Cari kode atau uraian rekening..."
+                                isSelected={!!activeRekening}
+                            />
+                        )}
                     </div>
 
                     {activeSubKeg && (
                         <div className="p-4 bg-brand-50 rounded-lg border border-brand-100 flex justify-between items-center">
                             <div>
-                                <p className="text-xs font-bold text-brand-700 ">Sisa Anggaran</p>
+                                <p className="text-xs font-bold text-brand-700 ">{activeRekening ? "Sisa Rekening" : "Sisa Anggaran"}</p>
                                 <p className="text-xl font-bold text-brand-700">
-                                    Rp {new Intl.NumberFormat('id-ID').format(Number(activeSubKeg.paguAnggaran) - Number(activeSubKeg.paguTerpakai))}
+                                    Rp {new Intl.NumberFormat('id-ID').format(pagu - terpakai)}
                                 </p>
                             </div>
                             <div className="text-right">
                                 <p className="text-xs font-bold text-slate-600 ">Total Pagu</p>
-                                <p className="text-xs font-bold text-slate-600">Rp {new Intl.NumberFormat('id-ID').format(Number(activeSubKeg.paguAnggaran))}</p>
+                                <p className="text-xs font-bold text-slate-600">Rp {new Intl.NumberFormat('id-ID').format(pagu)}</p>
                             </div>
                         </div>
                     )}
@@ -469,7 +511,7 @@ export default function FormPengajuan({
                             <label htmlFor="form-pengajuan-2" className="text-sm font-semibold text-slate-700 ml-1">Tanggal Mulai</label>
                             <div className="relative">
                                 <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-600" />
-                                <input id="form-pengajuan-2" name="tglMulai" type="date" defaultValue={initial?.tglMulai} required className="w-full pl-11 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500" />
+                                <input id="form-pengajuan-2" name="tglMulai" type="date" min={`${tahun}-01-01`} max={`${tahun}-12-31`} defaultValue={initial?.tglMulai} required className="w-full pl-11 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500" />
                             </div>
                         </div>
                         <div className="space-y-1.5">

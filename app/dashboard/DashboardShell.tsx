@@ -112,7 +112,7 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
                 <div className="flex items-center gap-3 px-5 py-5">
                     <Image src="/logo-sgu.png" alt="Lambang Kabupaten Sanggau" width={36} height={36} className="object-contain" />
                     <div className="min-w-0">
-                        <p className="text-base font-bold leading-tight text-white">e-Perjadin</p>
+                        <p className="text-base font-bold leading-tight text-white">SIKAT</p>
                         <p className="text-xs text-slate-400">Kabupaten Sanggau</p>
                     </div>
                     <button ref={closeButtonRef} type="button" onClick={closeSidebar} aria-label="Tutup menu" className="ml-auto flex size-11 items-center justify-center rounded-md hover:bg-ink-soft lg:hidden">
