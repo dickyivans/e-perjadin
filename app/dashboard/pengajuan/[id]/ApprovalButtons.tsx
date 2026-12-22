@@ -40,8 +40,8 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
     // LOGIC PROTECTION: Jika false, tampilkan badge status saja
     if (canApprove === false) {
         return (
-            <div className="flex items-center gap-2 px-5 py-2.5 bg-slate-50 border border-slate-200 text-slate-400 rounded-2xl font-bold text-[10px] uppercase tracking-widest">
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
+            <div className="flex items-center gap-2 px-5 py-2.5 bg-slate-50 border border-slate-200 text-slate-600 rounded-lg font-bold text-xs ">
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-700" />
                 Menunggu Verifikasi Admin
             </div>
         );
@@ -53,20 +53,20 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
             html: `
                 <div class="text-left space-y-5 p-2 mt-4">
                     <div class="space-y-2">
-                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] block ml-1">Nomor Surat Tugas</label>
-                        <input id="no-st" class="w-full px-5 py-3.5 rounded-2xl border border-slate-200 focus:border-indigo-500 outline-none transition-all font-bold text-sm bg-slate-50/50" placeholder="Contoh: 090/ST/2026">
+                        <label class="text-xs font-bold text-slate-600 block ml-1">Nomor Surat Tugas</label>
+                        <input id="no-st" class="w-full px-5 py-3.5 rounded-lg border border-slate-200 focus:border-brand-500 outline-none transition-colors font-bold text-sm bg-slate-50/50" placeholder="Contoh: 090/ST/2026">
                         <div class="flex flex-col gap-2 mt-2">
-                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1">Upload Surat Tugas (PDF) <span class="text-slate-400 normal-case font-semibold">- opsional</span></label>
-                             <input type="file" id="file-st" accept=".pdf" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1">
+                             <label class="text-xs font-bold text-brand-500 ml-1">Upload Surat Tugas (PDF) <span class="text-slate-600 normal-case font-semibold">- opsional</span></label>
+                             <input type="file" id="file-st" accept=".pdf" class="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-600 border border-slate-100 rounded-md p-1">
                         </div>
                     </div>
                     <hr class="border-slate-100" />
                     <div class="space-y-2">
-                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] block ml-1">Nomor SPPD</label>
-                        <input id="no-sppd" class="w-full px-5 py-3.5 rounded-2xl border border-slate-200 focus:border-indigo-500 outline-none transition-all font-bold text-sm bg-slate-50/50" placeholder="Contoh: 090/SPPD/2026">
+                        <label class="text-xs font-bold text-slate-600 block ml-1">Nomor SPPD</label>
+                        <input id="no-sppd" class="w-full px-5 py-3.5 rounded-lg border border-slate-200 focus:border-brand-500 outline-none transition-colors font-bold text-sm bg-slate-50/50" placeholder="Contoh: 090/SPPD/2026">
                         <div class="flex flex-col gap-2 mt-2">
-                             <label class="text-[9px] font-bold text-indigo-500 uppercase ml-1">Upload SPPD (PDF) <span class="text-slate-400 normal-case font-semibold">- opsional</span></label>
-                             <input type="file" id="file-sppd" accept=".pdf" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1">
+                             <label class="text-xs font-bold text-brand-500 ml-1">Upload SPPD (PDF) <span class="text-slate-600 normal-case font-semibold">- opsional</span></label>
+                             <input type="file" id="file-sppd" accept=".pdf" class="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-600 border border-slate-100 rounded-md p-1">
                         </div>
                     </div>
                 </div>
@@ -78,10 +78,10 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
             reverseButtons: true,
             buttonsStyling: false,
             customClass: {
-                popup: 'rounded-[3rem] p-10 shadow-2xl border-none',
-                title: 'text-2xl font-black text-slate-800 tracking-tight',
-                confirmButton: 'bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-widest ml-4 transition-all',
-                cancelButton: 'bg-slate-100 hover:bg-slate-200 text-slate-500 px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all'
+                popup: 'rounded-lg p-10 shadow-lg border-none',
+                title: 'text-2xl font-bold text-slate-800 tracking-tight',
+                confirmButton: 'bg-brand-600 hover:bg-brand-700 text-white px-8 py-4 rounded-lg font-bold text-xs ml-4 transition-colors',
+                cancelButton: 'bg-slate-100 hover:bg-slate-200 text-slate-600 px-8 py-4 rounded-lg font-bold text-xs transition-colors'
             },
             preConfirm: () => {
                 const noST = (document.getElementById('no-st') as HTMLInputElement).value;
@@ -150,14 +150,14 @@ export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
             <button
                 onClick={handleReject}
                 disabled={isPending}
-                className="px-5 py-2.5 bg-white border border-red-100 text-red-500 rounded-2xl font-bold text-xs hover:bg-red-50 disabled:opacity-50 transition-all"
+                className="inline-flex min-h-11 items-center px-4 bg-white border border-red-100 text-red-700 rounded-md font-semibold text-sm hover:bg-red-50 disabled:opacity-50 transition-colors"
             >
                 <XCircle className="w-4 h-4 inline mr-2" /> Tolak
             </button>
             <button
                 onClick={handleApprove}
                 disabled={isPending}
-                className="px-6 py-2.5 bg-indigo-600 text-white rounded-2xl font-bold text-xs hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:bg-indigo-400 transition-all"
+                className="inline-flex min-h-11 items-center px-4 bg-brand-600 text-white rounded-md font-semibold text-sm hover:bg-brand-700 disabled:bg-brand-400 transition-colors"
             >
                 {isPending ? (
                     <Loader2 className="w-4 h-4 animate-spin inline mr-2" />

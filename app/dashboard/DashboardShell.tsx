@@ -1,0 +1,227 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
+import {
+    LayoutDashboard, FileText, Users, LogOut, Menu, X, Loader2,
+    Lock, ChevronDown, Building2, Map, Layers, History,
+} from "lucide-react";
+import { showToast } from "@/lib/swal";
+
+interface ShellUser {
+    nip: string;
+    nama: string;
+    jabatan: string;
+    role: string;
+    unitKerja: string;
+}
+
+const ADMIN = ["SUPERADMIN", "ADMIN_DINAS", "ADMIN_BIDANG"];
+
+const MENU = [
+    {
+        label: "Beranda",
+        items: [
+            { name: "Ringkasan", icon: LayoutDashboard, path: "/dashboard", roles: ADMIN },
+            { name: "Perjalanan Dinas", icon: FileText, path: "/dashboard/pengajuan", roles: null },
+        ],
+    },
+    {
+        label: "Keuangan",
+        items: [{ name: "History Anggaran", icon: History, path: "/dashboard/history-anggaran", roles: ADMIN }],
+    },
+    {
+        label: "Master Data",
+        items: [
+            { name: "Perangkat Daerah", icon: Building2, path: "/dashboard/master/perangkat-daerah", roles: ["SUPERADMIN"] },
+            { name: "Bidang", icon: Map, path: "/dashboard/master/bidang", roles: ["SUPERADMIN"] },
+            { name: "Sub Kegiatan", icon: Layers, path: "/dashboard/master/sub-kegiatan", roles: ["SUPERADMIN"] },
+            { name: "Pegawai", icon: Users, path: "/dashboard/master/pegawai", roles: ["SUPERADMIN"] },
+        ],
+    },
+];
+
+export default function DashboardShell({ user, children }: { user: ShellUser; children: React.ReactNode }) {
+    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const pathname = usePathname();
+    const router = useRouter();
+    const profileRef = useRef<HTMLDivElement>(null);
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
+    const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+    const closeSidebar = () => {
+        setIsSidebarOpen(false);
+        menuButtonRef.current?.focus();
+    };
+
+    useEffect(() => {
+        if (isSidebarOpen) closeButtonRef.current?.focus();
+    }, [isSidebarOpen]);
+
+    useEffect(() => {
+        if (!isSidebarOpen && !isProfileOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== "Escape") return;
+            if (isSidebarOpen) closeSidebar();
+            setIsProfileOpen(false);
+        };
+        const onClick = (e: MouseEvent) => {
+            if (!profileRef.current?.contains(e.target as Node)) setIsProfileOpen(false);
+        };
+        document.addEventListener("keydown", onKey);
+        document.addEventListener("mousedown", onClick);
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            document.removeEventListener("mousedown", onClick);
+        };
+    }, [isSidebarOpen, isProfileOpen]);
+
+    const handleLogout = async () => {
+        setIsLoggingOut(true);
+        try {
+            const res = await fetch("/api/logout", { method: "POST" });
+            if (!res.ok) throw new Error();
+            router.push("/login");
+            router.refresh();
+        } catch {
+            showToast("error", "Gagal keluar. Periksa koneksi lalu coba lagi.");
+            setIsLoggingOut(false);
+        }
+    };
+
+    const isActive = (path: string) =>
+        path === "/dashboard" ? pathname === path : pathname.startsWith(path);
+
+    return (
+        <div className="flex min-h-dvh bg-slate-100">
+            <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">
+                Lewati ke konten
+            </a>
+
+            {isSidebarOpen && (
+                <div className="fixed inset-0 z-40 bg-ink/60 lg:hidden" onClick={closeSidebar} aria-hidden="true" />
+            )}
+
+            <aside
+                className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink text-slate-300 transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:visible lg:translate-x-0 ${isSidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+            >
+                <div className="flex items-center gap-3 px-5 py-5">
+                    <Image src="/logo-sgu.png" alt="Lambang Kabupaten Sanggau" width={36} height={36} className="object-contain" />
+                    <div className="min-w-0">
+                        <p className="text-base font-bold leading-tight text-white">e-Perjadin</p>
+                        <p className="text-xs text-slate-400">Kabupaten Sanggau</p>
+                    </div>
+                    <button ref={closeButtonRef} type="button" onClick={closeSidebar} aria-label="Tutup menu" className="ml-auto flex size-11 items-center justify-center rounded-md hover:bg-ink-soft lg:hidden">
+                        <X className="size-5" />
+                    </button>
+                </div>
+
+                <nav aria-label="Menu utama" className="flex-1 overflow-y-auto px-3 pb-4">
+                    {MENU.map((group) => {
+                        const items = group.items.filter((i) => !i.roles || i.roles.includes(user.role));
+                        if (items.length === 0) return null;
+                        return (
+                            <div key={group.label} className="mt-5 first:mt-1">
+                                <p className="mb-1 px-3 text-xs text-slate-400">{group.label}</p>
+                                <ul className="space-y-0.5">
+                                    {items.map((item) => {
+                                        const active = isActive(item.path);
+                                        return (
+                                            <li key={item.path}>
+                                                <Link
+                                                    href={item.path}
+                                                    prefetch={false}
+                                                    onClick={() => setIsSidebarOpen(false)}
+                                                    aria-current={active ? "page" : undefined}
+                                                    className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors ${active ? "bg-brand-600 font-semibold text-white" : "font-medium hover:bg-ink-soft hover:text-white"}`}
+                                                >
+                                                    <item.icon className="size-[18px] shrink-0" aria-hidden="true" />
+                                                    {item.name}
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        );
+                    })}
+                </nav>
+
+                <div className="p-3">
+                    <button
+                        type="button"
+                        onClick={handleLogout}
+                        disabled={isLoggingOut}
+                        className="flex min-h-11 w-full items-center gap-3 rounded-md bg-white px-4 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-60"
+                    >
+                        {isLoggingOut ? <Loader2 className="size-[18px] animate-spin" /> : <LogOut className="size-[18px]" />}
+                        {isLoggingOut ? "Sedang keluar" : "Keluar"}
+                    </button>
+                </div>
+            </aside>
+
+            <div className="flex min-w-0 flex-1 flex-col">
+                <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:px-8">
+                    <button
+                        ref={menuButtonRef}
+                        type="button"
+                        onClick={() => setIsSidebarOpen(true)}
+                        aria-label="Buka menu"
+                        aria-expanded={isSidebarOpen}
+                        className="flex size-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 lg:hidden"
+                    >
+                        <Menu className="size-5" />
+                    </button>
+                    <p className="hidden min-w-0 truncate text-sm font-semibold text-slate-700 sm:block">{user.unitKerja}</p>
+
+                    <div className="relative ml-auto" ref={profileRef}>
+                        <button
+                            type="button"
+                            onClick={() => setIsProfileOpen(!isProfileOpen)}
+                            aria-expanded={isProfileOpen}
+                            aria-label={`Akun ${user.nama}`}
+                            className="flex min-h-11 max-w-72 items-center gap-3 rounded-md px-2 hover:bg-slate-100"
+                        >
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white" aria-hidden="true">
+                                {user.nama.charAt(0)}
+                            </span>
+                            <span className="hidden min-w-0 text-left md:block">
+                                <span className="block truncate text-sm font-semibold text-slate-900">{user.nama}</span>
+                                <span className="block truncate text-xs text-slate-600">{user.jabatan}</span>
+                            </span>
+                            <ChevronDown className={`size-4 shrink-0 text-slate-500 transition-transform ${isProfileOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                        </button>
+
+                        {isProfileOpen && (
+                            <div className="absolute right-0 mt-2 w-72 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+                                <dl className="space-y-2 px-3 py-2 text-sm">
+                                    <div>
+                                        <dt className="text-xs text-slate-600">NIP</dt>
+                                        <dd className="font-semibold text-slate-900">{user.nip}</dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-xs text-slate-600">Unit kerja</dt>
+                                        <dd className="font-semibold text-slate-900">{user.unitKerja}</dd>
+                                    </div>
+                                </dl>
+                                <Link
+                                    href="/dashboard/change-password"
+                                    prefetch={false}
+                                    onClick={() => setIsProfileOpen(false)}
+                                    className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                                >
+                                    <Lock className="size-4" aria-hidden="true" /> Ganti password
+                                </Link>
+                            </div>
+                        )}
+                    </div>
+                </header>
+                <main id="konten" className="flex-1 p-4 lg:p-8">{children}</main>
+            </div>
+        </div>
+    );
+}

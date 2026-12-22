@@ -1,92 +1,61 @@
 // app/dashboard/pengajuan/FilterSection.tsx
 "use client";
 
-import { Search, Filter as FilterIcon, Calendar } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { KeyboardEvent } from "react";
+
+const FIELD = "min-h-11 w-full rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-900";
 
 export default function FilterSection() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const nilai = (key: string) => searchParams.get(key) ?? "";
 
-    const handleFilterChange = (key: string, value: string) => {
-        const params = new URLSearchParams(searchParams.toString());
-        if (value && value !== "ALL") {
-            params.set(key, value);
-        } else {
-            params.delete(key);
+    const terapkan = (form: HTMLFormElement) => {
+        const params = new URLSearchParams();
+        for (const [key, value] of new FormData(form)) {
+            if (value) params.set(key, value.toString().trim());
         }
-        params.set("page", "1");
-        router.push(`/dashboard/pengajuan?${params.toString()}`);
+        router.push(`/dashboard/pengajuan?${params}`);
     };
 
     return (
-        <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                {/* Search Bar */}
-                <div className="md:col-span-5 relative">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input
-                        type="text"
-                        defaultValue={searchParams.get('q') || ''}
-                        onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-                            if (e.key === 'Enter') handleFilterChange('q', (e.target as HTMLInputElement).value);
-                        }}
-                        placeholder="Cari kegiatan (Lalu tekan Enter)..."
-                        className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all shadow-sm"
-                    />
-                </div>
-
-                {/* Status Filter */}
-                <div className="md:col-span-3 relative">
-                    <FilterIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <select
-                        onChange={(e) => handleFilterChange('status', e.target.value)}
-                        className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none appearance-none cursor-pointer shadow-sm"
-                        defaultValue={searchParams.get('status') || "ALL"}
-                    >
-                        <option value="ALL">Semua Status</option>
-                        <option value="PENGAJUAN">Draft Pengajuan</option>
-                        <option value="PERJALANAN_DINAS">Sedang Perjadin</option>
-                        <option value="PELAPORAN">Perlu Laporan</option>
-                        <option value="PENCAIRAN">Sudah Cair</option>
-                        <option value="DITOLAK">Ditolak</option>
-                    </select>
-                </div>
-
-                {/* Date From */}
-                <div className="md:col-span-2 relative">
-                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                    <input
-                        type="date"
-                        onChange={(e) => handleFilterChange('from', e.target.value)}
-                        defaultValue={searchParams.get('from') || ''}
-                        className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all shadow-sm"
-                    />
-                    <span className="absolute -top-2 left-4 px-1 bg-white text-[10px] font-bold text-slate-400 uppercase">Dari</span>
-                </div>
-
-                {/* Date To */}
-                <div className="md:col-span-2 relative">
-                    <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                    <input
-                        type="date"
-                        onChange={(e) => handleFilterChange('to', e.target.value)}
-                        defaultValue={searchParams.get('to') || ''}
-                        className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all shadow-sm"
-                    />
-                    <span className="absolute -top-2 left-4 px-1 bg-white text-[10px] font-bold text-slate-400 uppercase">Sampai</span>
+        <form
+            role="search"
+            onSubmit={(e) => { e.preventDefault(); terapkan(e.currentTarget); }}
+            className="grid gap-4 rounded-lg bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_10rem_10rem_auto] lg:items-end"
+        >
+            <div className="sm:col-span-2 lg:col-span-1">
+                <label htmlFor="filter-q" className="mb-1 block text-xs font-semibold text-slate-700">Cari kegiatan, nomor surat, atau tujuan</label>
+                <div className="flex gap-2">
+                    <input id="filter-q" name="q" type="search" defaultValue={nilai("q")} className={FIELD} />
+                    <button type="submit" aria-label="Cari" className="flex size-11 shrink-0 items-center justify-center rounded-md bg-ink text-white transition-colors hover:bg-ink-soft">
+                        <Search className="size-4" />
+                    </button>
                 </div>
             </div>
-
-            <div className="flex justify-end">
-                <button
-                    onClick={() => router.push('/dashboard/pengajuan')}
-                    className="text-slate-500 hover:text-indigo-600 px-4 py-2 font-bold text-xs uppercase tracking-widest transition-all"
-                >
-                    Reset Filter
-                </button>
+            <div>
+                <label htmlFor="filter-status" className="mb-1 block text-xs font-semibold text-slate-700">Status</label>
+                <select id="filter-status" name="status" defaultValue={nilai("status")} onChange={(e) => terapkan(e.currentTarget.form!)} className={FIELD}>
+                    <option value="">Semua status</option>
+                    <option value="PENGAJUAN">Pengajuan Baru</option>
+                    <option value="PERJALANAN_DINAS">Sedang Dinas</option>
+                    <option value="PELAPORAN">Perlu Laporan</option>
+                    <option value="PENCAIRAN">Selesai</option>
+                    <option value="DITOLAK">Ditolak</option>
+                </select>
             </div>
-        </div>
+            <div>
+                <label htmlFor="filter-from" className="mb-1 block text-xs font-semibold text-slate-700">Berangkat dari</label>
+                <input id="filter-from" name="from" type="date" defaultValue={nilai("from")} onBlur={(e) => { if (e.target.value !== nilai("from")) terapkan(e.currentTarget.form!); }} className={FIELD} />
+            </div>
+            <div>
+                <label htmlFor="filter-to" className="mb-1 block text-xs font-semibold text-slate-700">Sampai</label>
+                <input id="filter-to" name="to" type="date" defaultValue={nilai("to")} onBlur={(e) => { if (e.target.value !== nilai("to")) terapkan(e.currentTarget.form!); }} className={FIELD} />
+            </div>
+            <button type="button" onClick={() => router.push('/dashboard/pengajuan')} className="min-h-11 rounded-md px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+                Reset
+            </button>
+        </form>
     );
 }

@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Lock, User, Eye, EyeOff, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
+
+const INPUT = "min-h-12 w-full rounded-md border border-slate-400 bg-white px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-600 disabled:opacity-60";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -11,17 +14,11 @@ export default function LoginPage() {
     const [nip, setNip] = useState("");
     const [password, setPassword] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
-    const [loadingText, setLoadingText] = useState("Memverifikasi...");
-    const [loadingSuccess, setLoadingSuccess] = useState(false);
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
-
-
         setIsLoading(true);
-        setLoadingSuccess(false);
         setErrorMessage("");
-        setLoadingText("Memverifikasi...");
 
         try {
             const res = await fetch("/api/login", {
@@ -29,145 +26,57 @@ export default function LoginPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ nip, password }),
             });
-
-            const data = await res.json();
-
             if (res.ok) {
-                // ✅ Update ke success state
-                setLoadingSuccess(true);
-                setLoadingText("Login berhasil! Mengalihkan...");
-
-                // ✅ Redirect setelah animasi success
-                setTimeout(() => {
-                    router.push('/dashboard');
-                    setTimeout(() => router.refresh(), 50);
-                }, 1000);
-
-            } else {
-                setErrorMessage(data.message);
-                setIsLoading(false);
+                // tombol tetap "Memeriksa" sampai dashboard tampil
+                router.replace('/dashboard');
+                return;
             }
-        } catch (error) {
-            setErrorMessage("Terjadi kesalahan sistem.");
-            setIsLoading(false);
+            setErrorMessage((await res.json()).message);
+        } catch {
+            setErrorMessage("Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.");
         }
+        setIsLoading(false);
     };
 
     return (
-        <main className="min-h-screen bg-[#0f172a] flex items-center justify-center p-4 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-[30%] h-[30%] bg-indigo-600/10 blur-[120px] rounded-full" />
-            <div className="absolute bottom-0 left-0 w-[30%] h-[30%] bg-blue-600/10 blur-[120px] rounded-full" />
+        <main className="flex min-h-dvh items-center justify-center bg-ink p-4">
+            <div className="w-full max-w-md rounded-lg bg-white p-6 sm:p-10">
+                <Image src="/logo-sgu.png" alt="Lambang Kabupaten Sanggau" width={56} height={56} className="object-contain" priority />
+                <h1 className="mt-5 text-2xl font-bold text-slate-900">Masuk ke e-Perjadin</h1>
+                <p className="mt-1 text-sm text-slate-600">Gunakan NIP dan kata sandi Anda.</p>
 
-            {/* ✅ LOADING POPUP OVERLAY */}
-            {isLoading && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center animate-in fade-in duration-200">
-                    <div className="bg-slate-900/95 border border-white/10 rounded-3xl p-8 shadow-2xl max-w-sm w-full mx-4 animate-in zoom-in-95 duration-300">
-                        <div className="flex flex-col items-center text-center space-y-4">
-                            {loadingSuccess ? (
-                                <>
-                                    <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center animate-in zoom-in duration-300">
-                                        <CheckCircle className="w-10 h-10 text-green-500" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-xl font-bold text-white mb-2">Berhasil!</h3>
-                                        <p className="text-slate-300">{loadingText}</p>
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <div className="w-16 h-16 bg-indigo-500/20 rounded-full flex items-center justify-center">
-                                        <Loader2 className="w-10 h-10 text-indigo-500 animate-spin" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-xl font-bold text-white mb-2">Mohon Tunggu</h3>
-                                        <p className="text-slate-300 mb-4">{loadingText}</p>
-                                        <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden w-48 mx-auto">
-                                            <div className="h-full bg-indigo-500 rounded-full animate-pulse" style={{ width: '70%' }}></div>
-                                        </div>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            <div className="w-full max-w-md relative z-10">
-                <div className="bg-slate-900/50 backdrop-blur-2xl border border-white/10 p-8 md:p-10 rounded-[2.5rem] shadow-2xl">
-                    <div className="text-center mb-10">
-                        <div className="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/20">
-                            <Lock className="w-8 h-8 text-white" />
-                        </div>
-                        <h1 className="text-3xl font-bold text-white tracking-tight">Login Dashboard</h1>
-                    </div>
-
+                <div role="alert">
                     {errorMessage && (
-                        <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                            <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-                            <p className="text-sm text-red-200 leading-relaxed">{errorMessage}</p>
-                        </div>
+                        <p className="mt-6 flex items-start gap-3 rounded-md bg-brand-50 p-3 text-sm text-brand-800">
+                            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {errorMessage}
+                        </p>
                     )}
-
-                    <form onSubmit={handleLogin} className="space-y-6">
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-slate-300 ml-1">NIP Pegawai</label>
-                            <div className="relative">
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-                                <input
-                                    type="text"
-                                    required
-                                    disabled={isLoading}
-                                    value={nip}
-                                    onChange={(e) => setNip(e.target.value)}
-                                    className="w-full bg-slate-800/50 border border-white/5 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-slate-600 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                                    placeholder="Masukkan NIP Anda"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-slate-300 ml-1">Kata Sandi</label>
-                            <div className="relative">
-                                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-                                <input
-                                    type={showPassword ? "text" : "password"}
-                                    required
-                                    disabled={isLoading}
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full bg-slate-800/50 border border-white/5 rounded-2xl py-4 pl-12 pr-12 text-white placeholder:text-slate-600 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                                    placeholder="••••••••"
-                                />
-                                <button
-                                    type="button"
-                                    disabled={isLoading}
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors disabled:opacity-50"
-                                >
-                                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                                </button>
-                            </div>
-                        </div>
-
-
-                        {/* ✅ TOMBOL TETAP SAMA */}
-                        <button
-                            type="submit"
-                            disabled={isLoading}
-                            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 rounded-2xl shadow-xl shadow-indigo-500/10 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group"
-                        >
-                            <span>Masuk Sekarang</span>
-                            <svg
-                                className="w-5 h-5 transform group-hover:translate-x-1 transition-transform"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                            </svg>
-                        </button>
-                    </form>
                 </div>
+
+                <form onSubmit={handleLogin} className="mt-6 space-y-5">
+                    <div>
+                        <label htmlFor="nip" className="mb-1.5 block text-sm font-semibold text-slate-900">NIP</label>
+                        <input id="nip" name="nip" type="text" inputMode="numeric" autoComplete="username" required disabled={isLoading}
+                            value={nip} onChange={(e) => setNip(e.target.value)} className={INPUT} />
+                    </div>
+                    <div>
+                        <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-slate-900">Kata sandi</label>
+                        <div className="relative">
+                            <input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required disabled={isLoading}
+                                value={password} onChange={(e) => setPassword(e.target.value)} className={`${INPUT} pr-12`} />
+                            <button type="button" onClick={() => setShowPassword(!showPassword)}
+                                aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                                className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-md text-slate-600 hover:text-slate-900">
+                                {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" disabled={isLoading}
+                        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-brand-600 font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-70">
+                        {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                        {isLoading ? "Memeriksa" : "Masuk"}
+                    </button>
+                </form>
             </div>
         </main>
     );

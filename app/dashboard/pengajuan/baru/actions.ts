@@ -451,17 +451,12 @@ async function simpanRincianBiaya(tx: Tx, id: string, jumlahHari: number, dataPe
 export async function submitReporting(
     id: string,
     data: {
-        urlLaporan: string; // URL sudah di-upload sebelumnya
+        urlLaporan?: string; // opsional, URL sudah di-upload sebelumnya
         dataPegawai: DataPegawaiInput[];
     }
 ) {
     try {
         if (!(await getSession())) return { error: "Sesi berakhir, silakan login ulang." };
-
-        // VALIDASI: Semua URL harus sudah ada (sudah diupload di frontend)
-        if (!data.urlLaporan) {
-            return { error: "File laporan belum diunggah." };
-        }
 
         // Mulai transaksi database (hanya operasi DB, tanpa upload file)
         await prisma.$transaction(async (tx) => {

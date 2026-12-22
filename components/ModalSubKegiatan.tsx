@@ -80,34 +80,34 @@ export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialDat
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60">
+            <div className="bg-white rounded-lg shadow-lg w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
                 <div className="flex items-center justify-between p-6 border-b">
                     <h3 className="text-lg font-bold text-slate-900">{initialData ? 'Edit' : 'Tambah'} Sub Kegiatan</h3>
-                    <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors"><X className="w-5 h-5" /></button>
+                    <button onClick={onClose} aria-label="Tutup" className="inline-flex size-11 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"><X className="w-5 h-5" /></button>
                 </div>
 
                 <div className="p-6 space-y-4 overflow-y-auto">
                     {/* Filter Bidang */}
                     <div className="relative" ref={dropdownRef}>
-                        <label className="block text-xs font-bold text-slate-500 tracking-wider mb-1.5">Bidang Pelaksana</label>
-                        <div onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full px-4 py-2.5 border border-slate-200 rounded-xl flex items-center justify-between cursor-pointer text-sm hover:border-indigo-300 transition-all bg-slate-50/50">
-                            <span className={bidangId ? 'text-slate-900 font-medium' : 'text-slate-400'}>
+                        <label className="block text-xs font-bold text-slate-600 mb-1.5">Bidang Pelaksana</label>
+                        <button type="button" onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full text-left px-4 py-2.5 border border-slate-200 rounded-md flex items-center justify-between cursor-pointer text-sm hover:border-brand-300 transition-colors bg-slate-50/50">
+                            <span className={bidangId ? 'text-slate-900 font-medium' : 'text-slate-600'}>
                                 {selectedBidang ? `${selectedBidang.nama} (${selectedBidang.perangkatDaerah.nama})` : "Pilih Bidang..."}
                             </span>
-                            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
-                        </div>
+                            <ChevronDown className={`w-4 h-4 text-slate-600 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                        </button>
                         {isDropdownOpen && (
-                            <div className="absolute z-[110] w-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
+                            <div className="absolute z-[110] w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
                                 <div className="p-2 border-b bg-slate-50">
-                                    <input type="text" className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20" placeholder="Cari bidang..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} autoFocus />
+                                    <input type="text" className="w-full px-4 py-2 text-xs border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-brand-500/20" placeholder="Cari bidang..." aria-label="Cari bidang" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} autoFocus />
                                 </div>
                                 <div className="max-h-48 overflow-y-auto">
                                     {filteredBidang.map((b) => (
-                                        <div key={b.id} onClick={() => { setBidangId(b.id.toString()); setIsDropdownOpen(false); }} className={`px-4 py-2.5 text-sm hover:bg-indigo-50 cursor-pointer transition-colors ${bidangId === b.id.toString() ? 'bg-indigo-50 border-l-4 border-indigo-500' : ''}`}>
-                                            <div className="font-bold text-slate-700 leading-tight">{b.nama}</div>
-                                            <div className="text-[10px] text-slate-400 mt-1 font-medium">{b.perangkatDaerah.nama}</div>
-                                        </div>
+                                        <button type="button" key={b.id} onClick={() => { setBidangId(b.id.toString()); setIsDropdownOpen(false); }} className={`w-full text-left px-4 py-2.5 text-sm hover:bg-brand-50 cursor-pointer transition-colors ${bidangId === b.id.toString() ? 'bg-brand-50' : ''}`}>
+                                            <span className="block font-bold text-slate-700 leading-tight">{b.nama}</span>
+                                            <span className="block text-xs text-slate-600 mt-1 font-medium">{b.perangkatDaerah.nama}</span>
+                                        </button>
                                     ))}
                                 </div>
                             </div>
@@ -116,35 +116,35 @@ export default function ModalSubKegiatan({ isOpen, onClose, onSubmit, initialDat
 
                     {/* Kode Kegiatan */}
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 tracking-wider mb-1.5">Kode Rekening / Kegiatan</label>
+                        <label htmlFor="modal-sub-kegiatan-1" className="block text-xs font-bold text-slate-600 mb-1.5">Kode Rekening / Kegiatan</label>
                         <div className="relative">
-                            <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                            <input type="text" className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20" placeholder="Contoh: 5.1.02.01..." value={kodeKegiatan} onChange={(e) => setKodeKegiatan(e.target.value)} />
+                            <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
+                            <input id="modal-sub-kegiatan-1" type="text" className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20" placeholder="Contoh: 5.1.02.01..." value={kodeKegiatan} onChange={(e) => setKodeKegiatan(e.target.value)} />
                         </div>
                     </div>
 
                     {/* Pagu Anggaran */}
                     <div>
-                        <label className="block text-xs font-bold text-slate-500  tracking-wider mb-1.5">Pagu Anggaran</label>
+                        <label htmlFor="modal-sub-kegiatan-2" className="block text-xs font-bold text-slate-600  mb-1.5">Pagu Anggaran</label>
                         <div className="relative">
-                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">Rp</span>
-                            <input type="number" className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-indigo-500/20" placeholder="0" value={paguAnggaran} onChange={(e) => setPaguAnggaran(e.target.value)} />
+                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-600">Rp</span>
+                            <input id="modal-sub-kegiatan-2" type="number" className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-md text-sm font-mono focus:ring-2 focus:ring-brand-500/20" placeholder="0" value={paguAnggaran} onChange={(e) => setPaguAnggaran(e.target.value)} />
                         </div>
                     </div>
 
                     {/* Nama Sub Kegiatan */}
                     <div>
-                        <label className="block text-xs font-bold text-slate-500  tracking-wider mb-1.5">Nama Sub Kegiatan</label>
-                        <textarea className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 min-h-[100px]" placeholder="Masukkan deskripsi lengkap..." value={nama} onChange={(e) => setNama(e.target.value)} />
+                        <label htmlFor="modal-sub-kegiatan-3" className="block text-xs font-bold text-slate-600  mb-1.5">Nama Sub Kegiatan</label>
+                        <textarea id="modal-sub-kegiatan-3" className="w-full px-4 py-2.5 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20 min-h-[100px]" placeholder="Masukkan deskripsi lengkap..." value={nama} onChange={(e) => setNama(e.target.value)} />
                     </div>
                 </div>
 
                 <div className="p-6 bg-slate-50 border-t flex gap-3">
-                    <button onClick={onClose} className="flex-1 px-4 py-2.5 text-slate-600 font-bold text-sm hover:bg-slate-200 rounded-xl transition-colors">Batal</button>
+                    <button onClick={onClose} className="flex-1 px-4 py-2.5 text-slate-600 font-bold text-sm hover:bg-slate-200 rounded-md transition-colors">Batal</button>
                     <button
                         disabled={loading || !nama || !bidangId || !kodeKegiatan}
                         onClick={() => onSubmit({ nama, bidangId, kodeKegiatan, paguAnggaran: parseFloat(paguAnggaran) })}
-                        className="flex-1 px-4 py-2.5 bg-indigo-600 text-white font-bold text-sm rounded-xl hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-indigo-200 transition-all"
+                        className="flex-1 px-4 py-2.5 bg-brand-600 text-white font-bold text-sm rounded-md hover:bg-brand-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
                     >
                         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Simpan Data'}
                     </button>

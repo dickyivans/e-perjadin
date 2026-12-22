@@ -1,316 +1,245 @@
 // app/dashboard/page.tsx
-import { prisma } from "@/lib/prisma";
-import {
-    FileText,
-    CheckCircle2,
-    TrendingUp,
-    MapPin,
-    Wallet,
-    Calendar,
-    ArrowUpRight,
-    AlertCircle,
-    Building2,
-    PieChart,
-    Users,
-    ChevronRight
-} from 'lucide-react';
-import { getSession } from "@/lib/auth";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Prisma } from "@prisma/client";
+import { Plane, Wallet } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
+import { getDisplayStatus, whereDisplayStatus } from "@/lib/utils";
+import { StatusBadge } from "@/components/StatusBadge";
 
-// Define interfaces to replace 'any'
-interface SubKegiatanData {
-    nama: string;
-    kodeKegiatan: string;
-    paguAnggaran: Prisma.Decimal | number;
-    paguTerpakai: Prisma.Decimal | number;
-}
+const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+const persen = (pakai: number, pagu: number) => (pagu > 0 ? (pakai / pagu) * 100 : 0);
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
-interface BidangWithSubKegiatan {
-    id: number;
-    nama: string;
-    subKegiatan: {
-        paguAnggaran: Prisma.Decimal | number;
-        paguTerpakai: Prisma.Decimal | number;
-    }[];
-}
+const TINDAKAN = {
+    id: true, uraianKegiatan: true, status: true, tglMulai: true, tglSelesai: true, urlLaporan: true,
+    tujuan: { select: { namaKota: true } },
+} satisfies Prisma.PengajuanSelect;
+
+const BIDANG = {
+    nama: true,
+    subKegiatan: { select: { nama: true, kodeKegiatan: true, paguAnggaran: true, paguTerpakai: true } },
+} satisfies Prisma.BidangSelect;
 
 export default async function DashboardPage() {
     const session = await getSession();
     if (!session) redirect("/login?expired=1");
 
-    const hariIni = new Date();
+    const tahun = new Date().getFullYear();
     const isUpperAdmin = session.role === "ADMIN_DINAS" || session.role === "SUPERADMIN";
-    const isAdminBidang = session.role === "ADMIN_BIDANG";
 
-    let namaBidang = "";
-    if (isAdminBidang && session.bidangId) {
-        const bidang = await prisma.bidang.findUnique({
-            where: { id: session.bidangId },
-            select: { nama: true }
+    const where: Prisma.PengajuanWhereInput = isUpperAdmin
+        ? { perangkatDaerahId: session.perangkatDaerahId }
+        : session.role === "ADMIN_BIDANG" && session.bidangId
+            ? { subKegiatan: { bidangId: session.bidangId } }
+            : { pegawai: { some: { pegawaiNip: session.nip } } };
+
+    // Query Prisma baru jalan saat di-await, jadi ketiganya tetap paralel di Promise.all
+    const qPengajuan = prisma.pengajuan.findMany({
+            where,
+            select: { status: true, tglMulai: true, tglSelesai: true, urlLaporan: true },
         });
-        namaBidang = bidang?.nama || "";
-    }
+    const qTindakan = prisma.pengajuan.findMany({
+            where: {
+                AND: [where, {
+                    OR: [whereDisplayStatus("PENGAJUAN"), whereDisplayStatus("PELAPORAN")],
+                }],
+            },
+            orderBy: { tglMulai: "asc" },
+            take: 6,
+            select: TINDAKAN,
+        }) as unknown as Promise<Prisma.PengajuanGetPayload<{ select: typeof TINDAKAN }>[]>;
+    const qBidang = prisma.bidang.findMany({
+            where: isUpperAdmin ? { perangkatDaerahId: session.perangkatDaerahId } : { id: session.bidangId ?? 0 },
+            orderBy: { nama: "asc" },
+            select: BIDANG,
+        }) as unknown as Promise<Prisma.BidangGetPayload<{ select: typeof BIDANG }>[]>;
+    const [pengajuan, tindakan, bidang] = await Promise.all([qPengajuan, qTindakan, qBidang]);
 
-    // 1. QUERY DATA PENGAJUAN (Type-safe mapping)
-    const wherePengajuan: Prisma.PengajuanWhereInput = {};
-    if (isAdminBidang && session.bidangId) {
-        wherePengajuan.subKegiatan = { bidangId: session.bidangId };
-    } else if (isUpperAdmin) {
-        wherePengajuan.perangkatDaerahId = session.perangkatDaerahId;
-    } else {
-        wherePengajuan.pegawai = { some: { pegawaiNip: session.nip } };
-    }
+    // Admin dinas melihat per bidang, admin bidang melihat per sub kegiatan
+    const baris = isUpperAdmin
+        ? bidang.map((b) => ({
+            nama: b.nama,
+            kode: `${b.subKegiatan.length} sub kegiatan`,
+            pagu: b.subKegiatan.reduce((t, s) => t + Number(s.paguAnggaran), 0),
+            pakai: b.subKegiatan.reduce((t, s) => t + Number(s.paguTerpakai), 0),
+        }))
+        : bidang.flatMap((b) => b.subKegiatan).map((s) => ({
+            nama: s.nama,
+            kode: s.kodeKegiatan,
+            pagu: Number(s.paguAnggaran),
+            pakai: Number(s.paguTerpakai),
+        }));
 
-    const allPengajuan = await prisma.pengajuan.findMany({
-        where: wherePengajuan,
-        select: { status: true, tglSelesai: true, urlLaporan: true }
-    });
+    const totalPagu = baris.reduce((t, b) => t + b.pagu, 0);
+    const totalPakai = baris.reduce((t, b) => t + b.pakai, 0);
+    const serapan = persen(totalPakai, totalPagu);
 
-    // 2. QUERY DATA ANGGARAN & STRUKTUR
-    let totalPagu = 0;
-    let totalRealisasi = 0;
-
-    // Union type for the two possible data structures
-    let financialData: (BidangWithSubKegiatan | SubKegiatanData)[] = [];
-
-    if (isUpperAdmin) {
-        const data = await prisma.bidang.findMany({
-            where: { perangkatDaerahId: session.perangkatDaerahId },
-            include: {
-                subKegiatan: {
-                    select: { paguAnggaran: true, paguTerpakai: true }
-                }
-            }
-        });
-        financialData = data as BidangWithSubKegiatan[];
-
-        data.forEach(b => {
-            b.subKegiatan.forEach((sk) => {
-                totalPagu += Number(sk.paguAnggaran);
-                totalRealisasi += Number(sk.paguTerpakai);
-            });
-        });
-    } else {
-        const data = await prisma.subKegiatan.findMany({
-            where: { bidangId: session.bidangId || 0 },
-            select: {
-                nama: true,
-                kodeKegiatan: true,
-                paguAnggaran: true,
-                paguTerpakai: true
-            }
-        });
-        financialData = data as SubKegiatanData[];
-
-        data.forEach(sk => {
-            totalPagu += Number(sk.paguAnggaran);
-            totalRealisasi += Number(sk.paguTerpakai);
-        });
-    }
-
-    const sisaPagu = totalPagu - totalRealisasi;
-
-    // Logic Counter Status
-    const counts = allPengajuan.reduce((acc, curr) => {
-        if (curr.status === 'PERJALANAN_DINAS' && hariIni > new Date(curr.tglSelesai) && !curr.urlLaporan) {
-            acc.PELAPORAN++;
-        } else {
-            const key = curr.status as keyof typeof acc;
-            if (key in acc) {
-                acc[key]++;
-            }
+    const jumlah: Record<string, number> = {};
+    const perBulan = BULAN.map((nama) => ({ nama, selesai: 0, lainnya: 0 }));
+    for (const p of pengajuan) {
+        const status = getDisplayStatus(p);
+        jumlah[status] = (jumlah[status] ?? 0) + 1;
+        if (status !== "DITOLAK" && p.tglMulai.getFullYear() === tahun) {
+            perBulan[p.tglMulai.getMonth()][status === "PENCAIRAN" ? "selesai" : "lainnya"]++;
         }
-        return acc;
-    }, { PENGAJUAN: 0, PERJALANAN_DINAS: 0, PELAPORAN: 0, PENCAIRAN: 0, DITOLAK: 0 });
-
-    const stats = [
-        { label: 'Pengajuan', value: counts.PENGAJUAN, icon: FileText, color: 'text-blue-600', bg: 'bg-blue-50' },
-        { label: 'Sedang Dinas', value: counts.PERJALANAN_DINAS, icon: MapPin, color: 'text-amber-600', bg: 'bg-amber-50' },
-        { label: 'Perlu Laporan', value: counts.PELAPORAN, icon: AlertCircle, color: 'text-red-600', bg: 'bg-red-50' },
-        { label: 'Selesai', value: counts.PENCAIRAN, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-    ];
+    }
+    const puncak = Math.max(1, ...perBulan.map((b) => b.selesai + b.lainnya));
 
     return (
-        <div className="space-y-8 pb-10">
-            {/* Header */}
-            <div className="flex justify-between items-end">
-                <div>
-                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">
-                        {isUpperAdmin ? "Panel Kendali Dinas" : `Dashboard ${namaBidang}`}
-                    </h1>
-                    <p className="text-slate-500 font-medium">
-                        {isUpperAdmin
-                            ? "Ringkasan performa anggaran seluruh bidang."
-                            : "Detail pagu dan realisasi sub-kegiatan bidang Anda."}
-                    </p>
-                </div>
-                <div className="hidden md:flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-slate-200 shadow-sm text-sm font-bold text-slate-700">
-                    <Calendar className="w-4 h-4 text-indigo-500" />
-                    Februari 2026
-                </div>
-            </div>
+        <div className="mx-auto max-w-7xl space-y-4">
+            <h1 className="text-xl font-bold text-slate-900">
+                {isUpperAdmin ? "Ringkasan Dinas" : `Ringkasan ${bidang[0]?.nama ?? ""}`}
+            </h1>
 
-            {/* Financial Overview Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {[
-                    { label: 'TOTAL PAGU BIDANG', val: totalPagu, icon: Wallet, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-                    { label: 'TOTAL REALISASI', val: totalRealisasi, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-                    { label: 'SISA ANGGARAN', val: sisaPagu, icon: PieChart, color: 'text-slate-600', bg: 'bg-slate-50' },
-                ].map((item, i) => (
-                    <div key={i} className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-5">
-                        <div className={`w-14 h-14 ${item.bg} ${item.color} rounded-2xl flex items-center justify-center`}>
-                            <item.icon className="w-7 h-7" />
+            <section aria-labelledby="judul-perjalanan" className="space-y-4">
+                <Strip id="judul-perjalanan" icon={Plane} judul="Perjalanan Dinas" metrik={[
+                    ["Pengajuan", jumlah.PENGAJUAN ?? 0],
+                    ["Sedang dinas", jumlah.PERJALANAN_DINAS ?? 0],
+                    ["Perlu laporan", jumlah.PELAPORAN ?? 0],
+                    ["Selesai", jumlah.PENCAIRAN ?? 0],
+                    ["Ditolak", jumlah.DITOLAK ?? 0],
+                ]} />
+
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+                    <div className="rounded-lg bg-white p-5 lg:col-span-3">
+                        <div className="mb-3 flex items-center justify-between gap-4">
+                            <h3 className="text-sm font-semibold text-slate-900">Menunggu tindakan</h3>
+                            <Link href="/dashboard/pengajuan" prefetch={false} className="text-sm font-semibold text-brand-700 hover:underline">Lihat semua</Link>
                         </div>
-                        <div>
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{item.label}</p>
-                            <p className="text-xl font-black text-slate-900">Rp {item.val.toLocaleString('id-ID')}</p>
-                        </div>
+                        {tindakan.length === 0 ? (
+                            <p className="py-10 text-center text-sm text-slate-600">
+                                Tidak ada yang menunggu. Pengajuan baru dan laporan yang belum dikirim akan muncul di sini.
+                            </p>
+                        ) : (
+                            <ul className="divide-y divide-slate-100">
+                                {tindakan.map((p) => (
+                                    <li key={p.id}>
+                                        <Link href={`/dashboard/pengajuan/${p.id}`} prefetch={false} className="flex flex-col gap-2 rounded-md px-2 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-4">
+                                            <span className="min-w-0 flex-1">
+                                                <span className="line-clamp-1 text-sm font-semibold text-slate-900">{p.uraianKegiatan}</span>
+                                                <span className="text-xs text-slate-600">
+                                                    {p.tujuan.map((t) => t.namaKota).join(", ")}, {p.tglMulai.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                                                </span>
+                                            </span>
+                                            <span><StatusBadge status={getDisplayStatus(p)} /></span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
-                ))}
-            </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Kolom Kiri: Progress Serapan */}
-                <div className="lg:col-span-1 space-y-6">
-                    <div className="bg-[#0f172a] p-8 rounded-[2.5rem] text-white shadow-xl">
-                        <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
-                            <Building2 className="w-5 h-5 text-indigo-400" />
-                            Persentase Serapan
-                        </h3>
-                        <div className="space-y-6">
-                            {financialData.slice(0, 4).map((item, i) => {
-                                let itemPagu = 0;
-                                let itemPakai = 0;
-                                let namaItem = "";
-
-                                if ('subKegiatan' in item) {
-                                    // It's BidangWithSubKegiatan (Admin Dinas view)
-                                    itemPagu = item.subKegiatan.reduce((a, b) => a + Number(b.paguAnggaran), 0);
-                                    itemPakai = item.subKegiatan.reduce((a, b) => a + Number(b.paguTerpakai), 0);
-                                    namaItem = item.nama;
-                                } else {
-                                    // It's SubKegiatanData (Admin Bidang view)
-                                    itemPagu = Number(item.paguAnggaran);
-                                    itemPakai = Number(item.paguTerpakai);
-                                    namaItem = item.nama;
-                                }
-
-                                const pct = itemPagu > 0 ? (itemPakai / itemPagu) * 100 : 0;
-
+                    <div className="flex flex-col rounded-lg bg-white p-5 lg:col-span-2">
+                        <h3 className="text-sm font-semibold text-slate-900">Perjalanan per bulan, {tahun}</h3>
+                        <ol className="mt-5 flex min-h-48 flex-1 items-end gap-1.5">
+                            {perBulan.map((b) => {
+                                const total = b.selesai + b.lainnya;
                                 return (
-                                    <div key={i} className="space-y-2">
-                                        <div className="flex justify-between text-[11px] font-bold uppercase tracking-tight">
-                                            <span className="text-slate-400 truncate w-40">{namaItem}</span>
-                                            <span className="text-indigo-400">{pct.toFixed(1)}%</span>
-                                        </div>
-                                        <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                                            <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${pct}%` }}></div>
-                                        </div>
-                                    </div>
+                                    <li key={b.nama} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1 text-xs text-slate-600">
+                                        <span className="sr-only">{b.nama}: {b.selesai} selesai, {b.lainnya} berjalan</span>
+                                        <span aria-hidden="true" className="font-semibold text-slate-900">{total || ""}</span>
+                                        <span aria-hidden="true" className="flex w-full max-w-5 flex-col overflow-hidden rounded-sm" style={{ height: `${(total / puncak) * 75}%` }}>
+                                            <span className="bg-slate-400" style={{ flex: b.lainnya }} />
+                                            <span className="bg-brand-600" style={{ flex: b.selesai }} />
+                                        </span>
+                                        <span aria-hidden="true">{b.nama}</span>
+                                    </li>
                                 );
                             })}
+                        </ol>
+                        <div className="mt-4 flex gap-5 text-xs text-slate-700" aria-hidden="true">
+                            <span className="flex items-center gap-2"><span className="h-2 w-4 rounded-sm bg-brand-600" /> Selesai</span>
+                            <span className="flex items-center gap-2"><span className="h-2 w-4 rounded-sm bg-slate-400" /> Berjalan</span>
                         </div>
-                    </div>
-
-                    {/* Quick Insight Card */}
-                    <div className="bg-indigo-600 p-8 rounded-[2.5rem] text-white relative overflow-hidden">
-                        <div className="relative z-10">
-                            <h3 className="font-bold text-lg mb-2">Informasi</h3>
-                            <p className="text-indigo-100 text-xs leading-relaxed">
-                                {isAdminBidang
-                                    ? `Bidang Anda memiliki ${financialData.length} Sub Kegiatan aktif. Pastikan semua SPJ telah diinput ke sistem.`
-                                    : "Gunakan menu laporan untuk mendownload rekapitulasi per bidang secara kolektif."
-                                }
-                            </p>
-                        </div>
-                        <ArrowUpRight className="absolute -top-6 -right-6 w-24 h-24 text-white opacity-10" />
                     </div>
                 </div>
+            </section>
 
-                {/* Kolom Kanan: Stats Utama & Tabel Detail Sub Kegiatan */}
-                <div className="lg:col-span-2 space-y-8">
-                    {/* Status Counters */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        {stats.map((stat, idx) => (
-                            <div key={idx} className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
-                                <div className={`w-10 h-10 ${stat.bg} ${stat.color} rounded-xl flex items-center justify-center mb-3`}>
-                                    <stat.icon className="w-5 h-5" />
-                                </div>
-                                <p className="text-[9px] font-black text-slate-400 uppercase tracking-wider">{stat.label}</p>
-                                <p className="text-2xl font-black text-slate-900">{stat.value}</p>
-                            </div>
-                        ))}
+            <section aria-labelledby="judul-anggaran" className="space-y-4">
+                <Strip id="judul-anggaran" icon={Wallet} judul="Anggaran" metrik={[
+                    ["Pagu", rupiah(totalPagu)],
+                    ["Realisasi", rupiah(totalPakai)],
+                    ["Sisa", rupiah(totalPagu - totalPakai)],
+                ]} />
+
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+                    <div className="rounded-lg bg-white p-5">
+                        <h3 className="text-sm font-semibold text-slate-900">Serapan anggaran</h3>
+                        <svg viewBox="0 0 200 112" className="mx-auto mt-6 w-full max-w-60" role="img" aria-label={`Serapan ${serapan.toFixed(1)} persen dari pagu`}>
+                            <path d="M14 100a86 86 0 0 1 172 0" fill="none" strokeWidth="18" className="stroke-slate-200" />
+                            <path d="M14 100a86 86 0 0 1 172 0" fill="none" strokeWidth="18" pathLength="100" strokeDasharray={`${Math.min(serapan, 100)} 100`} className="stroke-brand-600" />
+                            <text x="100" y="98" textAnchor="middle" className="fill-slate-900 text-3xl font-bold">{serapan.toFixed(1)}%</text>
+                        </svg>
                     </div>
 
-                    {/* TABEL DETAIL PAGU (Hanya untuk Admin Bidang) */}
-                    {isAdminBidang && (
-                        <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
-                            <div className="p-6 border-b border-slate-50 flex justify-between items-center">
-                                <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                                    <FileText className="w-5 h-5 text-indigo-500" />
-                                    Rincian Pagu Sub Kegiatan
-                                </h3>
-                                <span className="text-[10px] bg-slate-100 px-3 py-1 rounded-full font-bold text-slate-500 uppercase">
-                                    {financialData.length} Kegiatan
-                                </span>
-                            </div>
+                    <div className="rounded-lg bg-white p-5 lg:col-span-3">
+                        <h3 className="mb-3 text-sm font-semibold text-slate-900">{isUpperAdmin ? "Realisasi per bidang" : "Realisasi per sub kegiatan"}</h3>
+                        {baris.length === 0 ? (
+                            <p className="py-10 text-center text-sm text-slate-600">Belum ada pagu. Pagu diisi oleh Superadmin di Master Data, Sub Kegiatan.</p>
+                        ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full text-left border-collapse">
-                                    <thead>
-                                    <tr className="bg-slate-50/50">
-                                        <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Sub Kegiatan</th>
-                                        <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Pagu</th>
-                                        <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Realisasi</th>
-                                        <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Sisa</th>
-                                    </tr>
+                                <table className="w-full min-w-[640px] text-left text-sm">
+                                    <thead className="bg-slate-100 text-xs text-slate-700">
+                                        <tr>
+                                            <th scope="col" className="rounded-l-sm px-3 py-2.5 font-semibold">{isUpperAdmin ? "Bidang" : "Sub kegiatan"}</th>
+                                            <th scope="col" className="px-3 py-2.5 font-semibold">Serapan</th>
+                                            <th scope="col" className="px-3 py-2.5 text-right font-semibold">Pagu</th>
+                                            <th scope="col" className="px-3 py-2.5 text-right font-semibold">Realisasi</th>
+                                            <th scope="col" className="rounded-r-sm px-3 py-2.5 text-right font-semibold">Sisa</th>
+                                        </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-50">
-                                    {(financialData as SubKegiatanData[]).map((sub, i) => {
-                                        const sisa = Number(sub.paguAnggaran) - Number(sub.paguTerpakai);
-                                        return (
-                                            <tr key={i} className="hover:bg-slate-50/50 transition-colors group">
-                                                <td className="px-6 py-4">
-                                                    <p className="text-sm font-bold text-slate-700 group-hover:text-indigo-600 transition-colors">{sub.nama}</p>
-                                                    <p className="text-[10px] text-slate-400 font-mono mt-0.5">{sub.kodeKegiatan}</p>
-                                                </td>
-                                                <td className="px-6 py-4 text-right text-sm font-medium text-slate-600">
-                                                    {Number(sub.paguAnggaran).toLocaleString('id-ID')}
-                                                </td>
-                                                <td className="px-6 py-4 text-right text-sm font-bold text-emerald-600">
-                                                    {Number(sub.paguTerpakai).toLocaleString('id-ID')}
-                                                </td>
-                                                <td className="px-6 py-4 text-right text-sm font-bold text-slate-900">
-                                                    {sisa.toLocaleString('id-ID')}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
+                                    <tbody className="divide-y divide-slate-100">
+                                        {baris.map((b) => {
+                                            const pct = persen(b.pakai, b.pagu);
+                                            return (
+                                                <tr key={b.nama + b.kode}>
+                                                    <td className="px-3 py-3">
+                                                        <p className="font-semibold text-slate-900">{b.nama}</p>
+                                                        <p className="text-xs text-slate-600">{b.kode}</p>
+                                                    </td>
+                                                    <td className="px-3 py-3">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="h-2 w-20 overflow-hidden rounded-sm bg-slate-200" aria-hidden="true">
+                                                                <span className="block h-full bg-brand-600" style={{ width: `${Math.min(pct, 100)}%` }} />
+                                                            </span>
+                                                            <span className="text-xs font-semibold text-slate-900">{pct.toFixed(1)}%</span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-3 py-3 text-right text-slate-700">{rupiah(b.pagu)}</td>
+                                                    <td className="whitespace-nowrap px-3 py-3 text-right text-slate-700">{rupiah(b.pakai)}</td>
+                                                    <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-900">{rupiah(b.pagu - b.pakai)}</td>
+                                                </tr>
+                                            );
+                                        })}
                                     </tbody>
                                 </table>
                             </div>
-                        </div>
-                    )}
-
-                    {/* Jika Admin Dinas, tampilkan Ringkasan Bidang saja */}
-                    {isUpperAdmin && (
-                        <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 flex items-center justify-between">
-                            <div className="flex items-center gap-5">
-                                <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center">
-                                    <Users className="w-6 h-6" />
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-slate-800">Monitoring SDM Dinas</h4>
-                                    <p className="text-xs text-slate-500">Lihat seluruh aktivitas pegawai di semua bidang.</p>
-                                </div>
-                            </div>
-                            <button className="flex items-center gap-2 text-sm font-bold text-indigo-600 hover:gap-3 transition-all">
-                                Buka Rekapitulasi <ChevronRight className="w-4 h-4" />
-                            </button>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>
+            </section>
+        </div>
+    );
+}
+
+function Strip({ id, icon: Icon, judul, metrik }: { id: string; icon: LucideIcon; judul: string; metrik: [string, string | number][] }) {
+    return (
+        <div className="flex flex-col gap-4 rounded-lg bg-white px-5 py-4 xl:flex-row xl:items-center">
+            <div className="flex items-center gap-3">
+                <span className="flex size-9 items-center justify-center rounded-full bg-brand-600 text-white" aria-hidden="true"><Icon className="size-[18px]" /></span>
+                <h2 id={id} className="text-base font-semibold text-slate-900">{judul}</h2>
             </div>
+            <dl className="flex flex-wrap gap-x-6 gap-y-2 xl:ml-auto xl:gap-x-0 xl:divide-x xl:divide-slate-200">
+                {metrik.map(([label, nilai]) => (
+                    <div key={label} className="flex items-baseline gap-2 xl:px-5 xl:last:pr-0">
+                        <dt className="text-xs text-slate-600">{label}</dt>
+                        <dd className="whitespace-nowrap text-lg font-bold tabular-nums text-slate-900">{nilai}</dd>
+                    </div>
+                ))}
+            </dl>
         </div>
     );
 }

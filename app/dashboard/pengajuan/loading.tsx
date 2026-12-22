@@ -5,8 +5,8 @@ export default function Loading() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div className="space-y-2">
-                    <div className="h-8 w-48 bg-slate-200 animate-pulse rounded-md"></div>
-                    <div className="h-4 w-96 bg-slate-100 animate-pulse rounded-md"></div>
+                    <div className="h-8 w-48 bg-slate-200 rounded-md"></div>
+                    <div className="h-4 w-96 bg-slate-100 rounded-md"></div>
                 </div>
             </div>
             <TableSkeleton columnCount={7} rowCount={8} />

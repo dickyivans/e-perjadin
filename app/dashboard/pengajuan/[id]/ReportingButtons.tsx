@@ -170,21 +170,16 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
 
     // Fungsi submit
     const handleSubmit = async () => {
-        if (!fileLpd && !isEdit) {
-            showToast('error', 'File LPD wajib diunggah');
-            return;
-        }
-
         startTransition(async () => {
             try {
                 Swal.fire({
                     title: 'Memproses Data...',
-                    html: '<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest animate-pulse">Sedang mengunggah berkas...</p>',
+                    html: '<p class="text-xs font-bold text-slate-600">Sedang mengunggah berkas...</p>',
                     didOpen: () => Swal.showLoading(),
                     allowOutsideClick: false
                 });
 
-                // Mode edit: file laporan opsional, kosong = pakai yang lama
+                // File laporan opsional; di mode edit, kosong = pakai yang lama
                 const urlLpd = fileLpd ? await uploadFile(fileLpd) : undefined;
 
                 // Proses data untuk setiap pegawai
@@ -255,7 +250,7 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                 const res = isEdit
                     ? await updateReporting(id, { urlLaporan: urlLpd, dataPegawai: dataPegawai as any })
                     : await submitReporting(id, {
-                    urlLaporan: urlLpd as string,
+                    urlLaporan: urlLpd,
                     dataPegawai: dataPegawai as any // Type assertion sementara sampai actions.ts diupdate
                 });
 
@@ -292,24 +287,24 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                     setIsOpen(true);
                 }}
                 disabled={isPending}
-                className="px-6 py-2.5 bg-indigo-600 text-white rounded-full font-bold text-sm shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all flex items-center gap-2 disabled:opacity-50"
+                className={`inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors disabled:opacity-50 ${isEdit ? "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50" : "bg-brand-600 text-white hover:bg-brand-700"}`}
             >
                 {isPending ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
-                {isEdit ? 'Edit Laporan' : 'Lengkapi Laporan'}
+                {isEdit ? 'Edit laporan' : 'Lengkapi laporan'}
             </button>
 
             {isOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-4xl rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 animate-in fade-in duration-300">
+                    <div className="bg-white w-full max-w-4xl rounded-lg shadow-lg overflow-hidden flex flex-col max-h-[90vh]">
 
                         {/* HEADER & STEPS INDICATOR */}
                         <div className="px-8 pt-8 pb-6 border-b border-slate-100 bg-slate-50/50">
                             <div className="flex justify-between items-center mb-8">
                                 <div>
-                                    <h2 className="text-2xl font-black text-slate-800">Pelaporan Kegiatan</h2>
-                                    <p className="text-xs text-slate-500 font-medium">Lengkapi rincian biaya riil perjalanan dinas</p>
+                                    <h2 className="text-2xl font-bold text-slate-800">Pelaporan Kegiatan</h2>
+                                    <p className="text-xs text-slate-600 font-medium">Lengkapi rincian biaya riil perjalanan dinas</p>
                                     {step >= 2 && step <= 4 && (
-                                        <div className="mt-2 flex items-center gap-2 text-indigo-600">
+                                        <div className="mt-2 flex items-center gap-2 text-brand-600">
                                             <User size={14} />
                                             <span className="text-xs font-bold">
                                                 {currentPegawai.nama} ({currentPegawaiIndex + 1}/{pegawai.length})
@@ -319,9 +314,9 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                                 </div>
                                 <button
                                     onClick={() => setIsOpen(false)}
-                                    className="p-2 hover:bg-slate-200 rounded-full transition-colors"
+                                    aria-label="Tutup" className="inline-flex size-11 items-center justify-center hover:bg-slate-200 rounded-full transition-colors"
                                 >
-                                    <X size={20} className="text-slate-400" />
+                                    <X size={20} className="text-slate-600" />
                                 </button>
                             </div>
 
@@ -329,7 +324,7 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                             <div className="relative flex justify-between items-center">
                                 <div className="absolute top-1/2 left-0 w-full h-0.5 bg-slate-200 -translate-y-1/2 z-0" />
                                 <div
-                                    className="absolute top-1/2 left-0 h-0.5 bg-indigo-500 -translate-y-1/2 z-0 transition-all duration-500"
+                                    className="absolute top-1/2 left-0 h-0.5 bg-brand-500 -translate-y-1/2 z-0 transition-colors duration-200"
                                     style={{ width: `${((step - 1) / (steps.length - 1)) * 100}%` }}
                                 />
 
@@ -340,12 +335,12 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
 
                                     return (
                                         <div key={s.id} className="relative z-10 flex flex-col items-center gap-2">
-                                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 shadow-md ${isCurrent ? 'bg-indigo-600 text-white scale-110 ring-4 ring-indigo-100' :
-                                                    isActive ? 'bg-indigo-500 text-white' : 'bg-white text-slate-400 border border-slate-200'
+                                            <div className={`w-10 h-10 rounded-md flex items-center justify-center transition-colors duration-300 ${isCurrent ? 'bg-brand-600 text-white ring-4 ring-brand-100' :
+                                                    isActive ? 'bg-brand-500 text-white' : 'bg-white text-slate-600 border border-slate-200'
                                                 }`}>
                                                 <Icon size={18} />
                                             </div>
-                                            <span className={`text-[10px] font-black uppercase tracking-tighter ${isActive ? 'text-indigo-600' : 'text-slate-400'}`}>
+                                            <span className={`text-xs font-bold ${isActive ? 'text-brand-600' : 'text-slate-600'}`}>
                                                 {s.name}
                                             </span>
                                         </div>
@@ -393,7 +388,7 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                             <button
                                 onClick={prevStep}
                                 disabled={step === 1}
-                                className={`flex items-center gap-2 px-6 py-2 rounded-2xl font-bold text-sm transition-all ${step === 1 ? 'opacity-0 pointer-events-none' : 'text-slate-500 hover:bg-slate-200'
+                                className={`flex items-center gap-2 px-6 py-2 rounded-lg font-bold text-sm transition-colors ${step === 1 ? 'opacity-0 pointer-events-none' : 'text-slate-600 hover:bg-slate-200'
                                     }`}
                             >
                                 <ChevronLeft size={18} /> Sebelumnya
@@ -403,7 +398,7 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                                 {step < 5 ? (
                                     <button
                                         onClick={nextStep}
-                                        className="flex items-center gap-2 px-8 py-2 bg-slate-900 text-white rounded-2xl font-bold text-sm hover:bg-slate-800 transition-all shadow-lg"
+                                        className="flex items-center gap-2 px-8 py-2 bg-slate-900 text-white rounded-lg font-bold text-sm hover:bg-slate-800 transition-colors shadow-lg"
                                     >
                                         {step === 4 && currentPegawaiIndex < pegawai.length - 1 ? (
                                             <>Pegawai Selanjutnya <ChevronRight size={18} /></>
@@ -413,7 +408,7 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                                     </button>
                                 ) : (
                                     <button
-                                        className="flex items-center gap-2 px-8 py-2 bg-indigo-600 text-white rounded-2xl font-bold text-sm hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 disabled:opacity-50"
+                                        className="flex items-center gap-2 px-8 py-2 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-colors disabled:opacity-50"
                                         onClick={handleSubmit}
                                         disabled={isPending}
                                     >
@@ -433,15 +428,15 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
 
 const StepUploadLaporan = ({ fileLpd, setFileLpd, isEdit }: { fileLpd: File | null, setFileLpd: (f: File | null) => void, isEdit?: boolean }) => (
     <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
-        <div className="p-8 border-4 border-dashed border-slate-100 rounded-[2rem] text-center group hover:border-indigo-100 transition-colors">
-            <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-500 mx-auto mb-4 group-hover:scale-110 transition-transform">
+        <div className="p-8 border-4 border-dashed border-slate-100 rounded-lg text-center group hover:border-brand-100 transition-colors">
+            <div className="w-16 h-16 bg-brand-50 rounded-lg flex items-center justify-center text-brand-500 mx-auto mb-4 transition-transform">
                 <Upload size={32} />
             </div>
-            <h4 className="font-bold text-slate-800 mb-1">Upload Laporan Perjalanan Dinas</h4>
-            <p className="text-sm text-slate-500 mb-6">
-                Format PDF, maksimal 5MB{isEdit && ' — kosongkan untuk tetap memakai laporan lama'}
+            <h4 className="font-bold text-slate-800 mb-1">Berkas laporan (opsional)</h4>
+            <p className="text-sm text-slate-600 mb-6">
+                Format PDF, maksimal 5MB. {isEdit ? 'Kosongkan untuk tetap memakai berkas lama.' : 'Boleh dilewati dan diunggah nanti lewat Edit laporan.'}
             </p>
-            {fileLpd && <p className="text-xs text-emerald-600 font-bold mb-4">✓ {fileLpd.name}</p>}
+            {fileLpd && <p className="text-xs text-emerald-700 font-bold mb-4">✓ {fileLpd.name}</p>}
             <input
                 type="file"
                 className="hidden"
@@ -449,7 +444,7 @@ const StepUploadLaporan = ({ fileLpd, setFileLpd, isEdit }: { fileLpd: File | nu
                 accept=".pdf"
                 onChange={(e) => setFileLpd(e.target.files?.[0] || null)}
             />
-            <label htmlFor="file-laporan" className="px-6 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600 cursor-pointer hover:bg-slate-50 transition-colors inline-block">
+            <label htmlFor="file-laporan" className="px-6 py-2 bg-white border border-slate-200 rounded-md text-xs font-bold text-slate-600 cursor-pointer hover:bg-slate-50 transition-colors inline-block">
                 Pilih File
             </label>
         </div>
@@ -482,58 +477,58 @@ const StepKendaraan = ({ items, setItems, pegawaiNama }: {
             <div className="flex justify-between items-center mb-4">
                 <div>
                     <h4 className="font-bold text-slate-800">Rincian Tiket / Bahan Bakar</h4>
-                    <p className="text-xs text-slate-500 mt-1">Untuk: <span className="font-bold text-indigo-600">{pegawaiNama}</span></p>
+                    <p className="text-xs text-slate-600 mt-1">Untuk: <span className="font-bold text-brand-600">{pegawaiNama}</span></p>
                 </div>
                 <button
                     onClick={addItem}
-                    className="text-[10px] font-black uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg hover:bg-indigo-600 hover:text-white transition-all"
+                    className="text-xs font-bold text-brand-600 bg-brand-50 px-4 py-1 rounded-lg hover:bg-brand-600 hover:text-white transition-colors"
                 >
                     + Tambah Tiket
                 </button>
             </div>
             {items.map((item, index) => (
-                <div key={index} className="p-5 bg-slate-50 rounded-2xl border border-slate-100 relative group">
+                <div key={index} className="p-5 bg-slate-50 rounded-lg border border-slate-100 relative group">
                     {items.length > 1 && (
                         <button
                             onClick={() => removeItem(index)}
-                            className="absolute -right-2 -top-2 w-8 h-8 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-all z-10"
+                            aria-label="Hapus baris" className="absolute -right-2 -top-2 size-11 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-colors z-10"
                         >
                             <Trash2 size={14} />
                         </button>
                     )}
                     <div className="grid grid-cols-12 gap-3 mb-3">
                         <div className="col-span-3 space-y-1">
-                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Jenis</label>
-                            <input
+                            <label htmlFor={`reporting-buttons-1-${index}`} className="text-xs font-bold text-slate-600 ml-1">Jenis</label>
+                            <input id={`reporting-buttons-1-${index}`}
                                 placeholder="Pesawat/Travel"
-                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500 outline-none font-bold"
                                 value={item.jenis}
                                 onChange={(e) => updateItem(index, 'jenis', e.target.value)}
                             />
                         </div>
                         <div className="col-span-3 space-y-1">
-                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Nama</label>
-                            <input
+                            <label htmlFor={`reporting-buttons-2-${index}`} className="text-xs font-bold text-slate-600 ml-1">Nama</label>
+                            <input id={`reporting-buttons-2-${index}`}
                                 placeholder="Audy Travel/Lion Air"
-                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500 outline-none font-bold"
                                 value={item.namaTravel}
                                 onChange={(e) => updateItem(index, 'namaTravel', e.target.value)}
                             />
                         </div>
                         <div className="col-span-3 space-y-1">
-                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Dari</label>
-                            <input
+                            <label htmlFor={`reporting-buttons-3-${index}`} className="text-xs font-bold text-slate-600 ml-1">Dari</label>
+                            <input id={`reporting-buttons-3-${index}`}
                                 placeholder="Pontianak"
-                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500 outline-none font-bold"
                                 value={item.dari}
                                 onChange={(e) => updateItem(index, 'dari', e.target.value)}
                             />
                         </div>
                         <div className="col-span-3 space-y-1">
-                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Tujuan</label>
-                            <input
+                            <label htmlFor={`reporting-buttons-4-${index}`} className="text-xs font-bold text-slate-600 ml-1">Tujuan</label>
+                            <input id={`reporting-buttons-4-${index}`}
                                 placeholder="Sanggau"
-                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500 outline-none font-bold"
                                 value={item.tujuan}
                                 onChange={(e) => updateItem(index, 'tujuan', e.target.value)}
                             />
@@ -541,23 +536,23 @@ const StepKendaraan = ({ items, setItems, pegawaiNama }: {
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
-                            <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Harga (Rp)</label>
-                            <input
+                            <label htmlFor={`reporting-buttons-5-${index}`} className="text-xs font-bold text-slate-600 ml-1">Harga (Rp)</label>
+                            <input id={`reporting-buttons-5-${index}`}
                                 type="number"
                                 placeholder="0"
-                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500 outline-none font-bold"
                                 value={item.harga || ''}
                                 onChange={(e) => updateItem(index, 'harga', Number(e.target.value))}
                             />
                         </div>
                         <div className="space-y-1">
-                            <label className="text-[9px] font-bold text-indigo-400 uppercase ml-1">Upload File Tiket</label>
-                            <input
+                            <label htmlFor={`reporting-buttons-6-${index}`} className="text-xs font-bold text-brand-700 ml-1">Upload File Tiket</label>
+                            <input id={`reporting-buttons-6-${index}`}
                                 type="file"
-                                className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1"
+                                className="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-600 border border-slate-100 rounded-md p-1"
                                 onChange={(e) => updateItem(index, 'file', e.target.files?.[0])}
                             />
-                            {item.file && <p className="text-[10px] text-emerald-600 font-bold mt-1">✓ {item.file.name}</p>}
+                            {item.file && <p className="text-xs text-emerald-700 font-bold mt-1">✓ {item.file.name}</p>}
                         </div>
                     </div>
                 </div>
@@ -601,7 +596,7 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, tarif, setT
             <div className="flex justify-between items-center mb-4">
                 <div>
                     <h4 className="font-bold text-slate-800">Rincian Biaya Penginapan</h4>
-                    <p className="text-xs text-slate-500 mt-1">Untuk: <span className="font-bold text-indigo-600">{pegawaiNama}</span></p>
+                    <p className="text-xs text-slate-600 mt-1">Untuk: <span className="font-bold text-brand-600">{pegawaiNama}</span></p>
                 </div>
                 <div className="flex items-center gap-3">
                     <label className="flex items-center gap-2 cursor-pointer">
@@ -609,13 +604,13 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, tarif, setT
                             type="checkbox"
                             checked={isTanpaHotel}
                             onChange={(e) => setIsTanpaHotel(e.target.checked)}
-                            className="w-4 h-4 rounded border-slate-300 text-indigo-600"
+                            className="w-4 h-4 rounded border-slate-300 text-brand-600"
                         />
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Opsi 30% malam tanpa hotel</span>
+                        <span className="text-xs font-bold text-slate-600 ">Opsi 30% malam tanpa hotel</span>
                     </label>
                     <button
                         onClick={addItem}
-                        className="text-[10px] font-black uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg hover:bg-indigo-600 hover:text-white transition-all disabled:opacity-30"
+                        className="text-xs font-bold text-brand-600 bg-brand-50 px-4 py-1 rounded-lg hover:bg-brand-600 hover:text-white transition-colors disabled:opacity-50"
                     >
                         + Tambah Hotel
                     </button>
@@ -623,13 +618,13 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, tarif, setT
             </div>
 
             {isTanpaHotel && (
-                <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-center mb-4">
+                <div className="p-4 bg-amber-50 rounded-lg border border-amber-200 text-center mb-4">
                     <p className="text-sm text-amber-800 font-bold">Opsi 30% untuk malam tanpa hotel</p>
-                    <p className="text-xs text-amber-600 mt-1">
+                    <p className="text-xs text-amber-800 mt-1">
                         {opsi30.totalMalam} malam perjalanan − {opsi30.totalMalam - opsi30.malam} malam hotel = {opsi30.malam} malam × Rp {tarif.toLocaleString('id-ID')} × {PERSEN_TANPA_HOTEL}% = Rp {opsi30.total.toLocaleString('id-ID')}
                     </p>
                     <div className="flex items-center justify-center gap-2 mt-3">
-                        <label htmlFor="tarif-tanpa-hotel" className="text-[10px] font-black text-amber-700 uppercase">Tarif per malam</label>
+                        <label htmlFor="tarif-tanpa-hotel" className="text-xs font-bold text-amber-700 ">Tarif per malam</label>
                         <input
                             id="tarif-tanpa-hotel"
                             type="number"
@@ -640,40 +635,40 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, tarif, setT
                         />
                         {[TARIF_PENGINAPAN_KECAMATAN, TARIF_PENGINAPAN_PER_MALAM].map(t => (
                             <button key={t} type="button" onClick={() => setTarif(t)}
-                                className={`text-[10px] font-black px-2 py-1 rounded-lg ${tarif === t ? 'bg-amber-600 text-white' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'}`}>
+                                className={`text-xs font-bold px-2 py-1 rounded-lg ${tarif === t ? 'bg-amber-600 text-white' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'}`}>
                                 {t === TARIF_PENGINAPAN_KECAMATAN ? 'Kecamatan' : 'Pontianak'} {(t / 1000).toLocaleString('id-ID')}rb
                             </button>
                         ))}
                     </div>
-                    <p className="text-[10px] text-amber-600 mt-2">Kosongkan data hotel jika semua malam tanpa hotel.</p>
+                    <p className="text-xs text-amber-800 mt-2">Kosongkan data hotel jika semua malam tanpa hotel.</p>
                 </div>
             )}
                 <div>
                     {items.map((item, index) => (
-                        <div key={index} className="p-5 bg-slate-50 rounded-2xl border border-slate-100 space-y-4 mb-4 relative group">
+                        <div key={index} className="p-5 bg-slate-50 rounded-lg border border-slate-100 space-y-4 mb-4 relative group">
                             {items.length > 1 && (
                                 <button
                                     onClick={() => removeItem(index)}
-                                    className="absolute -right-2 -top-2 w-8 h-8 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-all z-10"
+                                    aria-label="Hapus baris" className="absolute -right-2 -top-2 size-11 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-colors z-10"
                                 >
                                     <Trash2 size={14} />
                                 </button>
                             )}
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Nama Hotel</label>
-                                    <input
+                                    <label htmlFor={`reporting-buttons-7-${index}`} className="text-xs font-bold text-slate-600 ml-1">Nama Hotel</label>
+                                    <input id={`reporting-buttons-7-${index}`}
                                         placeholder="Nama Hotel"
-                                        className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                        className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500 outline-none font-bold"
                                         value={item.namaHotel}
                                         onChange={(e) => updateItem(index, 'namaHotel', e.target.value)}
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <label className="text-[9px] font-bold text-slate-400 uppercase ml-1">Kota</label>
-                                    <input
+                                    <label htmlFor={`reporting-buttons-8-${index}`} className="text-xs font-bold text-slate-600 ml-1">Kota</label>
+                                    <input id={`reporting-buttons-8-${index}`}
                                         placeholder="Kota"
-                                        className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-bold"
+                                        className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500 outline-none font-bold"
                                         value={item.kota}
                                         onChange={(e) => updateItem(index, 'kota', e.target.value)}
                                     />
@@ -683,38 +678,38 @@ const StepHotel = ({ items, setItems, isTanpaHotel, setIsTanpaHotel, tarif, setT
                                 <input
                                     type="number"
                                     placeholder="Malam"
-                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-bold"
+                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md font-bold"
                                     value={item.jumlahMalam || ''}
                                     onChange={(e) => updateItem(index, 'jumlahMalam', Number(e.target.value))}
                                 />
                                 <input
                                     type="number"
                                     placeholder="Harga/Malam"
-                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-bold"
+                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md font-bold"
                                     value={item.hargaPerMalam || ''}
                                     onChange={(e) => updateItem(index, 'hargaPerMalam', Number(e.target.value))}
                                 />
                                 <input
                                     type="date"
-                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-bold"
+                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md font-bold"
                                     value={item.checkIn}
                                     onChange={(e) => updateItem(index, 'checkIn', e.target.value)}
                                 />
                                 <input
                                     type="date"
-                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-xl font-bold"
+                                    className="w-full text-xs p-3 bg-white border border-slate-200 rounded-md font-bold"
                                     value={item.checkOut}
                                     onChange={(e) => updateItem(index, 'checkOut', e.target.value)}
                                 />
                             </div>
                             <div className="space-y-1">
-                                <label className="text-[9px] font-bold text-indigo-400 uppercase ml-1">Upload Bukti Bill</label>
-                                <input
+                                <label htmlFor={`reporting-buttons-9-${index}`} className="text-xs font-bold text-brand-700 ml-1">Upload Bukti Bill</label>
+                                <input id={`reporting-buttons-9-${index}`}
                                     type="file"
-                                    className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-[10px] file:font-black file:bg-indigo-50 file:text-indigo-600 border border-slate-100 rounded-xl p-1"
+                                    className="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-600 border border-slate-100 rounded-md p-1"
                                     onChange={(e) => updateItem(index, 'file', e.target.files?.[0])}
                                 />
-                                {item.file && <p className="text-[10px] text-emerald-600 font-bold mt-1">✓ {item.file.name}</p>}
+                                {item.file && <p className="text-xs text-emerald-700 font-bold mt-1">✓ {item.file.name}</p>}
                             </div>
                         </div>
                     ))}
@@ -749,41 +744,41 @@ const StepBiayaTambahan = ({ items, setItems, pegawaiNama }: {
             <div className="flex justify-between items-center mb-2">
                 <div>
                     <h4 className="font-bold text-slate-800">Biaya Harian / Saku / Representasi</h4>
-                    <p className="text-xs text-slate-500 mt-1">Untuk: <span className="font-bold text-indigo-600">{pegawaiNama}</span></p>
+                    <p className="text-xs text-slate-600 mt-1">Untuk: <span className="font-bold text-brand-600">{pegawaiNama}</span></p>
                 </div>
                 <button
                     onClick={addItem}
-                    className="text-[10px] font-black uppercase text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg hover:bg-indigo-600 hover:text-white transition-all"
+                    className="text-xs font-bold text-brand-600 bg-brand-50 px-4 py-1 rounded-lg hover:bg-brand-600 hover:text-white transition-colors"
                 >
                     + Tambah Biaya
                 </button>
             </div>
 
             {items.map((item, index) => (
-                <div key={index} className="bg-indigo-50/50 p-6 rounded-[2rem] border border-indigo-100/50 space-y-4 mb-4 relative group">
+                <div key={index} className="bg-brand-50/50 p-6 rounded-lg border border-brand-100/50 space-y-4 mb-4 relative group">
                     {items.length > 1 && (
                         <button
                             onClick={() => removeItem(index)}
-                            className="absolute -right-2 -top-2 w-8 h-8 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-all z-10"
+                            aria-label="Hapus baris" className="absolute -right-2 -top-2 size-11 flex items-center justify-center bg-red-500 text-white rounded-full shadow-lg hover:scale-110 transition-colors z-10"
                         >
                             <Trash2 size={14} />
                         </button>
                     )}
                     <div className="space-y-1">
-                        <label className="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Jenis / Keterangan</label>
-                        <input
+                        <label htmlFor={`reporting-buttons-10-${index}`} className="text-xs font-bold text-brand-700 ml-1">Jenis / Keterangan</label>
+                        <input id={`reporting-buttons-10-${index}`}
                             placeholder="Contoh: Uang Harian, Uang Saku, atau Representasi"
-                            className="w-full text-xs p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium shadow-sm"
+                            className="w-full text-xs p-4 bg-white border-none rounded-lg focus:ring-2 focus:ring-brand-500 outline-none font-medium shadow-sm"
                             value={item.keterangan}
                             onChange={(e) => updateItem(index, 'keterangan', e.target.value)}
                         />
                     </div>
                     <div className="space-y-1">
-                        <label className="text-[9px] font-bold text-indigo-600/60 uppercase ml-1">Jumlah (Rp)</label>
-                        <input
+                        <label htmlFor={`reporting-buttons-11-${index}`} className="text-xs font-bold text-brand-700 ml-1">Jumlah (Rp)</label>
+                        <input id={`reporting-buttons-11-${index}`}
                             type="number"
                             placeholder="0"
-                            className="w-full text-sm p-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-black text-indigo-700 shadow-sm"
+                            className="w-full text-sm p-4 bg-white border-none rounded-lg focus:ring-2 focus:ring-brand-500 outline-none font-bold text-brand-700 shadow-sm"
                             value={item.jumlah || ''}
                             onChange={(e) => updateItem(index, 'jumlah', Number(e.target.value))}
                         />
@@ -809,45 +804,45 @@ const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[
     return (
         <div className="space-y-6 animate-in zoom-in duration-300">
             <div className="text-center pb-6 border-b border-slate-200">
-                <div className="w-20 h-20 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                <div className="w-20 h-20 bg-emerald-50 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-6">
                     <CheckCircle2 size={48} />
                 </div>
-                <h4 className="text-xl font-black text-slate-800 mb-2">Ringkasan Laporan</h4>
-                <p className="text-sm text-slate-500 px-10">
+                <h4 className="text-xl font-bold text-slate-800 mb-2">Ringkasan Laporan</h4>
+                <p className="text-sm text-slate-600 px-10">
                     Pastikan semua data sudah sesuai sebelum menyimpan
                 </p>
             </div>
 
             <div className="space-y-4">
                 {pegawaiList.map((pegawai, idx) => (
-                    <div key={idx} className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+                    <div key={idx} className="bg-slate-50 rounded-lg p-5 border border-slate-200">
                         <div className="flex justify-between items-start mb-3">
                             <div>
                                 <h5 className="font-bold text-slate-800 text-sm">{pegawai.nama}</h5>
-                                <p className="text-xs text-slate-500">{pegawai.pegawaiNip}</p>
+                                <p className="text-xs text-slate-600">{pegawai.pegawaiNip}</p>
                             </div>
                             <div className="text-right">
-                                <p className="text-xs text-slate-400 uppercase font-bold">Total</p>
-                                <p className="text-lg font-black text-indigo-600">
+                                <p className="text-xs text-slate-600 font-bold">Total</p>
+                                <p className="text-lg font-bold text-brand-600">
                                     Rp {calculateTotal(pegawai).toLocaleString('id-ID')}
                                 </p>
                             </div>
                         </div>
                         <div className="grid grid-cols-3 gap-3 text-xs">
-                            <div className="bg-white p-3 rounded-xl">
-                                <p className="text-slate-400 font-bold mb-1">Transportasi</p>
+                            <div className="bg-white p-3 rounded-lg">
+                                <p className="text-slate-600 font-bold mb-1">Transportasi</p>
                                 <p className="font-bold text-slate-700">
                                     Rp {pegawai.kendaraan.reduce((s, k) => s + (Number(k.harga) || 0), 0).toLocaleString('id-ID')}
                                 </p>
                             </div>
-                            <div className="bg-white p-3 rounded-xl">
-                                <p className="text-slate-400 font-bold mb-1">Penginapan</p>
+                            <div className="bg-white p-3 rounded-lg">
+                                <p className="text-slate-600 font-bold mb-1">Penginapan</p>
                                 <p className="font-bold text-slate-700">
                                     Rp {totalPenginapan(pegawai).toLocaleString('id-ID')}
                                 </p>
                             </div>
-                            <div className="bg-white p-3 rounded-xl">
-                                <p className="text-slate-400 font-bold mb-1">Lain-lain</p>
+                            <div className="bg-white p-3 rounded-lg">
+                                <p className="text-slate-600 font-bold mb-1">Lain-lain</p>
                                 <p className="font-bold text-slate-700">
                                     Rp {pegawai.biayaTambahanList.reduce((sum, b) => sum + (Number(b.jumlah) || 0), 0).toLocaleString('id-ID')}
                                 </p>
@@ -857,13 +852,13 @@ const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[
                 ))}
             </div>
 
-            <div className="bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-2xl p-6 text-white">
+            <div className="bg-gradient-to-br from-brand-500 to-brand-600 rounded-lg p-6 text-white">
                 <div className="flex justify-between items-center">
                     <div>
-                        <p className="text-xs uppercase font-bold opacity-90">Total Keseluruhan</p>
+                        <p className="text-xs font-bold opacity-90">Total Keseluruhan</p>
                         <p className="text-sm opacity-75 mt-1">{pegawaiList.length} Pegawai</p>
                     </div>
-                    <p className="text-3xl font-black">
+                    <p className="text-3xl font-bold">
                         Rp {grandTotal.toLocaleString('id-ID')}
                     </p>
                 </div>

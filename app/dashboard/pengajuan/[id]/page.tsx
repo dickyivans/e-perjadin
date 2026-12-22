@@ -1,31 +1,15 @@
 import { prisma } from "@/lib/prisma";
-import {
-    ArrowLeft,
-    Pencil,
-    Car,
-    FileText,
-    UserCheck,
-    CalendarDays,
-    AlertCircle,
-    UploadCloud,
-    Briefcase,
-    ExternalLink,
-    Hotel,
-    Ticket,
-    Layers,
-    Tag,
-    MapPin,
-    PlusCircle,
-    Receipt,
-} from 'lucide-react';
+import { ArrowLeft, Pencil, Car, FileText, AlertCircle, ExternalLink, Hotel, PlusCircle, Receipt } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getDisplayStatus, STATUS_BISA_EDIT, type PengajuanStatusInput } from "@/lib/utils";
+import { StatusBadge } from "@/components/StatusBadge";
 import { ApprovalButtons } from "@/app/dashboard/pengajuan/[id]/ApprovalButtons";
 import { ReportingButtons } from "@/app/dashboard/pengajuan/[id]/ReportingButtons";
 import type { PengajuanDetailData } from "@/app/dashboard/pengajuan/[id]/types";
 import { UploadKuitansiButton } from "@/app/dashboard/pengajuan/[id]/UploadKuitansiButton";
-import { getSession } from "@/lib/auth";
+import { getSession, ROLE_PENYETUJU } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +25,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
         redirect("/login?expired=1");
     }
 
-    const userRole = session.role?.toUpperCase();
-    const canApprove = ['SUPERADMIN', 'ADMIN_DINAS', 'ADMIN_BIDANG'].includes(userRole);
+    const canApprove = ROLE_PENYETUJU.includes(session.role);
 
     const rawData = await prisma.pengajuan.findUnique({
         where: { id: id },
@@ -75,6 +58,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                 }
             },
             pptk: true,
+            penerima: true,
         }
     });
 
@@ -89,374 +73,171 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
 
     const displayStatus = getDisplayStatus(data as PengajuanStatusInput);
 
-    const getStatusStyles = (status: string) => {
-        switch (status) {
-            case 'PENGAJUAN': return 'bg-amber-100 text-amber-700 border-amber-200';
-            case 'DISETUJUI': return 'bg-blue-100 text-blue-700 border-blue-200';
-            case 'PELAPORAN': return 'bg-indigo-100 text-indigo-700 border-indigo-200';
-            case 'PENCAIRAN': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
-            case 'DITOLAK': return 'bg-red-100 text-red-700 border-red-200';
-            default: return 'bg-slate-100 text-slate-700 border-slate-200';
-        }
-    };
+    const tanggal = (d: string | Date) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    const tombol = "inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors";
+    const sekunder = `${tombol} border border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
+    const orang = [
+        ...data.pegawai.map((p) => ({ peran: "Pelaksana", nama: p.pegawai.nama, nip: p.pegawai.nip })),
+        ...(rawData.pptk ? [{ peran: "PPTK", nama: rawData.pptk.nama, nip: rawData.pptk.nip }] : []),
+        ...(rawData.penerima ? [{ peran: "Penerima kuitansi total", nama: rawData.penerima.nama, nip: rawData.penerima.nip }] : []),
+    ];
 
     return (
-        <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500 pb-10 px-4 md:px-0">
-            {/* --- TOP BAR --- */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <Link href="/dashboard/pengajuan" className="flex items-center gap-2 text-slate-500 hover:text-indigo-600 font-bold text-sm transition-colors">
-                    <ArrowLeft className="w-4 h-4" /> Kembali ke Daftar
-                </Link>
+        <div className="mx-auto max-w-7xl space-y-4">
+            <Link href="/dashboard/pengajuan" prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">
+                <ArrowLeft className="size-4" aria-hidden="true" /> Daftar perjalanan dinas
+            </Link>
 
-                <div className="flex flex-wrap gap-3">
-                    {STATUS_BISA_EDIT.includes(data.status) && (
-                        <Link
-                            href={`/dashboard/pengajuan/${data.id}/edit`}
-                            className="flex items-center gap-2 bg-white border border-slate-200 hover:border-indigo-600 hover:text-indigo-600 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm"
-                        >
-                            <Pencil className="w-4 h-4" /> Edit
-                        </Link>
+            <header className="space-y-4 rounded-lg bg-white p-5">
+                <StatusBadge status={displayStatus} />
+                <div>
+                    <h1 className="max-w-4xl text-xl font-bold leading-snug text-slate-900">{data.uraianKegiatan}</h1>
+                    <p className="mt-1 text-sm text-slate-600">{data.perangkatDaerah.nama}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {displayStatus === 'PENGAJUAN' && <ApprovalButtons id={data.id} canApprove={canApprove} />}
+                    {displayStatus === 'PELAPORAN' && (
+                        <ReportingButtons id={data.id} pegawai={data.pegawai.map((p) => p.pegawai)} data={data} />
                     )}
-
-                    {displayStatus === 'PENGAJUAN' && (
+                    {displayStatus === 'PENCAIRAN' && (
                         <>
-                            <Link
-                                href={`/dashboard/pengajuan/${data.id}/create-sppd`}
-                                className="flex items-center gap-2 bg-white border border-slate-200 hover:border-indigo-600 hover:text-indigo-600 text-slate-600 px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm"
-                            >
-                                <PlusCircle className="w-4 h-4" /> Buat Dokumen SPPD
+                            <Link href={`/dashboard/pengajuan/${data.id}/create-kuitansi`} prefetch={false} className={`${tombol} bg-brand-600 text-white hover:bg-brand-700`}>
+                                <Receipt className="size-4" aria-hidden="true" /> Buat kuitansi
                             </Link>
-                            <ApprovalButtons id={data.id} canApprove={canApprove} />
+                            <ReportingButtons id={data.id} pegawai={data.pegawai.map((p) => p.pegawai)} data={data} mode="edit" />
                         </>
                     )}
-
-                    {displayStatus === 'PELAPORAN' && (
-                        <ReportingButtons
-                            id={data.id}
-                            pegawai={data.pegawai.map((p) => p.pegawai)}
-                            data={data}
-                        />
-                    )}
-
-                    {displayStatus === 'PENCAIRAN' && (
-                        <Link
-                            href={`/dashboard/pengajuan/${data.id}/create-kuitansi`}
-                            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-sm shadow-emerald-200"
-                        >
-                            <Receipt className="w-4 h-4" /> Buat Kuitansi
+                    {displayStatus === 'PENGAJUAN' && (
+                        <Link href={`/dashboard/pengajuan/${data.id}/create-sppd`} prefetch={false} className={sekunder}>
+                            <FileText className="size-4" aria-hidden="true" /> Buat dokumen SPPD
                         </Link>
                     )}
-
-                    {displayStatus === 'PENCAIRAN' && (
-                        <ReportingButtons
-                            id={data.id}
-                            pegawai={data.pegawai.map((p) => p.pegawai)}
-                            data={data}
-                            mode="edit"
-                        />
+                    {STATUS_BISA_EDIT.includes(data.status) && (
+                        <Link href={`/dashboard/pengajuan/${data.id}/edit`} prefetch={false} className={sekunder}>
+                            <Pencil className="size-4" aria-hidden="true" /> Edit data
+                        </Link>
                     )}
                 </div>
-            </div>
+                {displayStatus === 'PELAPORAN' && (
+                    <p className="flex items-start gap-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+                        <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        Perjalanan sudah selesai. Lengkapi biaya riil agar kuitansi bisa dibuat. Berkas laporan opsional.
+                    </p>
+                )}
+            </header>
 
-            {/* --- ALERT PELAPORAN --- */}
-            {displayStatus === 'PELAPORAN' && (
-                <div className="bg-amber-50 border border-amber-100 rounded-[2rem] p-6 flex items-center gap-4 text-amber-700 shadow-sm shadow-amber-100/50">
-                    <div className="w-12 h-12 bg-amber-100 rounded-2xl flex items-center justify-center shrink-0">
-                        <AlertCircle className="w-6 h-6 animate-pulse" />
-                    </div>
-                    <div>
-                        <p className="font-black text-[10px] uppercase tracking-[0.2em]">Tahap Pelaporan</p>
-                        <p className="text-sm font-semibold opacity-90 leading-tight mt-0.5">Kegiatan telah selesai. Harap segera melengkapi rincian biaya riil dan dokumen pendukung.</p>
-                    </div>
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-2 space-y-6">
-
-                    {/* --- INFO UTAMA --- */}
-                    <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm relative overflow-hidden group">
-                        <div className="absolute top-8 right-8 flex items-center gap-2">
-                            <div className={`px-4 py-1.5 rounded-full border font-black text-[10px] uppercase tracking-widest flex items-center gap-2 shadow-sm ${getStatusStyles(displayStatus)}`}>
-                                <div className={`w-1.5 h-1.5 rounded-full animate-pulse bg-current`}></div>
-                                {displayStatus}
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 text-indigo-600 font-black text-[10px] uppercase tracking-widest mb-4">
-                            <span className="w-8 h-[2px] bg-indigo-600"></span> Detail Penugasan
-                        </div>
-                        <h2 className="text-3xl font-bold text-slate-900 mb-2 leading-tight group-hover:text-indigo-900 transition-colors pr-32">
-                            {data.uraianKegiatan}
-                        </h2>
-                        <p className="text-slate-500 font-medium mb-8 flex items-center gap-2 text-sm">
-                            <Briefcase className="w-4 h-4 text-slate-400" /> {data.perangkatDaerah.nama}
-                        </p>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="p-6 bg-indigo-50/30 rounded-[2rem] border border-indigo-100/50">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <Layers className="w-3 h-3 text-indigo-400" />
-                                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Bidang / Unit</p>
-                                </div>
-                                <p className="font-bold text-indigo-900 text-sm">
-                                    {data.subKegiatan?.bidang?.nama || 'Tidak Diketahui'}
-                                </p>
-                            </div>
-                            <div className="p-6 bg-indigo-50/30 rounded-[2rem] border border-indigo-100/50">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <Tag className="w-3 h-3 text-indigo-400" />
-                                    <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Sub Kegiatan</p>
-                                </div>
-                                <p className="font-bold text-indigo-900 text-sm">
-                                    {data.subKegiatan?.nama || 'Tidak Diketahui'}
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* SEKSI TUJUAN */}
-                        <div className="mt-4 p-6 bg-slate-50/80 rounded-[2rem] border border-slate-100">
-                            <div className="flex items-center gap-2 mb-2">
-                                <MapPin className="w-3 h-3 text-slate-400" />
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Lokasi Tujuan</p>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                {data.tujuan && data.tujuan.length > 0 ? (
-                                    data.tujuan.map((t, idx) => (
-                                        <span key={idx} className="px-3 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 shadow-sm">
-                                            {t.namaKota}
-                                        </span>
-                                    ))
-                                ) : (
-                                    <p className="text-sm font-bold text-slate-400">-</p>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                            <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">No. Surat Tugas</p>
-                                <p className="font-bold text-slate-700 text-sm">{data.noSuratTugas || '-'}</p>
-                            </div>
-                            <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">No. SPPD</p>
-                                <p className="font-bold text-slate-700 text-sm">{data.noSPPD || '-'}</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* --- DOKUMEN --- */}
-                    <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm">
-                        <h3 className="font-bold text-slate-900 mb-6 flex items-center gap-3 text-sm">
-                            <UploadCloud className="w-5 h-5 text-indigo-500" /> Dokumen Digital Utama
-                        </h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {displayStatus === 'PENGAJUAN' ? (
-                                <div className="col-span-2 p-10 border-2 border-dashed border-slate-100 rounded-[2.5rem] text-center">
-                                    <FileText className="w-10 h-10 text-slate-200 mx-auto mb-3" />
-                                    <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Dokumen muncul setelah disetujui</p>
-                                </div>
-                            ) : (
-                                <>
-{data.urlSuratTugas && (
-                                    <a href={data.urlSuratTugas} target="_blank" className="group p-5 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between hover:bg-indigo-600 transition-all">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition-colors"><FileText size={18} /></div>
-                                            <div>
-                                                <p className="text-[9px] font-black text-slate-400 group-hover:text-indigo-200 uppercase transition-colors">File Surat Tugas</p>
-                                                <p className="text-xs font-bold text-slate-700 group-hover:text-white">ST-{data.id.slice(0, 5)}</p>
-                                            </div>
-                                        </div>
-                                        <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-white" />
-                                    </a>
-                                    )}
-                                    <a href={data.urlSPPD || `/dashboard/pengajuan/${data.id}/create-sppd`} target="_blank" className="group p-5 bg-slate-50 rounded-3xl border border-slate-100 flex items-center justify-between hover:bg-indigo-600 transition-all">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 transition-colors"><FileText size={18} /></div>
-                                            <div>
-                                                <p className="text-[9px] font-black text-slate-400 group-hover:text-indigo-200 uppercase transition-colors">File SPPD</p>
-                                                <p className="text-xs font-bold text-slate-700 group-hover:text-white">SPPD-{data.id.slice(0, 5)}</p>
-                                            </div>
-                                        </div>
-                                        <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-white" />
-                                    </a>
-                                </>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* --- TRANSPORTASI & HOTEL --- */}
-                    <div className="space-y-6">
-                        <div className="bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden shadow-sm">
-                            <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
-                                <h3 className="font-bold text-slate-900 flex items-center gap-3 text-sm"><Car className="w-5 h-5 text-indigo-500" /> Transportasi</h3>
-                            </div>
-                            <div className="p-8 space-y-4">
-                                {data.kendaraan.length === 0 ? (
-                                    <p className="text-center text-xs font-bold text-slate-300 uppercase py-4 tracking-widest">Tidak ada data transportasi</p>
-                                ) : (
-                                    data.kendaraan.map((v) => (
-                                        <div key={v.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
-                                            <div className="flex items-center gap-4 min-w-0">
-                                                <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 shrink-0"><Car size={24} /></div>
-                                                <div className="min-w-0">
-                                                    <div className="flex items-center gap-2 flex-wrap">
-                                                        <p className="text-sm font-bold text-slate-800">{v.namaTravel || '-'}</p>
-                                                        <span className="text-[9px] font-black px-2 py-0.5 bg-slate-100 text-slate-400 rounded-md uppercase tracking-wider">{v.jenis}</span>
-                                                    </div>
-                                                    <p className="text-[11px] text-slate-500 font-medium">{v.dari} → {v.tujuan} ({v.pegawai?.nama})</p>
-                                                    {v.tiketUrl && (
-                                                        <a href={v.tiketUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-2 text-[10px] font-bold text-indigo-600 hover:text-indigo-700 hover:underline">
-                                                            <Ticket size={12} /> Lihat Tiket
-                                                        </a>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-3 shrink-0">
-                                                <p className="font-bold text-slate-900 text-sm">Rp {Number(v.harga).toLocaleString('id-ID')}</p>
-                                                {v.tiketUrl && (
-                                                    <a href={v.tiketUrl} target="_blank" rel="noopener noreferrer" className="p-2 bg-indigo-50 text-indigo-600 rounded-xl hover:bg-indigo-100 transition-colors" title="Lihat tiket">
-                                                        <ExternalLink size={16} />
-                                                    </a>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden shadow-sm">
-                            <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50">
-                                <h3 className="font-bold text-slate-900 flex items-center gap-3 text-sm"><Hotel className="w-5 h-5 text-amber-500" /> Penginapan</h3>
-                            </div>
-                            <div className="p-8 space-y-4">
-                                {data.penginapan.length === 0 ? (
-                                    <p className="text-center text-xs font-bold text-slate-300 uppercase py-4 tracking-widest">Tidak ada data hotel</p>
-                                ) : (
-                                    data.penginapan.map((h) => (
-                                        <div key={h.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
-                                            <div className="flex items-center gap-4 min-w-0">
-                                                <div className="w-12 h-12 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 shrink-0"><Hotel size={24} /></div>
-                                                <div className="min-w-0">
-                                                    <p className="text-sm font-bold text-slate-800">{h.namaHotel}</p>
-                                                    <p className="text-[11px] text-slate-500 font-medium">{h.kota} • {h.pegawai?.nama}</p>
-                                                    {h.bookingUrl && (
-                                                        <a href={h.bookingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-2 text-[10px] font-bold text-amber-600 hover:text-amber-700 hover:underline">
-                                                            <Ticket size={12} /> Lihat Bukti Bill
-                                                        </a>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-3 shrink-0">
-                                                <p className="font-bold text-slate-900 text-sm">Rp {Number(h.totalHarga).toLocaleString('id-ID')}</p>
-                                                {h.bookingUrl && (
-                                                    <a href={h.bookingUrl} target="_blank" rel="noopener noreferrer" className="p-2 bg-amber-50 text-amber-600 rounded-xl hover:bg-amber-100 transition-colors" title="Lihat bukti bill">
-                                                        <ExternalLink size={16} />
-                                                    </a>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-
-                        {/* --- BIAYA TAMBAHAN --- */}
-                        <div className="bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden shadow-sm">
-                            <div className="px-8 py-6 border-b border-slate-100 bg-slate-50/50">
-                                <h3 className="font-bold text-slate-900 flex items-center gap-3 text-sm"><PlusCircle className="w-5 h-5 text-emerald-500" /> Biaya Tambahan Pegawai</h3>
-                            </div>
-                            <div className="p-8 space-y-4">
-                                {data.biayaPegawai.length === 0 ? (
-                                    <p className="text-center text-xs font-bold text-slate-300 uppercase py-4 tracking-widest">Tidak ada data biaya tambahan</p>
-                                ) : (
-                                    data.biayaPegawai.map((b) => (
-                                        <div key={b.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-5 bg-white rounded-3xl border border-slate-100 shadow-sm gap-4">
-                                            <div className="flex items-center gap-4 min-w-0">
-                                                <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 shrink-0"><PlusCircle size={24} /></div>
-                                                <div className="min-w-0">
-                                                    <p className="text-sm font-bold text-slate-800">{b.keterangan || 'Biaya Tambahan'}</p>
-                                                    <p className="text-[11px] text-slate-500 font-medium">{b.pegawai?.nama}</p>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-3 shrink-0">
-                                                <p className="font-bold text-slate-900 text-sm">Rp {Number(b.jumlah).toLocaleString('id-ID')}</p>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* --- KOLOM KANAN --- */}
-                <div className="space-y-6">
-                    <div className="bg-[#0f172a] text-white rounded-[2.5rem] p-8 shadow-xl relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-4 opacity-10"><UserCheck size={80} /></div>
-                        <h3 className="font-bold mb-6 flex items-center gap-3 text-indigo-400 text-sm relative z-10 uppercase tracking-widest">Personel</h3>
-                        <div className="space-y-3 relative z-10">
-                            {data.pegawai.map((p) => (
-                                <div key={p.pegawaiNip} className="p-4 bg-slate-800/40 rounded-3xl border border-slate-700/50 flex items-center gap-4 hover:bg-slate-800 transition-colors group">
-                                    <div className="w-9 h-9 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-xs shrink-0">{p.pegawai.nama.charAt(0)}</div>
-                                    <div className="min-w-0">
-                                        <p className="font-bold text-xs truncate">{p.pegawai.nama}</p>
-                                        <p className="text-[10px] text-slate-400 font-mono tracking-tighter">{p.pegawai.nip}</p>
-                                    </div>
+            <div className="grid gap-4 lg:grid-cols-3">
+                <div className="space-y-4 lg:col-span-2">
+                    <section className="rounded-lg bg-white p-5">
+                        <h2 className="mb-4 text-base font-semibold text-slate-900">Rincian penugasan</h2>
+                        <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+                            {[
+                                ["Bidang", data.subKegiatan?.bidang?.nama],
+                                ["Sub kegiatan", data.subKegiatan?.nama],
+                                ["Tujuan", data.tujuan.map((t) => t.namaKota).join(", ")],
+                                ["Lama perjalanan", `${data.jumlahHari} hari`],
+                                ["Berangkat", tanggal(data.tglMulai)],
+                                ["Kembali", tanggal(data.tglSelesai)],
+                                ["Nomor surat tugas", data.noSuratTugas],
+                                ["Nomor SPPD", data.noSPPD],
+                            ].map(([label, nilai]) => (
+                                <div key={label}>
+                                    <dt className="text-xs text-slate-600">{label}</dt>
+                                    <dd className="mt-0.5 font-semibold text-slate-900">{nilai || "-"}</dd>
                                 </div>
                             ))}
-                        </div>
+                        </dl>
+                    </section>
 
-                        {/* PPTK Info */}
-                        {rawData.pptk && (
-                            <div className="mt-5 pt-5 border-t border-slate-700/50 relative z-10">
-                                <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-3">PPTK</p>
-                                <div className="p-4 bg-slate-800/40 rounded-3xl border border-slate-700/50 flex items-center gap-4">
-                                    <div className="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-xs shrink-0">{rawData.pptk.nama.charAt(0)}</div>
-                                    <div className="min-w-0">
-                                        <p className="font-bold text-xs truncate">{rawData.pptk.nama}</p>
-                                        <p className="text-[10px] text-slate-400 font-mono tracking-tighter">{rawData.pptk.nip}</p>
-                                        <p className="text-[10px] text-slate-500 truncate">{rawData.pptk.jabatan}</p>
-                                    </div>
-                                </div>
-                            </div>
+                    <Biaya judul="Transportasi" icon={Car} kosong="Belum ada biaya transportasi." baris={data.kendaraan.map((v) => ({
+                        id: v.id, nama: v.namaTravel || v.jenis, detail: `${v.jenis}, ${v.dari} ke ${v.tujuan}`, pegawai: v.pegawai?.nama, jumlah: Number(v.harga), url: v.tiketUrl, labelUrl: "Lihat tiket",
+                    }))} />
+                    <Biaya judul="Penginapan" icon={Hotel} kosong="Belum ada biaya penginapan." baris={data.penginapan.map((h) => ({
+                        id: h.id, nama: h.namaHotel, detail: h.kota, pegawai: h.pegawai?.nama, jumlah: Number(h.totalHarga), url: h.bookingUrl, labelUrl: "Lihat bill",
+                    }))} />
+                    <Biaya judul="Biaya tambahan" icon={PlusCircle} kosong="Belum ada biaya tambahan." baris={data.biayaPegawai.map((b) => ({
+                        id: b.id, nama: b.keterangan || "Biaya tambahan", detail: "", pegawai: b.pegawai?.nama, jumlah: Number(b.jumlah),
+                    }))} />
+                </div>
+
+                <div className="space-y-4">
+                    <section className="rounded-lg bg-white p-5">
+                        <h2 className="mb-2 text-base font-semibold text-slate-900">Personel</h2>
+                        <ul className="divide-y divide-slate-100">
+                            {orang.map((o) => (
+                                <li key={o.peran + o.nip} className="py-3 text-sm last:pb-0">
+                                    <p className="font-semibold text-slate-900">{o.nama}</p>
+                                    <p className="text-xs text-slate-600">{o.peran}, NIP {o.nip}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+
+                    <section className="rounded-lg bg-white p-5">
+                        <h2 className="mb-2 text-base font-semibold text-slate-900">Dokumen</h2>
+                        {displayStatus === 'PENGAJUAN' ? (
+                            <p className="text-sm text-slate-600">Surat tugas dan SPPD muncul di sini setelah pengajuan disetujui.</p>
+                        ) : (
+                            <ul className="divide-y divide-slate-100">
+                                {[
+                                    ["Surat tugas", data.urlSuratTugas],
+                                    ["SPPD", data.urlSPPD || `/dashboard/pengajuan/${data.id}/create-sppd`],
+                                    ["Laporan", data.urlLaporan],
+                                ].map(([label, url]) => url && (
+                                    <li key={label}>
+                                        <a href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-between text-sm font-semibold text-slate-900 hover:text-brand-700">
+                                            {label} <ExternalLink className="size-4" aria-label="buka di tab baru" />
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
                         )}
-                    </div>
-
-                    <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm">
-                        <h3 className="font-bold text-slate-900 mb-6 text-sm text-center uppercase tracking-widest opacity-60">Jadwal Dinas</h3>
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-4 p-5 bg-slate-50 rounded-[2rem] border border-slate-100">
-                                <CalendarDays className="w-8 h-8 text-indigo-500 opacity-40" />
-                                <div>
-                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Total Durasi</p>
-                                    <p className="font-black text-indigo-600 text-lg leading-none">{data.jumlahHari} <span className="text-xs text-slate-400">Hari</span></p>
-                                </div>
-                            </div>
-                            <div className="px-4 py-2 border-l-2 border-indigo-100 ml-6 space-y-6 text-xs">
-                                <div className="relative">
-                                    <span className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-indigo-500"></span>
-                                    <span className="text-slate-400 block uppercase font-black text-[9px] tracking-widest">Berangkat</span>
-                                    <span className="font-bold text-slate-700">{new Date(data.tglMulai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-                                </div>
-                                <div className="relative">
-                                    <span className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-slate-300"></span>
-                                    <span className="text-slate-400 block uppercase font-black text-[9px] tracking-widest">Kembali</span>
-                                    <span className="font-bold text-slate-700">{new Date(data.tglSelesai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    </section>
 
                     {displayStatus === 'PENCAIRAN' && (
-                        <UploadKuitansiButton
-                            id={data.id}
-                            currentUrl={data.urlBuktiKuitansi ?? undefined}
-                        />
+                        <UploadKuitansiButton id={data.id} currentUrl={data.urlBuktiKuitansi ?? undefined} />
                     )}
                 </div>
             </div>
         </div>
+    );
+}
+
+interface BarisBiaya {
+    id: string | number;
+    nama: string;
+    detail: string;
+    pegawai?: string;
+    jumlah: number;
+    url?: string | null;
+    labelUrl?: string;
+}
+
+function Biaya({ judul, icon: Icon, kosong, baris }: { judul: string; icon: LucideIcon; kosong: string; baris: BarisBiaya[] }) {
+    const rupiah = (n: number) => `Rp ${n.toLocaleString('id-ID')}`;
+    return (
+        <section className="rounded-lg bg-white p-5">
+            <div className="flex items-center gap-3">
+                <span className="flex size-9 items-center justify-center rounded-full bg-brand-600 text-white" aria-hidden="true"><Icon className="size-[18px]" /></span>
+                <h2 className="text-base font-semibold text-slate-900">{judul}</h2>
+                {baris.length > 0 && <p className="ml-auto font-bold tabular-nums text-slate-900">{rupiah(baris.reduce((t, b) => t + b.jumlah, 0))}</p>}
+            </div>
+            {baris.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-600">{kosong}</p>
+            ) : (
+                <ul className="mt-3 divide-y divide-slate-100">
+                    {baris.map((b) => (
+                        <li key={b.id} className="flex items-start justify-between gap-4 py-3 text-sm">
+                            <div className="min-w-0">
+                                <p className="font-semibold text-slate-900">{b.nama}</p>
+                                <p className="text-xs text-slate-600">{[b.pegawai, b.detail].filter(Boolean).join(", ")}</p>
+                                {b.url && <a href={b.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block py-1 text-xs font-semibold text-brand-700 hover:underline">{b.labelUrl}</a>}
+                            </div>
+                            <p className="shrink-0 tabular-nums text-slate-900">{rupiah(b.jumlah)}</p>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
     );
 }

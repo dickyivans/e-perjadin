@@ -6,7 +6,7 @@ export default function Loading() {
             <div className="flex flex-col items-center gap-4">
                 {/* Logo/Brand Skeleton */}
                 <div className="relative w-20 h-20">
-                    <Skeleton className="w-full h-full rounded-2xl" />
+                    <Skeleton className="w-full h-full rounded-lg" />
                 </div>
 
                 {/* Loading Text/Spinner substitute */}

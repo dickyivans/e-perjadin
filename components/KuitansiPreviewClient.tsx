@@ -21,17 +21,17 @@ export default function KuitansiPreviewClient({ data, kopData }: { data: any[], 
     const fileName = `KUITANSI_${fileNum}.pdf`;
 
     return (
-        <main className="h-screen w-full flex flex-col bg-slate-900 overflow-hidden">
+        <div className="h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)] w-full flex flex-col bg-slate-900 overflow-hidden">
             <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-4">
-                    <button onClick={() => router.back()} className="p-2 hover:bg-slate-100 rounded-full text-slate-600">
+                    <button onClick={() => router.back()} aria-label="Kembali" className="inline-flex size-11 items-center justify-center hover:bg-slate-100 rounded-full text-slate-600">
                         <ArrowLeft size={20} />
                     </button>
                     <div>
                         <h1 className="font-bold text-slate-900 text-lg flex items-center gap-2">
-                            <Receipt size={18} className="text-emerald-600" /> Preview Kuitansi
+                            <Receipt size={18} className="text-emerald-700" /> Preview Kuitansi
                         </h1>
-                        <p className="text-xs text-slate-500">{kopData?.nama || "Dinas Belum Diatur"}</p>
+                        <p className="text-xs text-slate-600">{kopData?.nama || "Dinas Belum Diatur"}</p>
                     </div>
                 </div>
 
@@ -43,7 +43,7 @@ export default function KuitansiPreviewClient({ data, kopData }: { data: any[], 
                         {({ loading }) => (
                             <button
                                 disabled={loading}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-md disabled:opacity-50"
+                                className="bg-brand-600 hover:bg-brand-700 text-white px-6 py-2.5 rounded-md text-sm font-bold flex items-center gap-2 transition-colors shadow-md disabled:opacity-50"
                             >
                                 {loading ? <Loader2 className="animate-spin" size={16} /> : <Download size={16} />}
                                 Cetak PDF
@@ -54,10 +54,10 @@ export default function KuitansiPreviewClient({ data, kopData }: { data: any[], 
             </div>
 
             <div className="flex-1 bg-slate-800 flex items-center justify-center p-0 sm:p-4 overflow-hidden">
-                <PDFViewer className="w-full h-full border-0 shadow-2xl">
+                <PDFViewer className="w-full h-full border-0 shadow-lg">
                     <KuitansiDocument items={data} kopData={kopData} />
                 </PDFViewer>
             </div>
-        </main>
+        </div>
     );
 }

@@ -34,13 +34,13 @@ export default async function EditPengajuanPage({ params }: { params: Promise<{ 
             <div className="flex items-center gap-4">
                 <Link
                     href={`/dashboard/pengajuan/${id}`}
-                    className="p-2.5 bg-white border border-slate-200 rounded-2xl hover:bg-slate-50 transition-all shadow-sm group"
+                    aria-label="Kembali" className="inline-flex size-11 items-center justify-center bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors shadow-sm group"
                 >
                     <ArrowLeft className="w-5 h-5 text-slate-600 group-hover:-translate-x-1 transition-transform" />
                 </Link>
                 <div>
-                    <h1 className="text-2xl font-black text-slate-900 tracking-tight">Edit Perjalanan Dinas</h1>
-                    <p className="text-sm text-slate-500 font-medium">Ubah data perjalanan dinas. Jika laporan sudah dikirim, anggaran ikut dikoreksi.</p>
+                    <h1 className="text-xl font-bold text-slate-900">Edit Perjalanan Dinas</h1>
+                    <p className="text-sm text-slate-600 font-medium">Ubah data perjalanan dinas. Jika laporan sudah dikirim, anggaran ikut dikoreksi.</p>
                 </div>
             </div>
 

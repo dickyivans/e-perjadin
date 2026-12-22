@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 // lib/utils.ts
-import type { StatusPengajuan } from "@prisma/client";
+import type { Prisma, StatusPengajuan } from "@prisma/client";
 
 export interface PengajuanStatusInput {
   status: StatusPengajuan;
@@ -22,4 +22,12 @@ export function getDisplayStatus(item: PengajuanStatusInput) {
     return 'PELAPORAN';
   }
   return item.status;
+}
+
+/** Padanan getDisplayStatus untuk query: filter status sesuai yang tampil di layar. */
+export function whereDisplayStatus(status: string): Prisma.PengajuanWhereInput {
+  const lewat: Prisma.PengajuanWhereInput = { status: 'PERJALANAN_DINAS', tglSelesai: { lt: new Date() }, OR: [{ urlLaporan: null }, { urlLaporan: '' }] };
+  if (status === 'PELAPORAN') return { OR: [{ status: 'PELAPORAN' }, lewat] };
+  if (status === 'PERJALANAN_DINAS') return { status, NOT: lewat };
+  return { status: status as StatusPengajuan };
 }

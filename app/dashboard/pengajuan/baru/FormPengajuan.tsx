@@ -72,26 +72,27 @@ const SearchableSelect = ({
 }: SearchableSelectProps) => (
     <div className="space-y-1.5 flex-1 relative">
         <label className="text-sm font-semibold text-slate-700 ml-1">{label}</label>
-        <div
+        <button
+            type="button"
             onClick={() => !disabled && setOpenDropdown(openDropdown === type ? null : type)}
-            className={`w-full px-4 py-2.5 bg-white border rounded-xl text-sm flex items-center justify-between transition-all ${disabled ? 'bg-slate-50 border-slate-200 opacity-60' : 'border-slate-200 cursor-pointer hover:border-slate-300'
-                } ${openDropdown === type ? 'ring-2 ring-indigo-500/20 border-indigo-500' : ''}`}
+            className={`w-full px-4 py-2.5 bg-white border rounded-md text-sm flex items-center justify-between transition-colors ${disabled ? 'bg-slate-50 border-slate-200 opacity-60' : 'border-slate-200 cursor-pointer hover:border-slate-300'
+                } ${openDropdown === type ? 'ring-2 ring-brand-500/20 border-brand-500' : ''}`}
         >
-            <span className={`truncate ${!isSelected ? 'text-slate-400' : 'text-slate-700 font-medium'}`}>
+            <span className={`truncate ${!isSelected ? 'text-slate-600' : 'text-slate-700 font-medium'}`}>
                 {currentLabel}
             </span>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${openDropdown === type ? 'rotate-180' : ''}`} />
-        </div>
+            <ChevronDown className={`w-4 h-4 text-slate-600 transition-transform ${openDropdown === type ? 'rotate-180' : ''}`} />
+        </button>
 
         {openDropdown === type && (
-            <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-100">
                 <div className="p-2 border-b bg-slate-50">
                     <div className="relative">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-600" />
                         <input
                             type="text"
-                            className="w-full pl-8 pr-4 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-indigo-500"
-                            placeholder={placeholder}
+                            className="w-full pl-8 pr-4 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-brand-500"
+                            placeholder={placeholder} aria-label={placeholder}
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             autoFocus
@@ -101,20 +102,21 @@ const SearchableSelect = ({
                 <div className="max-h-60 overflow-y-auto">
                     {items.length > 0 ? (
                         items.map((item) => (
-                            <div
+                            <button
+                                type="button"
                                 key={item.id}
                                 onClick={() => {
                                     onSelect(item.id.toString());
                                     setOpenDropdown(null);
                                     setSearchQuery("");
                                 }}
-                                className="px-4 py-2.5 text-xs cursor-pointer hover:bg-indigo-50 hover:text-indigo-600 border-b border-slate-50 last:border-0 transition-colors"
+                                className="w-full text-left px-4 py-2.5 text-xs cursor-pointer hover:bg-brand-50 hover:text-brand-600 border-b border-slate-50 last:border-0 transition-colors"
                             >
                                 {item.kodeKegiatan ? `${item.kodeKegiatan} - ${item.nama}` : item.nama}
-                            </div>
+                            </button>
                         ))
                     ) : (
-                        <div className="px-4 py-3 text-xs text-slate-400 text-center">Data tidak ditemukan</div>
+                        <div className="px-4 py-3 text-xs text-slate-600 text-center">Data tidak ditemukan</div>
                     )}
                 </div>
             </div>
@@ -143,49 +145,52 @@ const PegawaiPicker = ({ judul, keterangan, placeholder, daftarPegawai, selected
         [daftarPegawai, search]);
 
     return (
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-            <div className="flex items-center gap-2 text-indigo-600 font-bold">
-                <Users className="w-5 h-5" />
-                <span>{judul}</span>
-                <span className="text-xs text-slate-400 font-normal">{keterangan}</span>
+        <div className="bg-white p-6 rounded-lg  space-y-3">
+            <div className="flex items-start gap-2 text-brand-600 font-bold">
+                <Users className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <div>
+                    <p>{judul}</p>
+                    <p className="text-xs text-slate-600 font-normal">{keterangan}</p>
+                </div>
             </div>
 
             <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
                 <input
                     type="text"
-                    placeholder={placeholder}
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white focus:border-indigo-500 transition-all"
+                    placeholder={placeholder} aria-label={judul}
+                    className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white focus:border-brand-500 transition-colors"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                 />
             </div>
 
             {selected && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center justify-between">
                     <div>
                         <p className="text-sm font-bold text-emerald-700">{daftarPegawai.find(p => p.nip === selected)?.nama}</p>
-                        <p className="text-[10px] text-emerald-500 font-semibold tracking-wider uppercase">{selected}</p>
+                        <p className="text-xs text-emerald-700 font-semibold ">{selected}</p>
                     </div>
-                    <button type="button" onClick={() => onSelect("")} className="text-xs text-rose-500 hover:text-rose-700 font-semibold">Hapus</button>
+                    <button type="button" onClick={() => onSelect("")} className="text-xs text-rose-700 hover:text-rose-700 font-semibold">Hapus</button>
                 </div>
             )}
 
             <div className="max-h-48 overflow-y-auto space-y-1.5">
                 {filtered.map((p) => (
-                    <div
+                    <button
+                        type="button"
                         key={p.nip}
                         onClick={() => { onSelect(p.nip); setSearch(""); }}
-                        className={`flex items-center gap-3 p-3 rounded-2xl border cursor-pointer transition-all ${selected === p.nip
-                            ? 'bg-indigo-50 border-indigo-200'
+                        className={`w-full text-left flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selected === p.nip
+                            ? 'bg-brand-50 border-brand-200'
                             : 'hover:bg-slate-50 border-slate-100'
                             }`}
                     >
                         <div className="min-w-0">
                             <p className="text-sm font-bold text-slate-700 truncate">{p.nama}</p>
-                            <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{p.nip}</p>
+                            <p className="text-xs text-slate-600 font-semibold ">{p.nip}</p>
                         </div>
-                    </div>
+                    </button>
                 ))}
             </div>
         </div>
@@ -372,8 +377,8 @@ export default function FormPengajuan({
             <div className="lg:col-span-2 space-y-6">
 
                 {/* SEKSI ANGGARAN */}
-                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
-                    <div className="flex items-center gap-2 text-indigo-600 font-bold">
+                <div className="bg-white p-6 rounded-lg  space-y-5">
+                    <div className="flex items-center gap-2 text-brand-600 font-bold">
                         <Landmark className="w-5 h-5" />
                         <span>Informasi Anggaran</span>
                     </div>
@@ -389,7 +394,7 @@ export default function FormPengajuan({
                             setOpenDropdown={setOpenDropdown}
                             searchQuery={searchQuery}
                             setSearchQuery={setSearchQuery}
-                            placeholder="Cari Perangkat Daerah..."
+                            placeholder="Cari Perangkat Daerah..." aria-label="Cari Perangkat Daerah"
                             isSelected={!!selectedPD}
                         />
 
@@ -405,7 +410,7 @@ export default function FormPengajuan({
                                 setOpenDropdown={setOpenDropdown}
                                 searchQuery={searchQuery}
                                 setSearchQuery={setSearchQuery}
-                                placeholder="Cari Bidang..."
+                                placeholder="Cari Bidang..." aria-label="Cari Bidang"
                                 isSelected={!!selectedBidang}
                             />
                             <SearchableSelect
@@ -419,22 +424,22 @@ export default function FormPengajuan({
                                 setOpenDropdown={setOpenDropdown}
                                 searchQuery={searchQuery}
                                 setSearchQuery={setSearchQuery}
-                                placeholder="Cari Kode atau Nama Sub Kegiatan..."
+                                placeholder="Cari Kode atau Nama Sub Kegiatan..." aria-label="Cari Kode atau Nama Sub Kegiatan"
                                 isSelected={!!selectedSubKeg}
                             />
                         </div>
                     </div>
 
                     {activeSubKeg && (
-                        <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 flex justify-between items-center">
+                        <div className="p-4 bg-brand-50 rounded-lg border border-brand-100 flex justify-between items-center">
                             <div>
-                                <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">Sisa Anggaran</p>
-                                <p className="text-xl font-black text-indigo-700">
+                                <p className="text-xs font-bold text-brand-700 ">Sisa Anggaran</p>
+                                <p className="text-xl font-bold text-brand-700">
                                     Rp {new Intl.NumberFormat('id-ID').format(Number(activeSubKeg.paguAnggaran) - Number(activeSubKeg.paguTerpakai))}
                                 </p>
                             </div>
                             <div className="text-right">
-                                <p className="text-[10px] font-bold text-slate-400 uppercase">Total Pagu</p>
+                                <p className="text-xs font-bold text-slate-600 ">Total Pagu</p>
                                 <p className="text-xs font-bold text-slate-600">Rp {new Intl.NumberFormat('id-ID').format(Number(activeSubKeg.paguAnggaran))}</p>
                             </div>
                         </div>
@@ -442,49 +447,49 @@ export default function FormPengajuan({
                 </div>
 
                 {/* DETAIL KEGIATAN */}
-                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                    <div className="flex items-center gap-2 text-indigo-600 font-bold mb-2">
+                <div className="bg-white p-6 rounded-lg  space-y-4">
+                    <div className="flex items-center gap-2 text-brand-600 font-bold mb-2">
                         <Info className="w-5 h-5" />
                         <span>Detail Perjalanan</span>
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-sm font-semibold text-slate-700 ml-1">Uraian Tugas / Kegiatan</label>
-                        <textarea
+                        <label htmlFor="form-pengajuan-1" className="text-sm font-semibold text-slate-700 ml-1">Uraian Tugas / Kegiatan</label>
+                        <textarea id="form-pengajuan-1"
                             name="uraian"
                             defaultValue={initial?.uraian}
                             placeholder="Contoh: Koordinasi teknis pelaksanaan kegiatan..."
                             required
-                            className="w-full p-4 rounded-2xl border border-slate-200 h-24 focus:ring-2 focus:ring-indigo-500 outline-none text-sm resize-none transition-all focus:border-indigo-500"
+                            className="w-full p-4 rounded-lg border border-slate-200 h-24 focus:ring-2 focus:ring-brand-500 outline-none text-sm resize-none transition-colors focus:border-brand-500"
                         />
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <label className="text-sm font-semibold text-slate-700 ml-1">Tanggal Mulai</label>
+                            <label htmlFor="form-pengajuan-2" className="text-sm font-semibold text-slate-700 ml-1">Tanggal Mulai</label>
                             <div className="relative">
-                                <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
-                                <input name="tglMulai" type="date" defaultValue={initial?.tglMulai} required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
+                                <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-600" />
+                                <input id="form-pengajuan-2" name="tglMulai" type="date" defaultValue={initial?.tglMulai} required className="w-full pl-11 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500" />
                             </div>
                         </div>
                         <div className="space-y-1.5">
-                            <label className="text-sm font-semibold text-slate-700 ml-1">Tanggal Selesai</label>
+                            <label htmlFor="form-pengajuan-3" className="text-sm font-semibold text-slate-700 ml-1">Tanggal Selesai</label>
                             <div className="relative">
-                                <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
-                                <input name="tglSelesai" type="date" defaultValue={initial?.tglSelesai} required className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500" />
+                                <Calendar className="absolute left-3 top-3 w-5 h-5 text-slate-600" />
+                                <input id="form-pengajuan-3" name="tglSelesai" type="date" defaultValue={initial?.tglSelesai} required className="w-full pl-11 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500" />
                             </div>
                         </div>
                     </div>
 
                     {/* SEKSI MULTI-TUJUAN (MAKSIMAL 2) */}
                     <div className="space-y-3">
-                        <label className="text-sm font-semibold text-slate-700 ml-1 flex items-center justify-between">
-                            <span>Lokasi Tujuan <span className="text-xs text-slate-400 font-normal">(Maks. 2)</span></span>
+                        <label htmlFor="form-pengajuan-4" className="text-sm font-semibold text-slate-700 ml-1 flex items-center justify-between">
+                            <span>Lokasi Tujuan <span className="text-xs text-slate-600 font-normal">(Maks. 2)</span></span>
                             {listTujuan.length < 2 && (
                                 <button
                                     type="button"
                                     onClick={handleAddTujuan}
-                                    className="text-[10px] flex items-center gap-1 bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg hover:bg-indigo-100 transition-colors"
+                                    className="text-xs flex items-center gap-1 bg-brand-50 text-brand-600 px-2 py-1 rounded-lg hover:bg-brand-100 transition-colors"
                                 >
                                     <Plus className="w-3 h-3" /> Tambah Lokasi
                                 </button>
@@ -495,20 +500,20 @@ export default function FormPengajuan({
                             {listTujuan.map((tujuan, index) => (
                                 <div key={index} className="flex gap-2 animate-in slide-in-from-left-2 duration-200">
                                     <div className="relative flex-1">
-                                        <MapPin className="absolute left-3 top-3 w-5 h-5 text-slate-400" />
-                                        <input
+                                        <MapPin className="absolute left-3 top-3 w-5 h-5 text-slate-600" />
+                                        <input id="form-pengajuan-4"
                                             value={tujuan}
                                             onChange={(e) => handleChangeTujuan(index, e.target.value)}
-                                            placeholder={`Contoh: Kota Pontianak/Kecamatan Kapuas`}
+                                            aria-label={`Lokasi tujuan ${index + 1}`} placeholder={`Contoh: Kota Pontianak/Kecamatan Kapuas`}
                                             required
-                                            className="w-full pl-11 p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-all focus:border-indigo-500"
+                                            className="w-full pl-11 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500"
                                         />
                                     </div>
                                     {listTujuan.length > 1 && (
                                         <button
                                             type="button"
                                             onClick={() => handleRemoveTujuan(index)}
-                                            className="p-3 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors"
+                                            aria-label="Hapus" className="inline-flex size-11 items-center justify-center text-rose-700 hover:bg-rose-50 rounded-md transition-colors"
                                         >
                                             <Trash2 className="w-5 h-5" />
                                         </button>
@@ -521,13 +526,13 @@ export default function FormPengajuan({
                     <div className="space-y-1.5">
                         <label className="text-sm font-semibold text-slate-700 ml-1">Jenis Perjalanan</label>
                         <div className="flex gap-3">
-                            <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
+                            <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-md border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-brand-50 has-[:checked]:border-brand-200 transition-colors group">
                                 <input type="radio" name="jenisPerjadin" value="Dalam Provinsi" defaultChecked={initial?.jenisPerjadin !== "Luar Provinsi"} className="hidden" />
-                                <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Dalam Provinsi</span>
+                                <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-brand-700">Dalam Provinsi</span>
                             </label>
-                            <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200 transition-all group">
+                            <label className="flex-1 flex items-center justify-center gap-2 p-3 rounded-md border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:bg-brand-50 has-[:checked]:border-brand-200 transition-colors group">
                                 <input type="radio" name="jenisPerjadin" value="Luar Provinsi" defaultChecked={initial?.jenisPerjadin === "Luar Provinsi"} className="hidden" />
-                                <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-indigo-700">Luar Provinsi</span>
+                                <span className="text-sm font-medium text-slate-600 group-has-[:checked]:text-brand-700">Luar Provinsi</span>
                             </label>
                         </div>
                     </div>
@@ -536,20 +541,20 @@ export default function FormPengajuan({
 
             {/* KOLOM KANAN: PILIH PELAKSANA & PPTK */}
             <div className="space-y-6">
-                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col h-[600px]">
+                <div className="bg-white p-6 rounded-lg  flex flex-col h-[600px]">
                     <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2 text-indigo-600 font-bold">
+                        <div className="flex items-center gap-2 text-brand-600 font-bold">
                             <Users className="w-5 h-5" />
                             <span>Pilih Pelaksana</span>
                         </div>
                     </div>
 
                     <div className="relative mb-4">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
                         <input
                             type="text"
-                            placeholder="Cari Nama atau NIP..."
-                            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-500/20 focus:bg-white focus:border-indigo-500 transition-all"
+                            placeholder="Cari Nama atau NIP..." aria-label="Cari Nama atau NIP"
+                            className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-sm outline-none focus:ring-2 focus:ring-brand-500/20 focus:bg-white focus:border-brand-500 transition-colors"
                             value={searchPegawai}
                             onChange={(e) => setSearchPegawai(e.target.value)}
                         />
@@ -560,9 +565,9 @@ export default function FormPengajuan({
                         <button
                             type="button"
                             onClick={() => setPegawaiFilter('all')}
-                            className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all ${pegawaiFilter === 'all'
-                                ? 'bg-indigo-600 text-white shadow-sm'
-                                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                            className={`flex-1 py-1.5 rounded-md text-xs font-bold transition-colors ${pegawaiFilter === 'all'
+                                ? 'bg-brand-600 text-white shadow-sm'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                 }`}
                         >
                             Semua
@@ -570,9 +575,9 @@ export default function FormPengajuan({
                         <button
                             type="button"
                             onClick={() => setPegawaiFilter('selected')}
-                            className={`flex-1 py-1.5 rounded-xl text-xs font-bold transition-all ${pegawaiFilter === 'selected'
-                                ? 'bg-indigo-600 text-white shadow-sm'
-                                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                            className={`flex-1 py-1.5 rounded-md text-xs font-bold transition-colors ${pegawaiFilter === 'selected'
+                                ? 'bg-brand-600 text-white shadow-sm'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                 }`}
                         >
                             Dipilih {selectedNips.length > 0 && `(${selectedNips.length})`}
@@ -581,7 +586,7 @@ export default function FormPengajuan({
 
                     <div className="flex-1 overflow-y-auto pr-2 space-y-2">
                         {filteredPegawai.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center h-full text-slate-300 gap-2">
+                            <div className="flex flex-col items-center justify-center h-full text-slate-600 gap-2">
                                 <Users className="w-8 h-8" />
                                 <p className="text-xs font-semibold">
                                     {pegawaiFilter === 'selected' ? 'Belum ada pelaksana dipilih' : 'Tidak ada data'}
@@ -589,7 +594,7 @@ export default function FormPengajuan({
                             </div>
                         ) : (
                             filteredPegawai.map((p) => (
-                                <label key={p.nip} className="flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-50 border border-slate-100 cursor-pointer transition-all group has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-200">
+                                <label key={p.nip} className="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 border border-slate-100 cursor-pointer transition-colors group has-[:checked]:bg-brand-50 has-[:checked]:border-brand-200">
                                     <input
                                         type="checkbox"
                                         name="pegawai"
@@ -602,26 +607,26 @@ export default function FormPengajuan({
                                                 setSelectedNips(prev => prev.filter(n => n !== p.nip));
                                             }
                                         }}
-                                        className="w-5 h-5 rounded-lg border-slate-300 text-indigo-600"
+                                        className="w-5 h-5 rounded-lg border-slate-300 text-brand-600"
                                     />
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-bold text-slate-700 truncate group-hover:text-indigo-600">
+                                        <p className="text-sm font-bold text-slate-700 truncate group-hover:text-brand-600">
                                             {pegawaiFilter === 'selected' && `${selectedNips.indexOf(p.nip) + 1}. `}{p.nama}
                                         </p>
-                                        <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{p.nip}</p>
+                                        <p className="text-xs text-slate-600 font-semibold ">{p.nip}</p>
                                     </div>
                                     {pegawaiFilter === 'selected' && (
                                         <div className="flex flex-col shrink-0">
                                             <button type="button" aria-label={`Naikkan urutan ${p.nama}`}
                                                 disabled={selectedNips.indexOf(p.nip) === 0}
                                                 onClick={(e) => { e.preventDefault(); movePegawai(p.nip, -1); }}
-                                                className="p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-white disabled:opacity-30 disabled:pointer-events-none">
+                                                className="p-0.5 rounded-md text-slate-600 hover:text-brand-600 hover:bg-white disabled:opacity-50 disabled:pointer-events-none">
                                                 <ChevronUp className="w-4 h-4" />
                                             </button>
                                             <button type="button" aria-label={`Turunkan urutan ${p.nama}`}
                                                 disabled={selectedNips.indexOf(p.nip) === selectedNips.length - 1}
                                                 onClick={(e) => { e.preventDefault(); movePegawai(p.nip, 1); }}
-                                                className="p-0.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-white disabled:opacity-30 disabled:pointer-events-none">
+                                                className="p-0.5 rounded-md text-slate-600 hover:text-brand-600 hover:bg-white disabled:opacity-50 disabled:pointer-events-none">
                                                 <ChevronDown className="w-4 h-4" />
                                             </button>
                                         </div>
@@ -653,7 +658,7 @@ export default function FormPengajuan({
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 hover:-translate-y-1 active:translate-y-0 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full py-4 bg-brand-600 text-white rounded-lg font-bold hover:bg-brand-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                     {loading ? "Memproses..." : initial ? "Simpan Perubahan" : "Buat Pengajuan"}
                 </button>

@@ -49,9 +49,9 @@ export function UploadKuitansiButton({ id, currentUrl }: { id: string, currentUr
     };
 
     return (
-        <div className="bg-white rounded-[2.5rem] border border-slate-200 p-8 shadow-sm relative overflow-hidden group animate-in slide-in-from-bottom-4 duration-500">
-            <h3 className="font-bold text-slate-900 mb-6 text-xs uppercase tracking-widest opacity-60 flex items-center gap-2">
-                <UploadCloud size={14} className="text-indigo-500" /> Bukti Kuitansi Riil
+        <div className="bg-white rounded-lg p-8  relative overflow-hidden group animate-in slide-in-from-bottom-4 duration-500">
+            <h3 className="font-bold text-slate-900 mb-6 text-xs opacity-60 flex items-center gap-2">
+                <UploadCloud size={14} className="text-brand-500" /> Bukti Kuitansi Riil
             </h3>
 
             {currentUrl ? (
@@ -59,35 +59,35 @@ export function UploadKuitansiButton({ id, currentUrl }: { id: string, currentUr
                     <a
                         href={currentUrl}
                         target="_blank"
-                        className="flex items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-100 hover:bg-emerald-100 transition-all group/link"
+                        className="flex items-center justify-between p-4 bg-emerald-50 rounded-lg border border-emerald-100 hover:bg-emerald-100 transition-colors group/link"
                     >
                         <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center text-emerald-600 shadow-sm">
+                            <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center text-emerald-700 shadow-sm">
                                 <FileText size={16} />
                             </div>
-                            <span className="text-[14px] font-black text-emerald-900">Lihat Kuitansi</span>
+                            <span className="text-[14px] font-bold text-emerald-900">Lihat Kuitansi</span>
                         </div>
-                        <ExternalLink size={14} className="text-emerald-400" />
+                        <ExternalLink size={14} className="text-emerald-700" />
                     </a>
 
                     <label className="block text-center cursor-pointer">
                         <input type="file" className="hidden" onChange={handleUpload} disabled={isUploading} accept=".pdf,.zip,.rar" />
-                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-tighter hover:text-indigo-600 transition-colors">
+                        <span className="text-xs font-bold text-slate-600 hover:text-brand-600 transition-colors">
                             {isUploading ? "Mengunggah..." : "Ganti File Kuitansi"}
                         </span>
                     </label>
                 </div>
             ) : (
                 <div className="relative">
-                    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-200 rounded-[2rem] bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 transition-all cursor-pointer group/upload">
+                    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-200 rounded-lg bg-slate-50 hover:bg-brand-50 hover:border-brand-200 transition-colors cursor-pointer group/upload">
                         <div className="flex flex-col items-center justify-center pt-5 pb-6">
                             {isUploading ? (
-                                <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
+                                <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
                             ) : (
                                 <>
-                                    <UploadCloud className="w-8 h-8 text-slate-300 group-hover/upload:text-indigo-500 transition-colors mb-2" />
-                                    <p className="text-[10px] font-black text-slate-400 group-hover/upload:text-indigo-600 uppercase tracking-widest">Upload Kuitansi</p>
-                                    <p className="text-[8px] text-slate-400 mt-1">PDF atau ZIP (Max 5MB)</p>
+                                    <UploadCloud className="w-8 h-8 text-slate-600 group-hover/upload:text-brand-500 transition-colors mb-2" />
+                                    <p className="text-xs font-bold text-slate-600 group-hover/upload:text-brand-600 ">Upload Kuitansi</p>
+                                    <p className="text-xs text-slate-600 mt-1">PDF atau ZIP (Max 5MB)</p>
                                 </>
                             )}
                         </div>

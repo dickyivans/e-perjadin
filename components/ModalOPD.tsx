@@ -62,15 +62,15 @@ export default function ModalOPD({ isOpen, onClose, onSubmit, initialData, loadi
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 animate-in fade-in duration-200">
+            <div className="bg-white rounded-lg shadow-lg w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b shrink-0">
                     <div>
                         <h3 className="text-lg font-bold text-slate-900">{initialData ? 'Edit' : 'Tambah'} Perangkat Daerah</h3>
-                        <p className="text-xs text-slate-500 mt-1">Lengkapi informasi detail unit organisasi</p>
+                        <p className="text-xs text-slate-600 mt-1">Lengkapi informasi detail unit organisasi</p>
                     </div>
-                    <button onClick={onClose} className="text-slate-400 hover:text-slate-600 p-2 hover:bg-slate-100 rounded-full transition-all">
+                    <button onClick={onClose} aria-label="Tutup" className="inline-flex size-11 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100">
                         <X className="w-5 h-5" />
                     </button>
                 </div>
@@ -79,13 +79,13 @@ export default function ModalOPD({ isOpen, onClose, onSubmit, initialData, loadi
                 <div className="p-6 space-y-5 overflow-y-auto">
                     {/* Nama OPD */}
                     <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
-                            Nama Perangkat Daerah <span className="text-red-500">*</span>
+                        <label htmlFor="modal-o-p-d-1" className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
+                            Nama Perangkat Daerah <span className="text-red-700">*</span>
                         </label>
-                        <input
+                        <input id="modal-o-p-d-1"
                             type="text"
                             required
-                            className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                            className="w-full px-4 py-2.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-colors"
                             placeholder="Contoh: DINAS KOMUNIKASI DAN INFORMATIKA"
                             value={formData.nama}
                             onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
@@ -94,11 +94,11 @@ export default function ModalOPD({ isOpen, onClose, onSubmit, initialData, loadi
 
                     {/* Alamat */}
                     <div>
-                        <label className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
-                            <MapPin className="w-4 h-4 text-slate-400" /> Alamat Kantor
+                        <label htmlFor="modal-o-p-d-2" className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
+                            <MapPin className="w-4 h-4 text-slate-600" /> Alamat Kantor
                         </label>
-                        <textarea
-                            className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                        <textarea id="modal-o-p-d-2"
+                            className="w-full px-4 py-2.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-colors"
                             placeholder="Jl. Protokol No. 123..."
                             rows={2}
                             value={formData.alamat}
@@ -109,60 +109,60 @@ export default function ModalOPD({ isOpen, onClose, onSubmit, initialData, loadi
                     {/* Grid Fields */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
-                                <Hash className="w-4 h-4 text-slate-400" /> Kode Pos
+                            <label htmlFor="modal-o-p-d-3" className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
+                                <Hash className="w-4 h-4 text-slate-600" /> Kode Pos
                             </label>
-                            <input
+                            <input id="modal-o-p-d-3"
                                 type="text"
-                                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                                className="w-full px-4 py-2.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-colors"
                                 placeholder="12345"
                                 value={formData.kodepos}
                                 onChange={(e) => setFormData({ ...formData, kodepos: e.target.value })}
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
-                                <Phone className="w-4 h-4 text-slate-400" /> No. Telepon
+                            <label htmlFor="modal-o-p-d-4" className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
+                                <Phone className="w-4 h-4 text-slate-600" /> No. Telepon
                             </label>
-                            <input
+                            <input id="modal-o-p-d-4"
                                 type="text"
-                                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                                className="w-full px-4 py-2.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-colors"
                                 placeholder="(021) 123456"
                                 value={formData.telp}
                                 onChange={(e) => setFormData({ ...formData, telp: e.target.value })}
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
-                                <Hash className="w-4 h-4 text-slate-400" /> No. Faks
+                            <label htmlFor="modal-o-p-d-5" className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
+                                <Hash className="w-4 h-4 text-slate-600" /> No. Faks
                             </label>
-                            <input
+                            <input id="modal-o-p-d-5"
                                 type="text"
-                                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                                className="w-full px-4 py-2.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-colors"
                                 placeholder="(021) 123456"
                                 value={formData.faks}
                                 onChange={(e) => setFormData({ ...formData, faks: e.target.value })}
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
-                                <Mail className="w-4 h-4 text-slate-400" /> Email Dinas
+                            <label htmlFor="modal-o-p-d-6" className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
+                                <Mail className="w-4 h-4 text-slate-600" /> Email Dinas
                             </label>
-                            <input
+                            <input id="modal-o-p-d-6"
                                 type="email"
-                                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                                className="w-full px-4 py-2.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-colors"
                                 placeholder="opd@daerah.go.id"
                                 value={formData.email}
                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                             />
                         </div>
                         <div className="md:col-span-2">
-                            <label className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
-                                <Globe className="w-4 h-4 text-slate-400" /> Website Resmi
+                            <label htmlFor="modal-o-p-d-7" className="block text-sm font-semibold text-slate-700 mb-1.5 flex items-center gap-2">
+                                <Globe className="w-4 h-4 text-slate-600" /> Website Resmi
                             </label>
-                            <input
+                            <input id="modal-o-p-d-7"
                                 type="text"
-                                className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                                className="w-full px-4 py-2.5 border border-slate-200 rounded-md focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 outline-none transition-colors"
                                 placeholder="https://opd.daerah.go.id"
                                 value={formData.website}
                                 onChange={(e) => setFormData({ ...formData, website: e.target.value })}
@@ -176,14 +176,14 @@ export default function ModalOPD({ isOpen, onClose, onSubmit, initialData, loadi
                     <button
                         type="button"
                         onClick={onClose}
-                        className="flex-1 px-4 py-2.5 text-slate-600 font-bold hover:bg-slate-100 rounded-xl transition-all border border-slate-200"
+                        className="flex-1 px-4 py-2.5 text-slate-600 font-bold hover:bg-slate-100 rounded-md transition-colors border border-slate-200"
                     >
                         Batal
                     </button>
                     <button
                         disabled={isDisabled}
                         onClick={() => onSubmit(formData)}
-                        className="flex-1 px-4 py-2.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/20"
+                        className="flex-1 px-4 py-2.5 bg-brand-600 text-white font-bold rounded-md hover:bg-brand-700 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors "
                     >
                         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                         {initialData ? 'Simpan Perubahan' : 'Simpan Data'}

@@ -69,13 +69,13 @@ export default function PegawaiPage() {
             case 'SUPERADMIN':
                 return { color: "bg-rose-50 text-rose-600 border-rose-200", icon: <ShieldAlert className="w-3 h-3" />, label: "SUPER ADMIN" };
             case 'ADMIN_DINAS':
-                return { color: "bg-indigo-50 text-indigo-600 border-indigo-200", icon: <Building2 className="w-3 h-3" />, label: "ADMIN DINAS" };
+                return { color: "bg-brand-50 text-brand-600 border-brand-200", icon: <Building2 className="w-3 h-3" />, label: "ADMIN DINAS" };
             case 'ADMIN_BIDANG':
-                return { color: "bg-amber-50 text-amber-600 border-amber-200", icon: <LayoutDashboard className="w-3 h-3" />, label: "ADMIN BIDANG" };
+                return { color: "bg-amber-50 text-amber-800 border-amber-200", icon: <LayoutDashboard className="w-3 h-3" />, label: "ADMIN BIDANG" };
             case 'BENDAHARA_DINAS':
-                return { color: "bg-emerald-50 text-emerald-600 border-emerald-200", icon: <Wallet className="w-3 h-3" />, label: "BENDAHARA" };
+                return { color: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: <Wallet className="w-3 h-3" />, label: "BENDAHARA" };
             default:
-                return { color: "bg-slate-50 text-slate-500 border-slate-200", icon: <User className="w-3 h-3" />, label: "USER" };
+                return { color: "bg-slate-50 text-slate-600 border-slate-200", icon: <User className="w-3 h-3" />, label: "USER" };
         }
     };
 
@@ -159,34 +159,34 @@ export default function PegawaiPage() {
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black text-slate-900 tracking-tight">Master Pegawai</h1>
-                    <p className="text-sm text-slate-500 font-medium">Pengelolaan akses personil dan unit kerja.</p>
+                    <h1 className="text-xl font-bold text-slate-900">Master Pegawai</h1>
+                    <p className="text-sm text-slate-600 font-medium">Pengelolaan akses personil dan unit kerja.</p>
                 </div>
-                <button onClick={() => { setSelectedData(null); setIsModalOpen(true); }} className="flex items-center justify-center gap-2 px-5 py-3 bg-indigo-600 text-white rounded-2xl font-bold text-sm shadow-xl shadow-indigo-200 hover:bg-indigo-700 transition-all active:scale-95">
+                <button onClick={() => { setSelectedData(null); setIsModalOpen(true); }} className="flex items-center justify-center gap-2 px-5 py-3 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-colors">
                     <Plus className="w-5 h-5" /> Tambah Personil
                 </button>
             </div>
 
-            <div className="bg-white rounded-[2rem] border border-slate-200 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-lg  overflow-hidden">
                 {/* FILTER BAR */}
                 <div className="p-5 bg-slate-50/50 border-b flex flex-col md:flex-row gap-4">
                     <div className="relative flex-1">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400" />
-                        <input type="text" placeholder="Cari NIP atau Nama..." className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-600" />
+                        <input type="text" placeholder="Cari NIP atau Nama..." aria-label="Cari NIP atau Nama" className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-lg text-sm focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500 outline-none transition-colors" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                     </div>
 
                     <div className="relative w-full md:w-80" ref={dropdownRef}>
-                        <button onClick={() => setIsPdDropdownOpen(!isPdDropdownOpen)} className="w-full flex items-center justify-between px-5 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-bold text-slate-700 hover:border-indigo-500 transition-all">
+                        <button onClick={() => setIsPdDropdownOpen(!isPdDropdownOpen)} className="w-full flex items-center justify-between px-5 py-3 bg-white border border-slate-200 rounded-lg text-sm font-bold text-slate-700 hover:border-brand-500 transition-colors">
                             <span className="truncate">{pdList.find(pd => pd.id.toString() === filterPD)?.nama || "Semua Satuan Kerja"}</span>
-                            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isPdDropdownOpen ? 'rotate-180' : ''}`} />
+                            <ChevronDown className={`w-4 h-4 text-slate-600 transition-transform ${isPdDropdownOpen ? 'rotate-180' : ''}`} />
                         </button>
                         {isPdDropdownOpen && (
-                            <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-top-2">
-                                <div className="p-3 border-b"><input className="w-full px-3 py-2 text-xs bg-slate-50 rounded-xl outline-none" placeholder="Cari PD..." value={pdSearchInput} onChange={(e) => setPdSearchInput(e.target.value)} autoFocus /></div>
+                            <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden animate-in slide-in-from-top-2">
+                                <div className="p-3 border-b"><input className="w-full px-4 py-2 text-xs bg-slate-50 rounded-md outline-none" placeholder="Cari PD..." aria-label="Cari PD" value={pdSearchInput} onChange={(e) => setPdSearchInput(e.target.value)} autoFocus /></div>
                                 <div className="max-h-60 overflow-y-auto p-2">
-                                    <button onClick={() => { setFilterPD(""); setIsPdDropdownOpen(false); }} className="w-full flex items-center px-4 py-2.5 text-xs rounded-xl hover:bg-slate-100 text-slate-600 font-bold">Semua Perangkat Daerah</button>
+                                    <button onClick={() => { setFilterPD(""); setIsPdDropdownOpen(false); }} className="w-full flex items-center px-4 py-2.5 text-xs rounded-md hover:bg-slate-100 text-slate-600 font-bold">Semua Perangkat Daerah</button>
                                     {pdList.filter(pd => pd.nama.toLowerCase().includes(pdSearchInput.toLowerCase())).map((pd) => (
-                                        <button key={pd.id} onClick={() => { setFilterPD(pd.id.toString()); setIsPdDropdownOpen(false); }} className="w-full flex items-center px-4 py-2.5 text-xs rounded-xl hover:bg-indigo-50 text-slate-600 text-left">
+                                        <button key={pd.id} onClick={() => { setFilterPD(pd.id.toString()); setIsPdDropdownOpen(false); }} className="w-full flex items-center px-4 py-2.5 text-xs rounded-md hover:bg-brand-50 text-slate-600 text-left">
                                             {pd.nama}
                                         </button>
                                     ))}
@@ -200,55 +200,55 @@ export default function PegawaiPage() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="bg-white border-b border-slate-100 font-bold text-slate-400 text-[10px] tracking-widest uppercase">
-                                <th className="px-6 py-5 text-center w-20">No</th>
-                                <th className="px-6 py-5">Pegawai & Identitas</th>
-                                <th className="px-6 py-5">Jabatan & Penempatan</th>
-                                <th className="px-6 py-5 text-center">Level Akses</th>
-                                <th className="px-6 py-5 text-center">Opsi</th>
+                            <tr className="bg-slate-100 text-xs font-semibold text-slate-700">
+                                <th scope="col" className="px-6 py-3 text-center w-20">No</th>
+                                <th scope="col" className="px-6 py-3">Pegawai & Identitas</th>
+                                <th scope="col" className="px-6 py-3">Jabatan & Penempatan</th>
+                                <th scope="col" className="px-6 py-3 text-center">Level Akses</th>
+                                <th scope="col" className="px-6 py-3 text-center">Opsi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
                             {loading ? (
-                                <tr><td colSpan={5} className="py-20 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto text-indigo-500 opacity-20" /></td></tr>
+                                <tr><td colSpan={5} className="py-20 text-center"><Loader2 className="w-10 h-10 animate-spin mx-auto text-brand-600" /></td></tr>
                             ) : currentItems.length === 0 ? (
-                                <tr><td colSpan={5} className="py-20 text-center text-slate-400 text-sm">Tidak ada data ditemukan</td></tr>
+                                <tr><td colSpan={5} className="py-20 text-center text-slate-600 text-sm">Tidak ada data ditemukan</td></tr>
                             ) : currentItems.map((item, idx) => {
                                 const roleStyle = getRoleBadge(item.role);
                                 return (
                                     <tr key={item.nip} className="group hover:bg-slate-50 transition-colors">
-                                        <td className="px-6 py-4 text-center text-slate-400 font-mono text-xs">{(currentPage - 1) * itemsPerPage + idx + 1}</td>
+                                        <td className="px-6 py-4 text-center text-slate-600 font-mono text-xs">{(currentPage - 1) * itemsPerPage + idx + 1}</td>
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-4">
-                                                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-50 to-slate-100 flex items-center justify-center text-indigo-600 font-black text-sm shadow-sm border border-white shrink-0">
+                                                <div className="w-12 h-12 rounded-lg bg-brand-50 flex items-center justify-center text-brand-600 font-bold text-sm shadow-sm border border-white shrink-0">
                                                     {getInitials(item.nama)}
                                                 </div>
                                                 <div>
-                                                    <div className="font-black text-slate-800 text-sm leading-tight">{item.nama}</div>
-                                                    <div className="text-[11px] text-slate-400 font-medium mt-1">NIP. {item.nip}</div>
+                                                    <div className="font-bold text-slate-800 text-sm leading-tight">{item.nama}</div>
+                                                    <div className="text-xs text-slate-600 font-medium mt-1">NIP. {item.nip}</div>
                                                 </div>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="text-xs font-bold text-slate-700">{item.jabatan}</div>
-                                            <div className="text-[10px] text-slate-400 font-bold mt-1 uppercase flex items-center gap-1">
+                                            <div className="text-xs text-slate-600 font-bold mt-1 flex items-center gap-1">
                                                 <Building2 className="w-3 h-3 shrink-0" /> <span className="truncate">{item.perangkatDaerah.nama}</span>
                                             </div>
-                                            {item.bidang && <div className="text-[10px] text-indigo-400 italic mt-0.5">• {item.bidang.nama}</div>}
+                                            {item.bidang && <div className="text-xs text-brand-700 mt-0.5">• {item.bidang.nama}</div>}
                                         </td>
                                         <td className="px-6 py-4 text-center">
-                                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[9px] font-black tracking-wider transition-all ${roleStyle.color}`}>
+                                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-bold transition-colors ${roleStyle.color}`}>
                                                 {roleStyle.icon}
                                                 {roleStyle.label}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-center">
                                             {/* PERBAIKAN: Tombol aksi yang muncul saat hover baris (tr) */}
-                                            <div className="flex justify-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
-                                                <button onClick={() => { setSelectedData(item); setIsModalOpen(true); }} className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-white hover:shadow-md rounded-xl transition-all border border-transparent hover:border-slate-100">
+                                            <div className="flex justify-center gap-1 transition-colors duration-200">
+                                                <button onClick={() => { setSelectedData(item); setIsModalOpen(true); }} aria-label="Edit" className="inline-flex size-11 items-center justify-center text-slate-600 hover:text-brand-600 hover:bg-white hover:shadow-md rounded-md transition-colors border border-transparent hover:border-slate-100">
                                                     <Edit2 className="w-4 h-4" />
                                                 </button>
-                                                <button onClick={() => handleDelete(item.nip)} className="p-2 text-slate-400 hover:text-rose-600 hover:bg-white hover:shadow-md rounded-xl transition-all border border-transparent hover:border-slate-100">
+                                                <button onClick={() => handleDelete(item.nip)} aria-label="Hapus" className="inline-flex size-11 items-center justify-center text-slate-600 hover:text-rose-600 hover:bg-white hover:shadow-md rounded-md transition-colors border border-transparent hover:border-slate-100">
                                                     <Trash2 className="w-4 h-4" />
                                                 </button>
                                             </div>
@@ -263,14 +263,14 @@ export default function PegawaiPage() {
                 {/* PAGINATION: Dengan nomor halaman */}
                 {!loading && (
                     <div className="px-8 py-5 bg-white border-t border-slate-50 flex items-center justify-between">
-                        <div className="text-[10px] font-black text-slate-400 tracking-widest uppercase">
+                        <div className="text-xs font-bold text-slate-600 ">
                             DATA <span className="text-slate-900">{filteredData.length > 0 ? indexOfFirstItem + 1 : 0}</span> - <span className="text-slate-900">{Math.min(indexOfLastItem, filteredData.length)}</span> DARI <span className="text-slate-900">{filteredData.length}</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
                                 disabled={currentPage === 1}
-                                className="p-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-30 transition-all bg-white shadow-sm"
+                                aria-label="Halaman sebelumnya" className="inline-flex size-11 items-center justify-center border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-50 transition-colors bg-white shadow-sm"
                             >
                                 <ChevronLeft className="w-4 h-4" />
                             </button>
@@ -288,7 +288,7 @@ export default function PegawaiPage() {
                                     const showEllipsisAfter = pageNum === currentPage + 2 && currentPage < totalPages - 2;
 
                                     if (showEllipsisBefore || showEllipsisAfter) {
-                                        return <span key={pageNum} className="px-2 text-slate-400">...</span>;
+                                        return <span key={pageNum} className="px-2 text-slate-600">...</span>;
                                     }
 
                                     if (!showPage) return null;
@@ -297,8 +297,8 @@ export default function PegawaiPage() {
                                         <button
                                             key={pageNum}
                                             onClick={() => setCurrentPage(pageNum)}
-                                            className={`min-w-[36px] h-9 px-3 rounded-xl text-xs font-bold transition-all ${currentPage === pageNum
-                                                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
+                                            className={`min-w-11 h-11 px-3 rounded-md text-xs font-bold transition-colors ${currentPage === pageNum
+                                                    ? 'bg-brand-600 text-white '
                                                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
                                                 }`}
                                         >
@@ -311,7 +311,7 @@ export default function PegawaiPage() {
                             <button
                                 onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
                                 disabled={currentPage === totalPages || totalPages === 0}
-                                className="p-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-30 transition-all bg-white shadow-sm"
+                                aria-label="Halaman berikutnya" className="inline-flex size-11 items-center justify-center border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-50 transition-colors bg-white shadow-sm"
                             >
                                 <ChevronRight className="w-4 h-4" />
                             </button>

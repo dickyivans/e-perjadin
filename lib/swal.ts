@@ -10,9 +10,9 @@ export const showToast = (icon: 'success' | 'error' | 'warning' | 'info', title:
         timerProgressBar: true,
         background: '#ffffff',
         customClass: {
-            popup: 'rounded-3xl shadow-2xl border border-slate-100 p-4',
+            popup: 'rounded-lg shadow-2xl border border-slate-100 p-4',
             title: 'text-sm font-bold text-slate-800 ml-2',
-            timerProgressBar: icon === 'success' ? 'bg-indigo-500' : 'bg-red-500',
+            timerProgressBar: icon === 'success' ? 'bg-brand-500' : 'bg-red-500',
         }
     });
 
@@ -39,12 +39,12 @@ export const confirmDestructive = async (
         // PENTING: Matikan styling bawaan agar Tailwind bekerja maksimal
         buttonsStyling: false,
         customClass: {
-            popup: 'rounded-[3rem] p-12 shadow-[0_20px_70px_-10px_rgba(0,0,0,0.1)] border border-slate-50',
-            title: 'text-3xl font-black text-slate-900 tracking-tight mb-2',
+            popup: 'rounded-lg p-12 shadow-[0_20px_70px_-10px_rgba(0,0,0,0.1)] border border-slate-50',
+            title: 'text-3xl font-bold text-slate-900 tracking-tight mb-2',
             htmlContainer: 'text-slate-500 font-medium leading-relaxed text-lg mb-8',
             // Desain tombol murni menggunakan Tailwind
-            confirmButton: 'bg-indigo-600 hover:bg-indigo-700 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.15em] transition-all hover:scale-105 active:scale-95 shadow-xl shadow-indigo-200 ml-4',
-            cancelButton: 'bg-slate-100 hover:bg-slate-200 text-slate-500 px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.15em] transition-all hover:scale-105 active:scale-95',
+            confirmButton: 'bg-brand-600 hover:bg-brand-700 text-white px-10 py-4 rounded-lg font-bold text-xs transition-colors active:scale-95 ml-4',
+            cancelButton: 'bg-slate-100 hover:bg-slate-200 text-slate-500 px-10 py-4 rounded-lg font-bold text-xs transition-colors active:scale-95',
             actions: 'mt-4'
         },
         showClass: {
