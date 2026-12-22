@@ -1,0 +1,68 @@
+import type { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { laporanKeuangan, PERIODE, terakhir } from "@/lib/laporan";
+import { BULAN, jumlahkan } from "@/lib/rencanaKas";
+import { kasPerBulan, pilihSub, sesiBelanja } from "../belanja/data";
+
+export type ParamLaporan = { tahun?: string; sub?: string; periode?: string };
+
+const SUB = {
+    kodeKegiatan: true,
+    kinerja: true,
+    indikator: { orderBy: { id: "asc" }, select: { id: true, nama: true, satuan: true, target: true, capaian: { select: { bulan: true, nilai: true } } } },
+    bidang: { select: { nama: true, perangkatDaerah: { select: { id: true, nama: true } } } },
+} satisfies Prisma.SubKegiatanSelect;
+
+const angka = (d: unknown) => (d == null ? null : Number(d));
+
+/** Pilihan halaman dan isi laporan satu sub kegiatan; dipakai bersama oleh tampilan, cetak, dan Excel. */
+export async function dataLaporan(params: ParamLaporan) {
+    const { boleh, session } = await sesiBelanja();
+    const pilihan = await pilihSub(boleh, params);
+    const { tahun, sub } = pilihan;
+    const kini = new Date();
+    const bulanIni = tahun < kini.getFullYear() ? 12 : tahun > kini.getFullYear() ? 1 : kini.getMonth() + 1;
+    const periode = PERIODE.find((p) => p.kode === params.periode) ?? PERIODE.find((p) => p.kode === `${bulanIni}`)!;
+    if (!sub) return { ...pilihan, periode, laporan: null };
+
+    const [kas, detail] = await Promise.all([
+        kasPerBulan(sub.id),
+        prisma.subKegiatan.findUniqueOrThrow({ where: { id: sub.id }, select: SUB }) as unknown as Promise<Prisma.SubKegiatanGetPayload<{ select: typeof SUB }>>,
+    ]);
+    const dinas = detail.bidang.perangkatDaerah;
+    const kepala = await prisma.pegawai.findFirst({ where: { perangkatDaerahId: dinas.id, role: "ADMIN_DINAS" }, select: { nama: true, nip: true } });
+
+    const { awal, akhir } = periode;
+    const pagu = Number(sub.paguAnggaran);
+    const semuaRealisasi = [...kas.rekening.map((r) => r.realisasi), kas.tanpaRekening];
+    const target = detail.kinerja.map((k) => ({ bulan: k.bulan, nilai: angka(k.targetFisik) }));
+    const realisasi = detail.kinerja.map((k) => ({ bulan: k.bulan, nilai: angka(k.realisasiFisik) }));
+
+    return {
+        ...pilihan,
+        periode,
+        laporan: {
+            nama: sub.nama,
+            kode: detail.kodeKegiatan,
+            bidang: detail.bidang.nama,
+            dinas: dinas.nama,
+            kepala,
+            pelapor: { nama: session.nama, nip: session.nip, jabatan: session.jabatan },
+            keuangan: laporanKeuangan(kas.rekening, kas.tanpaRekening, pagu, awal, akhir),
+            targetFisik: terakhir(target, akhir),
+            realisasiFisik: terakhir(realisasi, akhir),
+            bulan: BULAN.slice(awal - 1, akhir).map((nama, i) => {
+                const k = detail.kinerja.find((x) => x.bulan === awal + i);
+                const cair = jumlahkan(semuaRealisasi.flatMap((r) => r.slice(0, awal + i)));
+                return {
+                    nama, target: angka(k?.targetFisik), realisasi: angka(k?.realisasiFisik), keuangan: pagu > 0 ? (cair / pagu) * 100 : null,
+                    kendala: k?.kendala ?? "", tindakLanjut: k?.tindakLanjut ?? "",
+                };
+            }),
+            indikator: detail.indikator.map((x) => ({
+                id: x.id, nama: x.nama, satuan: x.satuan, target: Number(x.target),
+                capaian: terakhir(x.capaian.map((c) => ({ bulan: c.bulan, nilai: Number(c.nilai) })), akhir),
+            })),
+        },
+    };
+}

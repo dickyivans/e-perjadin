@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
     LayoutDashboard, FileText, Users, LogOut, Menu, X, Loader2,
-    Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange, FolderCheck, Target,
+    Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange, FolderCheck, Target, FileSpreadsheet,
 } from "lucide-react";
 import { showToast } from "@/lib/swal";
 
@@ -27,6 +27,7 @@ const MENU = [
             { name: "Ringkasan", icon: LayoutDashboard, path: "/dashboard", roles: ADMIN },
             { name: "Perjalanan Dinas", icon: FileText, path: "/dashboard/pengajuan", roles: null },
             { name: "Kinerja", icon: Target, path: "/dashboard/kinerja", roles: ADMIN },
+            { name: "Laporan", icon: FileSpreadsheet, path: "/dashboard/laporan", roles: ADMIN },
         ],
     },
     {
@@ -103,7 +104,7 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
         path === "/dashboard" ? pathname === path : pathname.startsWith(path);
 
     return (
-        <div className="flex min-h-dvh bg-slate-100">
+        <div className="flex min-h-dvh bg-slate-100 print:bg-white">
             <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">
                 Lewati ke konten
             </a>
@@ -113,7 +114,7 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
             )}
 
             <aside
-                className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink text-slate-300 transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:visible lg:translate-x-0 ${isSidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+                className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink text-slate-300 transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:visible lg:translate-x-0 print:hidden ${isSidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
             >
                 <div className="flex items-center gap-3 px-5 py-5">
                     <Image src="/logo-sgu.png" alt="Lambang Kabupaten Sanggau" width={36} height={36} className="object-contain" />
@@ -171,7 +172,7 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col">
-                <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:px-8">
+                <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:px-8 print:hidden">
                     <button
                         ref={menuButtonRef}
                         type="button"
@@ -226,7 +227,7 @@ export default function DashboardShell({ user, children }: { user: ShellUser; ch
                         )}
                     </div>
                 </header>
-                <main id="konten" className="flex-1 p-4 lg:p-8">{children}</main>
+                <main id="konten" className="flex-1 p-4 lg:p-8 print:p-0">{children}</main>
             </div>
         </div>
     );

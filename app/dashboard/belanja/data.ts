@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession, lingkupSubKegiatan, ROLE_PENYETUJU } from "@/lib/auth";
 import { tahunValid } from "@/lib/anggaran";
+import { BULAN } from "@/lib/rencanaKas";
 import { realisasiPerRekening } from "@/lib/realisasi";
 
 /** Sesi yang boleh membuka halaman belanja; selain itu dialihkan. */
@@ -24,6 +25,38 @@ export async function pilihSub(boleh: Prisma.SubKegiatanWhereInput, params: { ta
         daftarSub,
         sub: daftarSub.find((s) => s.id === Number(params.sub)) ?? daftarSub[0],
         daftarTahun: [...new Set([tahunIni, tahun, ...semua.map((s) => s.tahun)])].sort(),
+    };
+}
+
+const REKENING = {
+    id: true, kode: true, uraian: true, pagu: true,
+    rencanaKas: { select: { bulan: true, jumlah: true } },
+    belanja: { select: { tanggal: true, jumlah: true } },
+    pengajuan: { where: { status: "PENCAIRAN" }, select: { tglMulai: true, totalBiayaRiil: true } },
+} satisfies Prisma.RekeningBelanjaSelect;
+
+/** Rencana dan realisasi 12 bulan tiap rekening, beserta realisasi perjalanan dinas yang belum punya rekening. */
+export async function kasPerBulan(subKegiatanId: number) {
+    const [rekening, tanpaRekening] = await Promise.all([
+        prisma.rekeningBelanja.findMany({ where: { subKegiatanId }, orderBy: { kode: "asc" }, select: REKENING }) as unknown as
+            Promise<Prisma.RekeningBelanjaGetPayload<{ select: typeof REKENING }>[]>,
+        prisma.pengajuan.findMany({ where: { subKegiatanId, status: "PENCAIRAN", rekeningId: null }, select: { tglMulai: true, totalBiayaRiil: true } }),
+    ]);
+    // Tanggal cair perjalanan dinas tidak dicatat, jadi dihitung di bulan berangkat
+    const perjadin = (daftar: { tglMulai: Date; totalBiayaRiil: unknown }[]) => {
+        const bulan = BULAN.map(() => 0);
+        for (const p of daftar) bulan[p.tglMulai.getUTCMonth()] += Number(p.totalBiayaRiil ?? 0);
+        return bulan;
+    };
+    return {
+        rekening: rekening.map((r) => {
+            const rencana = BULAN.map(() => 0);
+            const realisasi = perjadin(r.pengajuan);
+            for (const k of r.rencanaKas) rencana[k.bulan - 1] = Number(k.jumlah);
+            for (const b of r.belanja) realisasi[b.tanggal.getUTCMonth()] += Number(b.jumlah);
+            return { id: r.id, kode: r.kode, uraian: r.uraian, pagu: Number(r.pagu), rencana, realisasi };
+        }),
+        tanpaRekening: perjadin(tanpaRekening),
     };
 }
 

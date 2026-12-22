@@ -1,39 +1,15 @@
-import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { BULAN } from "@/lib/rencanaKas";
-import { pilihSub, sesiBelanja } from "../belanja/data";
+import { jumlahkan } from "@/lib/rencanaKas";
+import { kasPerBulan, pilihSub, sesiBelanja } from "../belanja/data";
 import PilihSub from "../PilihSub";
 import FormRencanaKas from "./FormRencanaKas";
-
-const REKENING = {
-    id: true, kode: true, uraian: true, pagu: true,
-    rencanaKas: { select: { bulan: true, jumlah: true } },
-    belanja: { select: { tanggal: true, jumlah: true } },
-    pengajuan: { where: { status: "PENCAIRAN" }, select: { tglMulai: true, totalBiayaRiil: true } },
-} satisfies Prisma.RekeningBelanjaSelect;
 
 export default async function RencanaKasPage({ searchParams }: { searchParams: Promise<{ tahun?: string; sub?: string }> }) {
     const [{ boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
     const { tahun, sub, daftarSub, daftarTahun } = await pilihSub(boleh, params);
 
-    const [rekening, tanpaRekening] = sub
-        ? await Promise.all([
-            prisma.rekeningBelanja.findMany({ where: { subKegiatanId: sub.id }, orderBy: { kode: "asc" }, select: REKENING }) as unknown as
-                Promise<Prisma.RekeningBelanjaGetPayload<{ select: typeof REKENING }>[]>,
-            prisma.pengajuan.aggregate({ where: { subKegiatanId: sub.id, status: "PENCAIRAN", rekeningId: null }, _sum: { totalBiayaRiil: true } }),
-        ])
-        : [[], null];
-
-    const baris = rekening.map((r) => {
-        const rencana = BULAN.map(() => 0);
-        const realisasi = BULAN.map(() => 0);
-        for (const k of r.rencanaKas) rencana[k.bulan - 1] = Number(k.jumlah);
-        for (const b of r.belanja) realisasi[b.tanggal.getUTCMonth()] += Number(b.jumlah);
-        // Tanggal cair perjalanan dinas tidak dicatat, jadi dihitung di bulan berangkat
-        for (const p of r.pengajuan) realisasi[p.tglMulai.getUTCMonth()] += Number(p.totalBiayaRiil ?? 0);
-        return { id: r.id, kode: r.kode, uraian: r.uraian, pagu: Number(r.pagu), rencana, realisasi };
-    });
-    const belumBerekening = Number(tanpaRekening?._sum.totalBiayaRiil ?? 0);
+    const kas = sub && await kasPerBulan(sub.id);
+    const baris = kas?.rekening ?? [];
+    const belumBerekening = jumlahkan(kas?.tanpaRekening ?? []);
 
     return (
         <div className="mx-auto max-w-7xl space-y-4">
