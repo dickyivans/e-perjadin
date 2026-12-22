@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import TautanMenu from "@/components/TautanMenu";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { sesuaikanVersi } from "@/lib/ambil";
+import { usePathname } from "next/navigation";
 import {
     LayoutDashboard, FileText, Users, UserCheck, HandCoins, LogOut, Menu, X, Loader2,
     Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange, FolderCheck, Target, FileSpreadsheet, Handshake, PanelLeftClose, PanelLeftOpen,
@@ -53,16 +54,17 @@ const MENU = [
     },
 ];
 
-export default function DashboardShell({ user, ringkasAwal, children }: { user: ShellUser; ringkasAwal: boolean; children: React.ReactNode }) {
+export default function DashboardShell({ user, versi, ringkasAwal, children }: { user: ShellUser; versi: number; ringkasAwal: boolean; children: React.ReactNode }) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [ringkas, setRingkas] = useState(ringkasAwal); // hanya berlaku di layar lebar
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const pathname = usePathname();
-    const router = useRouter();
     const profileRef = useRef<HTMLDivElement>(null);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => sesuaikanVersi(versi), [versi]);
 
     // Disimpan di cookie supaya server langsung merender lebar yang benar
     const ubahRingkas = () => {
@@ -103,8 +105,8 @@ export default function DashboardShell({ user, ringkasAwal, children }: { user: 
         try {
             const res = await fetch("/api/logout", { method: "POST" });
             if (!res.ok) throw new Error();
-            router.push("/login");
-            router.refresh();
+            // muat penuh supaya data akun ini tidak tersisa di cache browser
+            window.location.assign("/login");
         } catch {
             showToast("error", "Gagal keluar. Periksa koneksi lalu coba lagi.");
             setIsLoggingOut(false);
@@ -128,13 +130,13 @@ export default function DashboardShell({ user, ringkasAwal, children }: { user: 
                 className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink text-slate-300 transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-dvh lg:visible lg:translate-x-0 print:hidden ${ringkas ? "lg:w-[4.5rem]" : ""} ${isSidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
             >
                 <div className={`flex items-center gap-3 px-5 py-5 ${ringkas ? "lg:px-[18px]" : ""}`}>
-                    <Link href="/dashboard" prefetch={false} onClick={() => setIsSidebarOpen(false)} aria-label="SIKAT, ke Ringkasan" className={`flex min-h-11 min-w-0 items-center gap-3 rounded-md pr-3 ${ringkas ? "lg:pr-0" : ""}`}>
+                    <TautanMenu href="/dashboard" onClick={() => setIsSidebarOpen(false)} aria-label="SIKAT, ke Ringkasan" className={`flex min-h-11 min-w-0 items-center gap-3 rounded-md pr-3 ${ringkas ? "lg:pr-0" : ""}`}>
                         <Image src="/logo-sgu.png" alt="" width={36} height={36} className="shrink-0 object-contain" />
                         <span className={`min-w-0 ${teksMenu}`}>
                             <span className="block text-base font-bold leading-tight text-white">SIKAT</span>
                             <span className="block text-xs text-slate-400">Kabupaten Sanggau</span>
                         </span>
-                    </Link>
+                    </TautanMenu>
                     <button ref={closeButtonRef} type="button" onClick={closeSidebar} aria-label="Tutup menu" className="ml-auto flex size-11 items-center justify-center rounded-md hover:bg-ink-soft lg:hidden">
                         <X className="size-5" />
                     </button>
@@ -152,9 +154,8 @@ export default function DashboardShell({ user, ringkasAwal, children }: { user: 
                                         const active = isActive(item.path);
                                         return (
                                             <li key={item.path}>
-                                                <Link
+                                                <TautanMenu
                                                     href={item.path}
-                                                    prefetch={false}
                                                     onClick={() => setIsSidebarOpen(false)}
                                                     title={ringkas ? item.name : undefined}
                                                     aria-current={active ? "page" : undefined}
@@ -162,7 +163,7 @@ export default function DashboardShell({ user, ringkasAwal, children }: { user: 
                                                 >
                                                     <item.icon className="size-[18px] shrink-0" aria-hidden="true" />
                                                     <span className={teksMenu}>{item.name}</span>
-                                                </Link>
+                                                </TautanMenu>
                                             </li>
                                         );
                                     })}
@@ -227,14 +228,13 @@ export default function DashboardShell({ user, ringkasAwal, children }: { user: 
                                         <dd className="font-semibold text-slate-900">{user.unitKerja}</dd>
                                     </div>
                                 </dl>
-                                <Link
+                                <TautanMenu
                                     href="/dashboard/change-password"
-                                    prefetch={false}
                                     onClick={() => setIsProfileOpen(false)}
                                     className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
                                 >
                                     <Lock className="size-4" aria-hidden="true" /> Ganti password
-                                </Link>
+                                </TautanMenu>
                                 <button
                                     type="button"
                                     onClick={handleLogout}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CircleCheck, CircleDashed, CircleMinus, Loader2, Plus } from "lucide-react";
 import type { ItemSpj, JenisSpj } from "@/lib/spj";
 import { confirmDestructive, showToast } from "@/lib/swal";
+import { usePicuTampil } from "@/lib/useProses";
 import { ubahBerkas } from "../../actions";
 
 const TOMBOL = "inline-flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-semibold";
@@ -13,6 +14,7 @@ export default function DaftarBerkas({ jenis, id, item }: { jenis: JenisSpj; id:
     const [proses, setProses] = useState("");
     const [namaBaru, setNamaBaru] = useState("");
     const [error, setError] = useState("");
+    const picuTampil = usePicuTampil();
 
     const jalankan = async (nama: string, kerja: () => Promise<{ error?: string }>, pesan: string) => {
         setProses(nama);
@@ -27,6 +29,7 @@ export default function DaftarBerkas({ jenis, id, item }: { jenis: JenisSpj; id:
             return false;
         } finally {
             setProses("");
+            picuTampil();
         }
     };
 

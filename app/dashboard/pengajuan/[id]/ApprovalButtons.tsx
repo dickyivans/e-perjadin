@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useProses } from "@/lib/useProses";
 import { CheckCircle2, XCircle, Loader2, ShieldAlert } from "lucide-react";
 import { approvePengajuan, rejectPengajuan } from "../baru/actions";
 import { confirmDestructive, showToast } from "@/lib/swal";
@@ -35,7 +35,7 @@ interface ApprovalButtonsProps {
 }
 
 export function ApprovalButtons({ id, canApprove }: ApprovalButtonsProps) {
-    const [isPending, startTransition] = useTransition();
+    const [isPending, startTransition] = useProses();
 
     // LOGIC PROTECTION: Jika false, tampilkan badge status saja
     if (canApprove === false) {

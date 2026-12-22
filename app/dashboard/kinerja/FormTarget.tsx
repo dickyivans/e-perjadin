@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useProses } from "@/lib/useProses";
 import { ChevronDown, Loader2, Plus, Trash2 } from "lucide-react";
 import { BULAN } from "@/lib/rencanaKas";
 import { confirmDestructive, showToast } from "@/lib/swal";
@@ -29,7 +30,7 @@ function Isian({ subKegiatanId, terbuka, fisik: fisikAwal, indikator }: { subKeg
     const [fisik, setFisik] = useState(fisikAwal);
     const [baris, setBaris] = useState(() => beriKunci(indikator));
     const [error, setError] = useState("");
-    const [menyimpan, mulaiSimpan] = useTransition();
+    const [menyimpan, mulaiSimpan] = useProses();
 
     const ubah = (kunci: number, isi: Partial<Indikator>) => setBaris((b) => b.map((x) => (x.kunci === kunci ? { ...x, ...isi } : x)));
     const tambah = () => setBaris((b) => [...b, { kunci: Math.min(0, ...b.map((x) => x.kunci)) - 1, nama: "", satuan: "", target: "" }]);

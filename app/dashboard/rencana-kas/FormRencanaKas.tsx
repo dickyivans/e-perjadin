@@ -1,7 +1,8 @@
 "use client";
 
 import InputRupiah from "@/components/InputRupiah";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useProses } from "@/lib/useProses";
 import { Loader2 } from "lucide-react";
 import { bagiRata, BULAN, jumlahkan } from "@/lib/rencanaKas";
 import { showToast } from "@/lib/swal";
@@ -23,7 +24,7 @@ const angka = (isian: string[]) => isian.map((v) => Number(v) || 0);
 export default function FormRencanaKas({ subKegiatanId, rekening }: { subKegiatanId: number; rekening: Rekening[] }) {
     const [isian, setIsian] = useState<Record<number, string[]>>(() => Object.fromEntries(rekening.map((r) => [r.id, keIsian(r.rencana)])));
     const [error, setError] = useState("");
-    const [menyimpan, mulaiSimpan] = useTransition();
+    const [menyimpan, mulaiSimpan] = useProses();
 
     const ubah = (id: number, nilai: string[]) => setIsian((s) => ({ ...s, [id]: nilai }));
 

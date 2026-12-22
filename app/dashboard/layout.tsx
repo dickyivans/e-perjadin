@@ -9,6 +9,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
     return (
         <DashboardShell
+            versi={new Date().getTime()}
             ringkasAwal={(await cookies()).get("sidebar")?.value === "ringkas"}
             user={{
                 nip: session.nip,

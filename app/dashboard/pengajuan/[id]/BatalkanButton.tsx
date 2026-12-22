@@ -1,12 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
+import { useProses } from "@/lib/useProses";
 import { Ban, Loader2 } from "lucide-react";
 import { confirmDestructive, showToast } from "@/lib/swal";
 import { batalkanPengajuan } from "../baru/actions";
 
 export function BatalkanButton({ id }: { id: string }) {
-    const [proses, mulai] = useTransition();
+    const [proses, mulai] = useProses();
 
     const batalkan = async () => {
         const jawab = await confirmDestructive("Batalkan perjalanan ini?", "Perjalanan tidak bisa diaktifkan atau dilaporkan lagi. Datanya tetap tersimpan.", "Ya, batalkan", "Kembali");

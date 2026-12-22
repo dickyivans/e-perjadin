@@ -4,6 +4,8 @@ import { Plus, Search, Edit2, Trash2, ChevronLeft, ChevronRight, MapPin, Phone, 
 import { BarisKerangka } from "@/components/Kerangka";
 import ModalOPD from '@/components/ModalOPD';
 import Swal from 'sweetalert2';
+import { useRouter } from 'next/navigation';
+import { ambil, kosongkanCache } from '@/lib/ambil';
 
 interface PerangkatDaerah {
     id: number;
@@ -18,6 +20,7 @@ interface PerangkatDaerah {
 }
 
 export default function PerangkatDaerahPage() {
+    const router = useRouter();
     const [data, setData] = useState<PerangkatDaerah[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
@@ -38,9 +41,7 @@ export default function PerangkatDaerahPage() {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const res = await fetch('/api/master/perangkat-daerah');
-            const result = await res.json();
-            setData(result);
+            setData(await ambil<PerangkatDaerah[]>('/api/master/perangkat-daerah'));
         } catch (error) {
             console.error(error);
         } finally {
@@ -49,6 +50,9 @@ export default function PerangkatDaerahPage() {
     };
 
     useEffect(() => { fetchData(); }, []);
+
+    // Sesudah menyimpan, halaman lain yang tersimpan di cache juga harus baru
+    const muatUlang = () => { kosongkanCache(); router.refresh(); fetchData(); };
     useEffect(() => { setCurrentPage(1); }, [searchTerm]);
 
     const handleOpenModal = (item: PerangkatDaerah | null = null) => {
@@ -80,7 +84,7 @@ export default function PerangkatDaerahPage() {
             const result = await res.json();
             if (res.ok) {
                 setIsModalOpen(false);
-                fetchData();
+                muatUlang();
                 Toast.fire({ icon: "success", title: selectedData ? "Data diperbarui" : "Data ditambahkan" });
             } else {
                 Swal.fire({ icon: "error", title: "Gagal", text: result.error || "Gagal menyimpan data" });
@@ -107,7 +111,7 @@ export default function PerangkatDaerahPage() {
             try {
                 const res = await fetch(`/api/master/perangkat-daerah/${id}`, { method: 'DELETE' });
                 if (res.ok) {
-                    fetchData();
+                    muatUlang();
                     Toast.fire({ icon: "success", title: "Data dihapus" });
                 } else {
                     const err = await res.json();

@@ -1,6 +1,7 @@
 "use client";
 
 import { BarisKerangka } from "@/components/Kerangka";
+import { ambil, kosongkanCache } from "@/lib/ambil";
 import React, { useState, useEffect, useRef } from "react";
 import {
     History, ArrowUpCircle, ArrowDownCircle, Search, Calendar,
@@ -64,13 +65,9 @@ export default function HistoryAnggaranPage() {
             if (startDate) params.append("startDate", startDate);
             if (endDate) params.append("endDate", endDate);
 
-            const res = await fetch(`/api/history-anggaran?${params.toString()}`);
-            const data = await res.json();
-
-            if (res.ok) {
-                setLogs(data.logs || []);
-                setListSub(data.listSubKegiatan || []);
-            }
+            const data = await ambil<{ logs?: LogAnggaran[]; listSubKegiatan?: SubKegiatanList[] }>(`/api/history-anggaran?${params.toString()}`);
+            setLogs(data.logs || []);
+            setListSub(data.listSubKegiatan || []);
         } catch (error) {
             console.error("Fetch error:", error);
         } finally {
@@ -116,7 +113,7 @@ export default function HistoryAnggaranPage() {
                     </h1>
                     <p className="text-sm text-slate-600">Log perubahan pagu berdasarkan transaksi</p>
                 </div>
-                <button onClick={fetchLogs} className="flex items-center gap-2 px-4 py-2 bg-white border rounded-lg text-sm hover:bg-slate-50 transition-colors">
+                <button onClick={() => { kosongkanCache(); fetchLogs(); }} className="flex items-center gap-2 px-4 py-2 bg-white border rounded-lg text-sm hover:bg-slate-50 transition-colors">
                     <RefreshCcw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                     Refresh
                 </button>

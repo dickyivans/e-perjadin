@@ -1,7 +1,8 @@
 "use client";
 
 import InputRupiah from "@/components/InputRupiah";
-import React, { useState, useTransition } from 'react';
+import React, { useState } from 'react';
+import { useProses } from '@/lib/useProses';
 import {
     FileText,
     Car,
@@ -115,7 +116,7 @@ export const ReportingButtons = ({ id, pegawai, data, mode, rekening }: Reportin
     const buatDataAwal = () => pegawai.map(p => isEdit ? pegawaiDariLaporan(p, data) : pegawaiKosong(p, tarifDefaultPenginapan(data.tujuan.map(t => t.namaKota))));
     const [isOpen, setIsOpen] = useState(false);
     const [step, setStep] = useState(1);
-    const [isPending, startTransition] = useTransition();
+    const [isPending, startTransition] = useProses();
     const [currentPegawaiIndex, setCurrentPegawaiIndex] = useState(0);
 
     // State untuk semua data form

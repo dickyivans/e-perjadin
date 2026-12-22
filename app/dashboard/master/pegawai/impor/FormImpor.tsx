@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useProses } from "@/lib/useProses";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { bacaXlsx } from "@/lib/bacaXlsx";
@@ -15,7 +16,7 @@ type Hasil = Exclude<ReturnType<typeof susunImpor>, { error: string }>;
 
 export default function FormImpor({ pegawai, bidang }: { pegawai: PegawaiSikat[]; bidang: { id: number; nama: string }[] }) {
     const router = useRouter();
-    const [proses, mulai] = useTransition();
+    const [proses, mulai] = useProses();
     const [error, setError] = useState("");
     const [hasil, setHasil] = useState<Hasil | null>(null);
     const [dilepas, setDilepas] = useState<Set<string>>(new Set());

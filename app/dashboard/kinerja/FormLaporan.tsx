@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useProses } from "@/lib/useProses";
 import { Loader2 } from "lucide-react";
 import { BULAN } from "@/lib/rencanaKas";
 import { showToast } from "@/lib/swal";
@@ -19,7 +20,7 @@ const LABEL = "block text-sm font-semibold text-slate-700";
 export default function FormLaporan({ subKegiatanId, bulanAwal, bulan, indikator }: Props) {
     const [pilihan, setPilihan] = useState(bulanAwal);
     const [error, setError] = useState("");
-    const [menyimpan, mulaiSimpan] = useTransition();
+    const [menyimpan, mulaiSimpan] = useProses();
     const isi = bulan[pilihan - 1];
 
     const simpan = (e: React.FormEvent<HTMLFormElement>) => {

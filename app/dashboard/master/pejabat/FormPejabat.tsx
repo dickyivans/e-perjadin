@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useProses } from "@/lib/useProses";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
 import { JABATAN } from "@/lib/pejabat";
@@ -19,7 +20,7 @@ interface Props {
 
 export function FormPejabat({ dinasId, daftarDinas, daftarPegawai }: Props) {
     const router = useRouter();
-    const [proses, mulai] = useTransition();
+    const [proses, mulai] = useProses();
     const [error, setError] = useState("");
 
     const simpan = (e: React.FormEvent<HTMLFormElement>) => {
@@ -66,7 +67,7 @@ export function FormPejabat({ dinasId, daftarDinas, daftarPegawai }: Props) {
 }
 
 export function TombolHapus({ id, nama }: { id: number; nama: string }) {
-    const [proses, mulai] = useTransition();
+    const [proses, mulai] = useProses();
     const hapus = async () => {
         const jawab = await confirmDestructive("Hapus catatan ini?", `Dokumen pada masa jabatan ${nama} akan memakai pejabat lain. Data pegawainya tidak dihapus.`, "Ya, hapus");
         if (!jawab.isConfirmed) return;

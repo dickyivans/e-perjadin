@@ -5,6 +5,8 @@ import { BarisKerangka } from "@/components/Kerangka";
 import ModalSubKegiatan from '@/components/ModalSubKegiatan';
 import ModalRekening from '@/components/ModalRekening';
 import Swal from 'sweetalert2';
+import { useRouter } from 'next/navigation';
+import { ambil, kosongkanCache } from '@/lib/ambil';
 
 interface Bidang { id: number; nama: string; perangkatDaerahId: number; perangkatDaerah: { id: number; nama: string } }
 interface SubKegiatan {
@@ -20,6 +22,7 @@ interface SubKegiatan {
 }
 
 export default function SubKegiatanPage() {
+    const router = useRouter();
     const [data, setData] = useState<SubKegiatan[]>([]);
     const [bidangList, setBidangList] = useState<Bidang[]>([]);
     const [loading, setLoading] = useState(true);
@@ -54,17 +57,20 @@ export default function SubKegiatanPage() {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const [resSub, resBid] = await Promise.all([
-                fetch('/api/master/sub-kegiatan'),
-                fetch('/api/master/bidang')
+            const [sub, bidang] = await Promise.all([
+                ambil<SubKegiatan[]>('/api/master/sub-kegiatan'),
+                ambil<Bidang[]>('/api/master/bidang')
             ]);
-            setData(await resSub.json());
-            setBidangList(await resBid.json());
+            setData(sub);
+            setBidangList(bidang);
         } catch (error) { console.error(error); }
         finally { setLoading(false); }
     };
 
     useEffect(() => { fetchData(); }, []);
+
+    // Sesudah menyimpan, halaman lain yang tersimpan di cache juga harus baru
+    const muatUlang = () => { kosongkanCache(); router.refresh(); fetchData(); };
     useEffect(() => { setCurrentPage(1); }, [searchTerm, filterBidang, tahun]);
 
     const tahunIni = new Date().getFullYear();
@@ -97,7 +103,7 @@ export default function SubKegiatanPage() {
             if (res.ok) {
                 setIsModalOpen(false);
                 setTahun(formData.tahun);
-                fetchData();
+                muatUlang();
                 Toast.fire({ icon: "success", title: "Data berhasil disimpan" });
             } else {
                 Swal.fire("Gagal", result.error || "Terjadi kesalahan", "error");
@@ -121,7 +127,7 @@ export default function SubKegiatanPage() {
             try {
                 const res = await fetch(`/api/master/sub-kegiatan/${id}`, { method: 'DELETE' });
                 if (res.ok) {
-                    fetchData();
+                    muatUlang();
                     Toast.fire({ icon: "success", title: "Data dihapus" });
                 } else {
                     Swal.fire("Gagal", "Data mungkin memiliki relasi transaksi", "error");
@@ -267,7 +273,7 @@ export default function SubKegiatanPage() {
             </div>
 
             <ModalSubKegiatan isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSubmit={handleSubmit} initialData={selectedData} bidangList={bidangList} tahunAwal={tahun} loading={modalLoading} />
-            {rincian && <ModalRekening sub={rincian} onClose={() => setRincian(null)} onSaved={() => { setRincian(null); fetchData(); Toast.fire({ icon: "success", title: "Rincian DPA tersimpan" }); }} />}
+            {rincian && <ModalRekening sub={rincian} onClose={() => setRincian(null)} onSaved={() => { setRincian(null); muatUlang(); Toast.fire({ icon: "success", title: "Rincian DPA tersimpan" }); }} />}
         </div>
     );
 }

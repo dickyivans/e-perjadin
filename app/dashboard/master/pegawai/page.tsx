@@ -21,6 +21,8 @@ import {
 import { BarisKerangka } from "@/components/Kerangka";
 import ModalPegawai from '@/components/ModalPegawai';
 import Swal from 'sweetalert2';
+import { useRouter } from 'next/navigation';
+import { ambil, kosongkanCache } from '@/lib/ambil';
 import Link from 'next/link';
 
 interface PerangkatDaerah { id: number; nama: string; }
@@ -39,6 +41,7 @@ interface Pegawai {
 }
 
 export default function PegawaiPage() {
+    const router = useRouter();
     const [data, setData] = useState<Pegawai[]>([]);
     const [pdList, setPdList] = useState<PerangkatDaerah[]>([]);
     const [bidangList, setBidangList] = useState<Bidang[]>([]);
@@ -93,19 +96,22 @@ export default function PegawaiPage() {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const [resPeg, resPd, resBid] = await Promise.all([
-                fetch('/api/master/pegawai'),
-                fetch('/api/master/perangkat-daerah'),
-                fetch('/api/master/bidang')
+            const [pegawai, pd, bidang] = await Promise.all([
+                ambil<Pegawai[]>('/api/master/pegawai'),
+                ambil<PerangkatDaerah[]>('/api/master/perangkat-daerah'),
+                ambil<Bidang[]>('/api/master/bidang')
             ]);
-            setData(await resPeg.json());
-            setPdList(await resPd.json());
-            setBidangList(await resBid.json());
+            setData(pegawai);
+            setPdList(pd);
+            setBidangList(bidang);
         } catch (error) { console.error(error); }
         finally { setLoading(false); }
     };
 
     useEffect(() => { fetchData(); }, []);
+
+    // Sesudah menyimpan, halaman lain yang tersimpan di cache juga harus baru
+    const muatUlang = () => { kosongkanCache(); router.refresh(); fetchData(); };
 
     const filteredData = data.filter(item => {
         const matchesSearch = item.nama.toLowerCase().includes(searchTerm.toLowerCase()) || item.nip.includes(searchTerm);
@@ -131,7 +137,7 @@ export default function PegawaiPage() {
             });
             if (res.ok) {
                 setIsModalOpen(false);
-                fetchData();
+                muatUlang();
                 Toast.fire({ icon: "success", title: "Berhasil menyimpan data" });
             } else {
                 const err = await res.json();
@@ -153,7 +159,7 @@ export default function PegawaiPage() {
         if (result.isConfirmed) {
             try {
                 const res = await fetch(`/api/master/pegawai/${nip}`, { method: 'DELETE' });
-                if (res.ok) { fetchData(); Toast.fire({ icon: "success", title: "Data dihapus" }); }
+                if (res.ok) { muatUlang(); Toast.fire({ icon: "success", title: "Data dihapus" }); }
             } catch (err) { Swal.fire("Error", "Gagal menghapus", "error"); }
         }
     };

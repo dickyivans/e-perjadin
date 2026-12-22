@@ -4,11 +4,14 @@ import { Plus, Search, Edit2, Trash2, ChevronLeft, ChevronRight, Filter, Chevron
 import { BarisKerangka } from "@/components/Kerangka";
 import ModalBidang from '@/components/ModalBidang';
 import Swal from 'sweetalert2';
+import { useRouter } from 'next/navigation';
+import { ambil, kosongkanCache } from '@/lib/ambil';
 
 interface PerangkatDaerah { id: number; nama: string }
 interface Bidang { id: number; nama: string; perangkatDaerahId: number; kodeSurat?: string; perangkatDaerah: PerangkatDaerah; _count: { subKegiatan: number; } }
 
 export default function BidangPage() {
+    const router = useRouter();
     const [data, setData] = useState<Bidang[]>([]);
     const [pdList, setPdList] = useState<PerangkatDaerah[]>([]);
     const [loading, setLoading] = useState(true);
@@ -50,12 +53,12 @@ export default function BidangPage() {
     const fetchData = async () => {
         setLoading(true);
         try {
-            const [resBidang, resPD] = await Promise.all([
-                fetch('/api/master/bidang'),
-                fetch('/api/master/perangkat-daerah')
+            const [bidang, pd] = await Promise.all([
+                ambil<Bidang[]>('/api/master/bidang'),
+                ambil<PerangkatDaerah[]>('/api/master/perangkat-daerah')
             ]);
-            setData(await resBidang.json());
-            setPdList(await resPD.json());
+            setData(bidang);
+            setPdList(pd);
         } catch (error) {
             console.error(error);
         } finally {
@@ -64,6 +67,9 @@ export default function BidangPage() {
     };
 
     useEffect(() => { fetchData(); }, []);
+
+    // Sesudah menyimpan, halaman lain yang tersimpan di cache juga harus baru
+    const muatUlang = () => { kosongkanCache(); router.refresh(); fetchData(); };
 
     useEffect(() => {
         setCurrentPage(1);
@@ -103,7 +109,7 @@ export default function BidangPage() {
 
             if (res.ok) {
                 setIsModalOpen(false);
-                fetchData();
+                muatUlang();
                 Toast.fire({ icon: "success", title: "Data berhasil disimpan" });
             } else {
                 const err = await res.json();
@@ -130,7 +136,7 @@ export default function BidangPage() {
         if (result.isConfirmed) {
             const res = await fetch(`/api/master/bidang/${id}`, { method: 'DELETE' });
             if (res.ok) {
-                fetchData();
+                muatUlang();
                 Toast.fire({ icon: "success", title: "Data dihapus" });
             } else {
                 Swal.fire("Gagal", "Data masih digunakan", "error");

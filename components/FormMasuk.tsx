@@ -1,14 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
 
 const IKON = "pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-500";
 const INPUT = "min-h-12 w-full rounded-md border border-slate-400 bg-slate-50 pl-12 pr-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-600 disabled:opacity-60";
 
 export default function FormMasuk() {
-    const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [nip, setNip] = useState("");
@@ -30,8 +28,8 @@ export default function FormMasuk() {
                 body: JSON.stringify({ nip, password }),
             });
             if (res.ok) {
-                // tombol tetap "Memeriksa" sampai app/loading.tsx tampil
-                router.replace('/dashboard');
+                // muat penuh supaya cache halaman dari sesi sebelumnya tidak terpakai
+                window.location.replace('/dashboard');
                 return;
             }
             setErrorMessage((await res.json()).message);
