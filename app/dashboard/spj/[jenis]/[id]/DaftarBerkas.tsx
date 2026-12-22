@@ -56,8 +56,8 @@ export default function DaftarBerkas({ jenis, id, item }: { jenis: JenisSpj; id:
 
     return (
         <section aria-labelledby="judul-berkas" className="rounded-lg bg-white p-5">
-            <h2 id="judul-berkas" className="text-base font-semibold text-slate-900">Daftar periksa berkas</h2>
-            <p className="mt-1 text-sm text-slate-600">PDF, JPG, PNG, atau ZIP, maksimal 5 MB. Sesuaikan daftarnya dengan ketentuan bendahara dinas Anda.</p>
+            <h2 id="judul-berkas" className="text-base font-semibold text-slate-900">{jenis === "pengadaan" ? "Arsip berkas paket" : "Daftar periksa berkas"}</h2>
+            <p className="mt-1 text-sm text-slate-600">PDF, JPG, PNG, atau ZIP, maksimal 5 MB. {jenis === "pengadaan" ? "Unggah berkas yang sudah ditandatangani." : "Sesuaikan daftarnya dengan ketentuan bendahara dinas Anda."}</p>
             <ul className="mt-3 divide-y divide-slate-100">
                 {item.map((i) => (
                     <li key={i.nama} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
@@ -68,7 +68,7 @@ export default function DaftarBerkas({ jenis, id, item }: { jenis: JenisSpj; id:
                             <div className="min-w-0">
                                 <p className="break-words text-sm font-semibold text-slate-900">{i.nama}</p>
                                 <p className="text-xs text-slate-600">
-                                    {i.url ? (i.dariHalamanLain ? `Ada, diunggah lewat ${jenis === "belanja" ? "form belanja atau kontrak" : "pengajuan"}` : "Ada") : i.tidakPerlu ? "Tidak diperlukan" : "Belum ada"}
+                                    {i.url ? (i.dariHalamanLain ? `Ada, diunggah lewat ${{ belanja: "form belanja atau kontrak", perjadin: "pengajuan", pengadaan: "form paket ini" }[jenis]}` : "Ada") : i.tidakPerlu ? "Tidak diperlukan" : "Belum ada"}
                                 </p>
                             </div>
                         </div>

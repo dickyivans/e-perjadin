@@ -3,9 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, FileText, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { hitungPenilaian, type Penilaian } from "@/lib/penilaian";
+import { susunBerkas, syaratPengadaan } from "@/lib/spj";
 import { statusPengadaan } from "@/lib/pengadaan";
 import { jumlahkan } from "@/lib/rencanaKas";
 import { dataForm, sesiBelanja } from "../../belanja/data";
+import DaftarBerkas from "../../spj/[jenis]/[id]/DaftarBerkas";
 import FormPengadaan from "../FormPengadaan";
 
 const rupiah = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
@@ -13,6 +16,7 @@ const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? "";
 
 const ISI = {
     belanja: { orderBy: { tanggal: "asc" }, select: { id: true, tanggal: true, uraian: true, jumlah: true } },
+    berkas: { select: { nama: true, url: true, tidakPerlu: true } },
     rekening: { select: { subKegiatan: { select: { id: true, tahun: true } } } },
 } satisfies Prisma.PengadaanInclude;
 
@@ -26,6 +30,8 @@ export default async function PaketPage({ params }: { params: Promise<{ id: stri
     if (!p) notFound();
     const { subKegiatan } = p.rekening;
     const status = statusPengadaan(p);
+    const penilaian = p.penilaian as unknown as Penilaian | null;
+    const kinerja = penilaian && hitungPenilaian(penilaian.skor);
     const nilai = Number(p.nilai ?? 0), dibayar = jumlahkan(p.belanja.map((b) => Number(b.jumlah)));
 
     return (
@@ -88,6 +94,18 @@ export default async function PaketPage({ params }: { params: Promise<{ id: stri
                 </section>
             )}
 
+            {p.nilai && (
+                <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-5">
+                    <div>
+                        <h2 className="text-base font-semibold text-slate-900">Penilaian kinerja penyedia</h2>
+                        <p className="text-sm text-slate-600">{kinerja ? `Nilai ${kinerja.total.toLocaleString("id-ID", { minimumFractionDigits: 2 })} (${kinerja.predikat}).` : "Diisi setelah pekerjaan selesai."}</p>
+                    </div>
+                    <Link href={`/dashboard/pengadaan/${id}/penilaian`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-slate-300 px-5 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                        {kinerja ? "Lihat dan cetak" : "Isi penilaian"}
+                    </Link>
+                </section>
+            )}
+
             <FormPengadaan
                 id={id}
                 daftarSub={daftarSub}
@@ -97,6 +115,7 @@ export default async function PaketPage({ params }: { params: Promise<{ id: stri
                     noBast: p.noBast ?? "", tglBast: iso(p.tglBast), urlBast: p.urlBast ?? "",
                 }}
             />
+            <DaftarBerkas jenis="pengadaan" id={id} item={susunBerkas(syaratPengadaan(p), p.berkas).item} />
         </div>
     );
 }

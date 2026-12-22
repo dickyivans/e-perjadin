@@ -7,6 +7,7 @@ import { periksaPengadaan, type PengadaanInput } from "@/lib/pengadaan";
 import { jumlahkan } from "@/lib/rencanaKas";
 import type { Tx } from "@/lib/realisasi";
 import type { Prisma } from "@prisma/client";
+import { periksaPenilaian, type Penilaian } from "@/lib/penilaian";
 import { hitungPersiapan, periksaPersiapan, type Persiapan } from "@/lib/persiapan";
 
 type Hasil = { error?: string; tahun?: number; sub?: number };
@@ -88,6 +89,16 @@ export async function simpanPersiapan(id: string, input: Persiapan): Promise<Has
 
         await tx.pengadaan.update({ where: { id }, data: { hps: total, persiapan: data as unknown as Prisma.InputJsonValue } });
         return { tahun: subKegiatan.tahun, sub: subKegiatan.id };
+    });
+}
+
+export async function simpanPenilaian(id: string, input: Penilaian): Promise<Hasil> {
+    if (typeof id !== "string") return { error: "Paket tidak valid." };
+    const { data, error } = periksaPenilaian(input);
+    if (!data) return { error };
+    return ubahPengadaan(async (tx, boleh) => {
+        const { count } = await tx.pengadaan.updateMany({ where: { id, nilai: { not: null }, rekening: { subKegiatan: boleh } }, data: { penilaian: data as unknown as Prisma.InputJsonValue } });
+        return count ? {} : { error: "Paket tidak ditemukan atau belum berkontrak." };
     });
 }
 

@@ -1,4 +1,4 @@
-export type JenisSpj = "belanja" | "perjadin";
+export type JenisSpj = "belanja" | "perjadin" | "pengadaan";
 
 interface Syarat {
     nama: string;
@@ -34,6 +34,18 @@ export function syaratPerjadin(p: { urlSuratTugas: string | null; urlSPPD: strin
         { nama: "SPPD bertanda tangan", url: p.urlSPPD },
         { nama: "Laporan perjalanan", url: p.urlLaporan },
         { nama: "Kuitansi dan bukti biaya", url: p.urlBuktiKuitansi },
+    ];
+}
+
+/** Arsip satu paket; paket e-purchasing menambah dokumen persiapannya. */
+export function syaratPengadaan(p: { metode: string; urlKontrak: string | null; urlBast: string | null }): Syarat[] {
+    return [
+        { nama: "Detail paket RUP" },
+        { nama: "DPA atau DPPA" },
+        ...(p.metode === "E-purchasing" ? ["Nota dinas", "Surat permohonan", "Spesifikasi teknis", "BA pemilihan", "Kertas kerja", "Tangkapan layar harga katalog"] : []).map((nama) => ({ nama })),
+        { nama: "Surat pesanan atau kontrak", url: p.urlKontrak },
+        { nama: "Berita acara serah terima", url: p.urlBast },
+        { nama: "Lembar penilaian penyedia" },
     ];
 }
 

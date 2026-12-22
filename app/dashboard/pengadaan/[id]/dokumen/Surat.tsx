@@ -4,15 +4,15 @@ import { hitungPersiapan, KERTAS_KERJA, type KodeSurat, type Persiapan, VERIFIKA
 import { terbilang } from "@/lib/terbilang";
 import type { dataPersiapan } from "../data";
 
-type Data = Omit<Awaited<ReturnType<typeof dataPersiapan>>, "persiapan">;
-type Pejabat = Data["pegawai"][number] | undefined;
-export type BahanSurat = Data & { p: Persiapan; pptk: Pejabat; pa: Pejabat };
+type Bahan = Omit<Awaited<ReturnType<typeof dataPersiapan>>, "persiapan">;
+type Pejabat = Pick<Bahan["pegawai"][number], "nip" | "nama" | "jabatan" | "pangkatGol"> | undefined;
+export type BahanSurat = Bahan & { p: Persiapan; pptk: Pejabat; pa: Pejabat };
 
 const KOSONG = "........................";
-const uang = (n: number) => `Rp${n.toLocaleString("id-ID", { minimumFractionDigits: 2 })}`;
+export const uang = (n: number) => `Rp${n.toLocaleString("id-ID", { minimumFractionDigits: 2 })}`;
 const angka = (n: number) => n.toLocaleString("id-ID");
 const kata = (n: number) => `${terbilang(Math.round(n)).trim()} Rupiah`;
-const tgl = (iso: string, pilihan: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }) =>
+export const tgl = (iso: string, pilihan: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }) =>
     iso ? new Date(iso).toLocaleDateString("id-ID", { ...pilihan, timeZone: "UTC" }) : KOSONG;
 /** Kode program = 3 ruas pertama kode sub kegiatan, kegiatan = 5 ruas */
 const ruas = (kode: string, n: number) => kode.split(".").slice(0, n).join(".");
@@ -23,11 +23,13 @@ const hariIni = (iso: string) => {
     return `Pada hari ini, ${tgl(iso, { weekday: "long" })} tanggal ${terbilang(d).trim()} bulan ${tgl(iso, { month: "long" })} tahun ${terbilang(y).trim()}`;
 };
 
-const TABEL = "w-full border-collapse [&_td]:border [&_td]:border-black [&_td]:px-1.5 [&_td]:py-0.5 [&_td]:align-top [&_th]:border [&_th]:border-black [&_th]:px-1.5 [&_th]:py-0.5 [&_tr]:break-inside-avoid";
+/** Lembar A4 di layar dan cetakan */
+export const KERTAS = "overflow-x-auto break-after-page rounded-lg bg-white p-5 font-[Cambria,'Times_New_Roman',serif] text-[11pt] leading-snug text-black last:break-after-auto lg:p-12 print:overflow-visible print:rounded-none print:p-0";
+export const TABEL = "w-full border-collapse [&_td]:border [&_td]:border-black [&_td]:px-1.5 [&_td]:py-0.5 [&_td]:align-top [&_th]:border [&_th]:border-black [&_th]:px-1.5 [&_th]:py-0.5 [&_tr]:break-inside-avoid";
 const KANAN = "whitespace-nowrap text-right";
 const PITA = "break-after-avoid bg-slate-200 py-0.5 text-center font-bold uppercase [print-color-adjust:exact]";
 
-function Kop({ dinas }: BahanSurat) {
+export function Kop({ dinas }: Pick<BahanSurat, "dinas">) {
     return (
         <header className="mb-4 flex items-center gap-4 border-b-4 border-double border-black pb-2">
             <Image src="/logo-sgu.png" alt="" width={64} height={80} className="h-20 w-auto" loading="eager" />
@@ -43,7 +45,7 @@ function Kop({ dinas }: BahanSurat) {
 }
 
 /** Pasangan label dan isi, sejajar di titik dua. */
-function Data({ isi }: { isi: [string, ReactNode][] }) {
+export function Data({ isi }: { isi: [string, ReactNode][] }) {
     return (
         <dl className="my-2 grid grid-cols-[11rem_0.5rem_1fr] gap-x-2 gap-y-0.5">
             {isi.map(([label, nilai]) => <div key={label} className="contents"><dt>{label}</dt><span aria-hidden="true">:</span><dd>{nilai || KOSONG}</dd></div>)}
@@ -51,7 +53,7 @@ function Data({ isi }: { isi: [string, ReactNode][] }) {
     );
 }
 
-function TandaTangan({ atas, pejabat }: { atas: ReactNode; pejabat: Pejabat }) {
+export function TandaTangan({ atas, pejabat }: { atas: ReactNode; pejabat: Pejabat }) {
     return (
         <div className="mt-6 ml-auto w-72 break-inside-avoid">
             <div>{atas}</div>

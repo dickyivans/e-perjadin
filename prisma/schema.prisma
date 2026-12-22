@@ -156,8 +156,11 @@ model Pengadaan {
   urlBast    String?
   /// Bahan surat e-purchasing (lihat Persiapan di lib/persiapan.ts)
   persiapan  Json?
+  /// Nilai kinerja penyedia (lihat Penilaian di lib/penilaian.ts)
+  penilaian  Json?
   rekening   RekeningBelanja @relation(fields: [rekeningId], references: [id], onDelete: Restrict)
   belanja    Belanja[]
+  berkas     BerkasSpj[]
 
   @@index([rekeningId])
 }
@@ -167,14 +170,17 @@ model BerkasSpj {
   id          String     @id @default(cuid())
   belanjaId   String?
   pengajuanId String?
+  pengadaanId String?
   nama        String
   url         String?
   tidakPerlu  Boolean    @default(false)
   belanja     Belanja?   @relation(fields: [belanjaId], references: [id], onDelete: Cascade)
   pengajuan   Pengajuan? @relation(fields: [pengajuanId], references: [id], onDelete: Cascade)
+  pengadaan   Pengadaan? @relation(fields: [pengadaanId], references: [id], onDelete: Cascade)
 
   @@unique([belanjaId, nama])
   @@unique([pengajuanId, nama])
+  @@unique([pengadaanId, nama])
 }
 
 enum MetodeBayar {

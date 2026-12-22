@@ -4,7 +4,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import { catatanPersiapan, SURAT } from "@/lib/persiapan";
 import TombolCetak from "../../../laporan/TombolCetak";
 import { dataPersiapan } from "../data";
-import { DOKUMEN, type BahanSurat } from "./Surat";
+import { DOKUMEN, KERTAS, type BahanSurat } from "./Surat";
 
 export default async function DokumenPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ jenis?: string }> }) {
     const [{ id }, { jenis }] = await Promise.all([params, searchParams]);
@@ -52,7 +52,7 @@ export default async function DokumenPage({ params, searchParams }: { params: Pr
             {tampil.map(({ kode, label }) => {
                 const Isi = DOKUMEN[kode];
                 return (
-                    <article key={kode} aria-label={label} className="overflow-x-auto break-after-page rounded-lg bg-white p-5 font-[Cambria,'Times_New_Roman',serif] text-[11pt] leading-snug text-black last:break-after-auto lg:p-12 print:overflow-visible print:rounded-none print:p-0">
+                    <article key={kode} aria-label={label} className={KERTAS}>
                         <div className="min-w-[40rem] px-px print:min-w-0"><Isi {...bahan} /></div>
                     </article>
                 );
