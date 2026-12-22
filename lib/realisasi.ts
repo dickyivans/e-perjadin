@@ -1,21 +1,42 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { tolakLebih } from "@/lib/anggaran";
+import { jumlahkan } from "@/lib/rencanaKas";
 
 export type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
-/** Realisasi per id rekening: perjalanan dinas yang laporannya sudah dikirim + belanja lain. */
-export async function realisasiPerRekening(db: Tx, rekening: Prisma.RekeningBelanjaWhereInput, kecualiBelanja?: string) {
+/** Realisasi per id rekening: perjalanan dinas yang laporannya sudah dikirim + belanja lain. kecuali = id pengajuan atau belanja yang sedang diubah. */
+export async function realisasiPerRekening(db: Tx, rekening: Prisma.RekeningBelanjaWhereInput, kecuali?: string) {
     // Tipe hasil groupBy hilang pada client Prisma yang di-extend
     const [perjadin, belanja] = await Promise.all([
-        db.pengajuan.groupBy({ by: ["rekeningId"], where: { status: "PENCAIRAN", rekening }, _sum: { totalBiayaRiil: true } }) as unknown as
+        db.pengajuan.groupBy({ by: ["rekeningId"], where: { status: "PENCAIRAN", rekening, id: { not: kecuali } }, _sum: { totalBiayaRiil: true } }) as unknown as
             Promise<{ rekeningId: number; _sum: { totalBiayaRiil: unknown } }[]>,
-        db.belanja.groupBy({ by: ["rekeningId"], where: { rekening, id: { not: kecualiBelanja } }, _sum: { jumlah: true } }) as unknown as
+        db.belanja.groupBy({ by: ["rekeningId"], where: { rekening, id: { not: kecuali } }, _sum: { jumlah: true } }) as unknown as
             Promise<{ rekeningId: number; _sum: { jumlah: unknown } }[]>,
     ]);
     const total = new Map<number, number>();
     for (const p of perjadin) total.set(p.rekeningId, Number(p._sum.totalBiayaRiil ?? 0));
     for (const b of belanja) total.set(b.rekeningId, (total.get(b.rekeningId) ?? 0) + Number(b._sum.jumlah ?? 0));
     return total;
+}
+
+/** Sisa satu rekening tanpa menghitung pengajuan `kecuali`. */
+export async function sisaRekening(db: Tx, rekeningId: number, kecuali?: string) {
+    const [rekening, realisasi] = await Promise.all([
+        db.rekeningBelanja.findUniqueOrThrow({ where: { id: rekeningId }, select: { kode: true, pagu: true } }),
+        realisasiPerRekening(db, { id: rekeningId }, kecuali),
+    ]);
+    return { kode: rekening.kode, sisa: jumlahkan([Number(rekening.pagu), -(realisasi.get(rekeningId) ?? 0)]) };
+}
+
+/** Batalkan transaksi bila biaya perjalanan dinas melebihi sisa rekeningnya. Tanpa rekening tidak diperiksa. */
+export async function pastikanCukup(tx: Tx, rekeningId: number | null, pengajuanId: string, biaya: number) {
+    if (!rekeningId) return;
+    // Dikunci seperti simpan belanja, supaya dua penyimpanan bersamaan tidak sama-sama lolos
+    await tx.$queryRaw`SELECT id FROM "RekeningBelanja" WHERE id = ${rekeningId} FOR UPDATE`;
+    const { kode, sisa } = await sisaRekening(tx, rekeningId, pengajuanId);
+    const pesan = tolakLebih(kode, sisa, biaya);
+    if (pesan) throw new Error(pesan);
 }
 
 /** Ubah pagu terpakai sebesar selisih (+ = terpakai bertambah) dan catat di log anggaran. */

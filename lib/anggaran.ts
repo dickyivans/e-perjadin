@@ -12,6 +12,14 @@ export function kodeRekeningLengkap(kodeKegiatan: string, kodeRekening?: string 
     return kodeRekening ? `${kodeKegiatan.split("-")[0]}-${kodeRekening}` : kodeKegiatan;
 }
 
+/** Pesan penolakan bila biaya melebihi sisa rekening; null bila cukup. */
+export function tolakLebih(kode: string, sisa: number, biaya: number) {
+    // Dibulatkan ke sen supaya selisih desimal komputer tidak dianggap kelebihan
+    const lebih = Math.round((biaya - sisa) * 100) / 100;
+    if (lebih <= 0) return null;
+    return `Total biaya Rp ${biaya.toLocaleString("id-ID")} melebihi sisa rekening ${kode} (Rp ${sisa.toLocaleString("id-ID")}). Kurangi biayanya atau minta pagunya ditambah di Rincian DPA.`;
+}
+
 /** Periksa rincian DPA kiriman klien; mengembalikan pesan error atau baris yang sudah dirapikan. */
 export function periksaRekening(input: unknown): { error: string } | { baris: BarisRekening[] } {
     if (!Array.isArray(input)) return { error: "Format rincian DPA tidak valid" };

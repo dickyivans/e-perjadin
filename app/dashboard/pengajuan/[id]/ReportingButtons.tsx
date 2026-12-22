@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { submitReporting, updateReporting } from "../baru/actions";
 import { hitungOpsi30, tarifDefaultPenginapan, TARIF_PENGINAPAN_PER_MALAM, TARIF_PENGINAPAN_KECAMATAN, PERSEN_TANPA_HOTEL } from "@/lib/penginapan";
+import { tolakLebih } from "@/lib/anggaran";
 import { showToast } from "@/lib/swal";
 import Swal from 'sweetalert2';
 import type { PengajuanDetailData, PegawaiBasic } from "./types";
@@ -26,6 +27,7 @@ interface ReportingButtonsProps {
     pegawai: PegawaiBasic[];
     data: PengajuanDetailData;
     mode?: 'edit'; // edit laporan yang sudah dikirim
+    rekening: { kode: string; sisa: number } | null; // sisa tanpa pengajuan ini
 }
 
 interface TravelItem {
@@ -107,7 +109,7 @@ const pegawaiDariLaporan = (p: PegawaiBasic, data: PengajuanDetailData): Pegawai
     };
 };
 
-export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsProps) => {
+export const ReportingButtons = ({ id, pegawai, data, mode, rekening }: ReportingButtonsProps) => {
     const isEdit = mode === 'edit';
     const buatDataAwal = () => pegawai.map(p => isEdit ? pegawaiDariLaporan(p, data) : pegawaiKosong(p, tarifDefaultPenginapan(data.tujuan.map(t => t.namaKota))));
     const [isOpen, setIsOpen] = useState(false);
@@ -130,6 +132,10 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
     ];
 
     const currentPegawai = pegawaiDataList[currentPegawaiIndex];
+
+    const total = pegawaiDataList.reduce((sum, p) => sum + calculateTotal(p, data.jumlahHari), 0);
+    // Sama dengan server: koreksi yang tidak menaikkan biaya selalu boleh
+    const melebihi = rekening && !(isEdit && total <= Number(data.totalBiayaRiil ?? 0)) ? tolakLebih(rekening.kode, rekening.sisa, total) : null;
 
     const nextStep = () => {
         if (step === 4 && currentPegawaiIndex < pegawai.length - 1) {
@@ -380,6 +386,7 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                                     />
                                 )}
                                 {step === 5 && <StepFinalisasi pegawaiList={pegawaiDataList} jumlahHari={data.jumlahHari} />}
+                                {step === 5 && melebihi && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">{melebihi}</p>}
                             </div>
                         </div>
 
@@ -410,7 +417,7 @@ export const ReportingButtons = ({ id, pegawai, data, mode }: ReportingButtonsPr
                                     <button
                                         className="flex items-center gap-2 px-8 py-2 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-colors disabled:opacity-50"
                                         onClick={handleSubmit}
-                                        disabled={isPending}
+                                        disabled={isPending || !!melebihi}
                                     >
                                         {isPending ? <Loader2 size={18} className="animate-spin" /> : <>Simpan & Selesai <CheckCircle2 size={18} /></>}
                                     </button>
@@ -789,17 +796,17 @@ const StepBiayaTambahan = ({ items, setItems, pegawaiNama }: {
     );
 };
 
+const totalPenginapan = (pegawai: PegawaiData, jumlahHari: number) =>
+    pegawai.penginapan.reduce((sum, h) => sum + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0)
+    + (pegawai.isTanpaHotel ? hitungOpsi30(jumlahHari, malamHotel(pegawai.penginapan), pegawai.tarifTanpaHotel).total : 0);
+
+const calculateTotal = (pegawai: PegawaiData, jumlahHari: number) =>
+    pegawai.kendaraan.reduce((sum, k) => sum + (Number(k.harga) || 0), 0)
+    + totalPenginapan(pegawai, jumlahHari)
+    + pegawai.biayaTambahanList.reduce((sum, b) => sum + (Number(b.jumlah) || 0), 0);
+
 const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[], jumlahHari: number }) => {
-    const totalPenginapan = (pegawai: PegawaiData) =>
-        pegawai.penginapan.reduce((sum, h) => sum + ((Number(h.hargaPerMalam) || 0) * (Number(h.jumlahMalam) || 0)), 0)
-        + (pegawai.isTanpaHotel ? hitungOpsi30(jumlahHari, malamHotel(pegawai.penginapan), pegawai.tarifTanpaHotel).total : 0);
-
-    const calculateTotal = (pegawai: PegawaiData) => {
-        const totalKendaraan = pegawai.kendaraan.reduce((sum, k) => sum + (Number(k.harga) || 0), 0);
-        return totalKendaraan + totalPenginapan(pegawai) + pegawai.biayaTambahanList.reduce((sum, b) => sum + (Number(b.jumlah) || 0), 0);
-    };
-
-    const grandTotal = pegawaiList.reduce((sum, p) => sum + calculateTotal(p), 0);
+    const grandTotal = pegawaiList.reduce((sum, p) => sum + calculateTotal(p, jumlahHari), 0);
 
     return (
         <div className="space-y-6 animate-in zoom-in duration-300">
@@ -824,7 +831,7 @@ const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[
                             <div className="text-right">
                                 <p className="text-xs text-slate-600 font-bold">Total</p>
                                 <p className="text-lg font-bold text-brand-600">
-                                    Rp {calculateTotal(pegawai).toLocaleString('id-ID')}
+                                    Rp {calculateTotal(pegawai, jumlahHari).toLocaleString('id-ID')}
                                 </p>
                             </div>
                         </div>
@@ -838,7 +845,7 @@ const StepFinalisasi = ({ pegawaiList, jumlahHari }: { pegawaiList: PegawaiData[
                             <div className="bg-white p-3 rounded-lg">
                                 <p className="text-slate-600 font-bold mb-1">Penginapan</p>
                                 <p className="font-bold text-slate-700">
-                                    Rp {totalPenginapan(pegawai).toLocaleString('id-ID')}
+                                    Rp {totalPenginapan(pegawai, jumlahHari).toLocaleString('id-ID')}
                                 </p>
                             </div>
                             <div className="bg-white p-3 rounded-lg">

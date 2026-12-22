@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getSession, ROLE_PENYETUJU } from "@/lib/auth";
-import { koreksiAnggaran, type Tx } from "@/lib/realisasi";
+import { koreksiAnggaran, pastikanCukup, sisaRekening, type Tx } from "@/lib/realisasi";
 import { STATUS_BISA_EDIT } from "@/lib/utils";
 import { hitungOpsi30, TARIF_PENGINAPAN_PER_MALAM } from "@/lib/penginapan";
 
@@ -72,6 +72,13 @@ async function validatePengajuan(data: PengajuanInput) {
     return { mulai, selesai, jumlahHari, rekeningId: rekening?.id ?? null } as const;
 }
 
+/** Pengajuan belum punya angka biaya, jadi di tahap ini yang ditolak hanya rekening yang sudah habis. */
+async function rekeningHabis(rekeningId: number | null) {
+    if (!rekeningId) return null;
+    const { kode, sisa } = await sisaRekening(prisma, rekeningId);
+    return sisa > 0 ? null : `Sisa rekening ${kode} sudah habis. Pilih rekening lain atau minta pagunya ditambah di Rincian DPA.`;
+}
+
 function prismaErrorMessage(error: unknown) {
     console.error("Database Error:", error);
     const err = error as { code?: string; message?: string };
@@ -90,6 +97,8 @@ export async function createPengajuan(data: PengajuanInput): Promise<ActionResul
         const v = await validatePengajuan(data);
         if ("error" in v) return { error: v.error as string };
         const { mulai, selesai, jumlahHari, rekeningId } = v;
+        const habis = await rekeningHabis(rekeningId);
+        if (habis) return { error: habis };
 
         // Create pengajuan dengan transaksi
         const result = await prisma.pengajuan.create({
@@ -144,7 +153,7 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
 
         const existing = await prisma.pengajuan.findUnique({
             where: { id },
-            select: { status: true, subKegiatanId: true, totalBiayaRiil: true, noSPPD: true },
+            select: { status: true, subKegiatanId: true, rekeningId: true, totalBiayaRiil: true, noSPPD: true },
         });
         if (!existing) return { error: "Pengajuan tidak ditemukan." };
         if (!STATUS_BISA_EDIT.includes(existing.status)) {
@@ -155,6 +164,10 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
         if ("error" in v) return { error: v.error as string };
         const { mulai, selesai, jumlahHari, rekeningId } = v;
         const subBaru = parseInt(subKegiatanId);
+        const pindahRekening = rekeningId !== existing.rekeningId;
+        // Yang laporannya sudah dikirim diperiksa dengan biaya riilnya di bawah
+        const habis = pindahRekening && existing.status !== "PENCAIRAN" ? await rekeningHabis(rekeningId) : null;
+        if (habis) return { error: habis };
 
         await prisma.$transaction(async (tx) => {
             await tx.tujuanPerjadin.deleteMany({ where: { pengajuanId: id } });
@@ -192,6 +205,7 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
                 ]);
                 const totalLama = Number(existing.totalBiayaRiil ?? 0);
                 const totalBaru = await hitungTotalRiil(tx, id);
+                if (pindahRekening) await pastikanCukup(tx, rekeningId, id, totalBaru);
                 await tx.pengajuan.update({ where: { id }, data: { totalBiayaRiil: totalBaru } });
 
                 const ket = `SPPD No: ${existing.noSPPD}`;
@@ -451,18 +465,21 @@ export async function submitReporting(
 
         // Mulai transaksi database (hanya operasi DB, tanpa upload file)
         await prisma.$transaction(async (tx) => {
-            // 1. Ambil data pengajuan dasar
+            // 1. Ambil data pengajuan dasar; dikunci supaya klik ganda tidak mengirim laporan dua kali
+            await tx.$queryRaw`SELECT id FROM "Pengajuan" WHERE id = ${id} FOR UPDATE`;
             const pengajuan = await tx.pengajuan.findUnique({
                 where: { id },
-                select: { subKegiatanId: true, noSPPD: true, jumlahHari: true }
+                select: { status: true, subKegiatanId: true, rekeningId: true, noSPPD: true, jumlahHari: true }
             });
             if (!pengajuan) throw new Error("Data pengajuan tidak ditemukan");
+            if (pengajuan.status === "PENCAIRAN") throw new Error("Laporan sudah dikirim. Gunakan Edit laporan.");
 
             // 2. Bersihkan data lama
             // await tx.kendaraan.deleteMany({ where: { pengajuanId: id } });
             // await tx.penginapan.deleteMany({ where: { pengajuanId: id } });
 
             const totalBiayaSeluruhPegawai = await simpanRincianBiaya(tx, id, pengajuan.jumlahHari, data.dataPegawai);
+            await pastikanCukup(tx, pengajuan.rekeningId, id, totalBiayaSeluruhPegawai);
 
             // 6. Update pengajuan, subKegiatan, logAnggaran (parallel - reduces round-trips)
             await Promise.all([
@@ -523,9 +540,10 @@ export async function updateReporting(
         if (!session) return { error: "Sesi berakhir, silakan login ulang." };
 
         await prisma.$transaction(async (tx) => {
+            await tx.$queryRaw`SELECT id FROM "Pengajuan" WHERE id = ${id} FOR UPDATE`;
             const pengajuan = await tx.pengajuan.findUnique({
                 where: { id },
-                select: { status: true, subKegiatanId: true, noSPPD: true, jumlahHari: true, totalBiayaRiil: true }
+                select: { status: true, subKegiatanId: true, rekeningId: true, noSPPD: true, jumlahHari: true, totalBiayaRiil: true }
             });
             if (!pengajuan) throw new Error("Data pengajuan tidak ditemukan");
             if (pengajuan.status !== "PENCAIRAN") throw new Error("Laporan hanya bisa diedit saat status PENCAIRAN.");
@@ -538,6 +556,8 @@ export async function updateReporting(
 
             const totalBaru = await simpanRincianBiaya(tx, id, pengajuan.jumlahHari, data.dataPegawai);
             const selisih = totalBaru - Number(pengajuan.totalBiayaRiil ?? 0);
+            // Koreksi turun selalu boleh, termasuk untuk laporan lama yang terlanjur melebihi pagu
+            if (selisih > 0) await pastikanCukup(tx, pengajuan.rekeningId, id, totalBaru);
 
             await tx.pengajuan.update({
                 where: { id },

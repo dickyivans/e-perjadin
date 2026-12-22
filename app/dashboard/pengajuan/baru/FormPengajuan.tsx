@@ -325,6 +325,8 @@ export default function FormPengajuan({
     // Sisa mengikuti rekening yang dipilih; tanpa rincian DPA memakai pagu sub kegiatan
     const pagu = activeRekening?.pagu ?? activeSubKeg?.paguAnggaran ?? 0;
     const terpakai = activeRekening?.realisasi ?? activeSubKeg?.paguTerpakai ?? 0;
+    // Rekening yang sudah tersimpan tetap boleh dipakai saat edit
+    const rekeningHabis = !!activeRekening && pagu - terpakai <= 0 && selectedRekening !== initial?.rekeningId;
 
     const pdLabel = daftarPD.find(p => p.id.toString() === selectedPD)?.nama || "Pilih Perangkat Daerah";
     const bidangLabel = daftarBidang.find(b => b.id.toString() === selectedBidang)?.nama || "Pilih Bidang / Bagian";
@@ -697,9 +699,10 @@ export default function FormPengajuan({
                     onSelect={setSelectedPenerima}
                 />
 
+                {rekeningHabis && <p role="alert" className="rounded-lg bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">Sisa rekening {activeRekening.kode} sudah habis. Pilih rekening lain atau minta pagunya ditambah di Rincian DPA.</p>}
                 <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || rekeningHabis}
                     className="w-full py-4 bg-brand-600 text-white rounded-lg font-bold hover:bg-brand-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                     {loading ? "Memproses..." : initial ? "Simpan Perubahan" : "Buat Pengajuan"}

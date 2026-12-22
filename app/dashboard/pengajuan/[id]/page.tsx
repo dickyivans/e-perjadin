@@ -10,6 +10,7 @@ import { ReportingButtons } from "@/app/dashboard/pengajuan/[id]/ReportingButton
 import type { PengajuanDetailData } from "@/app/dashboard/pengajuan/[id]/types";
 import { UploadKuitansiButton } from "@/app/dashboard/pengajuan/[id]/UploadKuitansiButton";
 import { getSession, ROLE_PENYETUJU } from "@/lib/auth";
+import { sisaRekening } from "@/lib/realisasi";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
     });
 
     if (!rawData) notFound();
+    const rekening = rawData.rekeningId ? await sisaRekening(prisma, rawData.rekeningId, id) : null;
     rawData.pegawai.sort((a, b) => a.urutan - b.urutan); // urutan sesuai pilihan di form
 
     /** * PERBAIKAN ISSUE DECIMAL:
@@ -98,14 +100,14 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                 <div className="flex flex-wrap gap-2">
                     {displayStatus === 'PENGAJUAN' && <ApprovalButtons id={data.id} canApprove={canApprove} />}
                     {displayStatus === 'PELAPORAN' && (
-                        <ReportingButtons id={data.id} pegawai={data.pegawai.map((p) => p.pegawai)} data={data} />
+                        <ReportingButtons id={data.id} pegawai={data.pegawai.map((p) => p.pegawai)} data={data} rekening={rekening} />
                     )}
                     {displayStatus === 'PENCAIRAN' && (
                         <>
                             <Link href={`/dashboard/pengajuan/${data.id}/create-kuitansi`} prefetch={false} className={`${tombol} bg-brand-600 text-white hover:bg-brand-700`}>
                                 <Receipt className="size-4" aria-hidden="true" /> Buat kuitansi
                             </Link>
-                            <ReportingButtons id={data.id} pegawai={data.pegawai.map((p) => p.pegawai)} data={data} mode="edit" />
+                            <ReportingButtons id={data.id} pegawai={data.pegawai.map((p) => p.pegawai)} data={data} mode="edit" rekening={rekening} />
                             {canApprove && (
                                 <Link href={`/dashboard/spj/perjadin/${data.id}`} prefetch={false} className={sekunder}>
                                     <FolderCheck className="size-4" aria-hidden="true" /> Kelengkapan SPJ
