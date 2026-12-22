@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma'; //
 import bcrypt from 'bcryptjs';
 import { catatAwalJabatan } from '@/lib/pejabatDinas';
+import { pastikanJabatan } from '@/lib/jabatan';
 
 export async function GET() {
     const ditolak = await tolakAkses(["SUPERADMIN"]);
@@ -12,7 +13,8 @@ export async function GET() {
         const pegawai = await prisma.pegawai.findMany({
             include: {
                 perangkatDaerah: true,
-                bidang: true
+                bidang: true,
+                dataJabatan: true
             },
             orderBy: {
                 nama: 'asc'
@@ -68,6 +70,7 @@ export async function POST(req: Request) {
         // Hash password
         const hashedPassword = await bcrypt.hash(password || '123456', 10);
 
+        await pastikanJabatan(jabatan);
         const newPegawai = await prisma.pegawai.create({
             data: {
                 nip,

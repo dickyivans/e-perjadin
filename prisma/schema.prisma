@@ -192,6 +192,14 @@ enum MetodeBayar {
   LS
 }
 
+/// Referensi jabatan. Kuncinya nama, jadi Pegawai.jabatan tetap teks yang tercetak di dokumen.
+model Jabatan {
+  nama    String    @id
+  jenis   String?
+  eselon  String?
+  pegawai Pegawai[]
+}
+
 model Pegawai {
   nip               String                 @id
   nama              String
@@ -206,6 +214,7 @@ model Pegawai {
   biayaTambahan     BiayaTambahanPegawai[]
   kendaraan         Kendaraan[]
   bidang            Bidang?                @relation(fields: [bidangId], references: [id])
+  dataJabatan       Jabatan                @relation(fields: [jabatan], references: [nama])
   perangkatDaerah   PerangkatDaerah        @relation(fields: [perangkatDaerahId], references: [id])
   pengajuan         PegawaiOnPengajuan[]
   penginapan        Penginapan[]
@@ -215,6 +224,7 @@ model Pegawai {
   masaJabatan       MasaJabatan[]
 
   @@index([nip])
+  @@index([jabatan])
 }
 
 model Pengajuan {

@@ -1,6 +1,7 @@
 import { jwtSecret } from "@/lib/jwt";
 // app/api/me/update/route.ts
 import { prisma } from "@/lib/prisma";
+import { pastikanJabatan } from "@/lib/jabatan";
 import { jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -17,6 +18,7 @@ export async function PUT(req: Request) {
         const nip = payload.nip as string;
 
         // Update data (Misal: hanya Nama dan Jabatan)
+        if (body.jabatan) await pastikanJabatan(body.jabatan);
         const updated = await prisma.pegawai.update({
             where: { nip },
             data: {

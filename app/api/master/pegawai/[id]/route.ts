@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { catatAwalJabatan } from '@/lib/pejabatDinas';
+import { pastikanJabatan } from '@/lib/jabatan';
 
 export async function PATCH(
     req: Request,
@@ -68,6 +69,7 @@ export async function PATCH(
         }
 
         const lama = await prisma.pegawai.findUnique({ where: { nip }, select: { role: true, perangkatDaerahId: true } });
+        await pastikanJabatan(jabatan);
         const updatedPegawai = await prisma.pegawai.update({
             where: { nip: nip }, // Sekarang nip tidak akan undefined
             data: updateData

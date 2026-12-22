@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
     Plus,
+    FileUp,
     Search,
     Edit2,
     Trash2,
@@ -20,6 +21,7 @@ import {
 import { BarisKerangka } from "@/components/Kerangka";
 import ModalPegawai from '@/components/ModalPegawai';
 import Swal from 'sweetalert2';
+import Link from 'next/link';
 
 interface PerangkatDaerah { id: number; nama: string; }
 interface Bidang { id: number; nama: string; perangkatDaerahId: number; }
@@ -27,6 +29,7 @@ interface Pegawai {
     nip: string;
     nama: string;
     jabatan: string;
+    dataJabatan?: { jenis: string | null; eselon: string | null };
     pangkatGol: string;
     role: string;
     perangkatDaerahId: number;
@@ -162,9 +165,14 @@ export default function PegawaiPage() {
                     <h1 className="text-xl font-bold text-slate-900">Master Pegawai</h1>
                     <p className="text-sm text-slate-600 font-medium">Pengelolaan akses personil dan unit kerja.</p>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                <Link href="/dashboard/master/pegawai/impor" prefetch={false} className="flex items-center justify-center gap-2 px-5 py-3 bg-white border border-slate-300 text-slate-700 rounded-md font-bold text-sm hover:bg-slate-100 transition-colors">
+                    <FileUp className="w-5 h-5" aria-hidden="true" /> Impor SIPEDAS
+                </Link>
                 <button onClick={() => { setSelectedData(null); setIsModalOpen(true); }} className="flex items-center justify-center gap-2 px-5 py-3 bg-brand-600 text-white rounded-lg font-bold text-sm hover:bg-brand-700 transition-colors">
                     <Plus className="w-5 h-5" /> Tambah Personil
                 </button>
+                </div>
             </div>
 
             <div className="bg-white rounded-lg  overflow-hidden">
@@ -231,6 +239,7 @@ export default function PegawaiPage() {
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="text-xs font-bold text-slate-700">{item.jabatan}</div>
+                                            {item.dataJabatan?.jenis && <div className="text-xs text-slate-600 mt-0.5">{item.dataJabatan.jenis}{item.dataJabatan.eselon && `, eselon ${item.dataJabatan.eselon}`}</div>}
                                             <div className="text-xs text-slate-600 font-bold mt-1 flex items-center gap-1">
                                                 <Building2 className="w-3 h-3 shrink-0" /> <span className="truncate">{item.perangkatDaerah.nama}</span>
                                             </div>

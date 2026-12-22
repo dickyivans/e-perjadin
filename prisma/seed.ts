@@ -46,6 +46,7 @@ async function main() {
 
         // Seed Pegawai (SUPERADMIN)
         const adminNip = '1111223344445566777';
+        await prisma.jabatan.upsert({ where: { nama: 'Admin Perjadin' }, update: {}, create: { nama: 'Admin Perjadin' } });
         await prisma.pegawai.upsert({
             where: { nip: adminNip },
             update: {

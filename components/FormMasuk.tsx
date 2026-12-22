@@ -60,7 +60,7 @@ export default function FormMasuk() {
                     <div className="relative">
                         <User className={IKON} aria-hidden="true" />
                         <input id="nip" name="nip" type="text" inputMode="numeric" autoComplete="username" required disabled={isLoading}
-                            value={nip} onChange={(e) => setNip(e.target.value)} className={INPUT} />
+                            value={nip} onChange={(e) => setNip(e.target.value)} placeholder="Masukkan 18 digit NIP" className={INPUT} />
                     </div>
                 </div>
                 <div>
@@ -68,7 +68,7 @@ export default function FormMasuk() {
                     <div className="relative">
                         <Lock className={IKON} aria-hidden="true" />
                         <input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required disabled={isLoading}
-                            value={password} onChange={(e) => setPassword(e.target.value)} className={`${INPUT} pr-12!`} />
+                            value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Masukkan kata sandi" className={`${INPUT} pr-12!`} />
                         <button type="button" onClick={() => setShowPassword(!showPassword)}
                             aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                             className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-md text-slate-600 hover:text-slate-900">
