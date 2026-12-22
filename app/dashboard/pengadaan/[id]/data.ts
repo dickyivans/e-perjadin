@@ -16,7 +16,7 @@ export async function dataPersiapan(id: string) {
     const { subKegiatan, ...rekening } = paket.rekening;
     const { perangkatDaerah: dinas, ...bidang } = subKegiatan.bidang;
     const pegawai = await prisma.pegawai.findMany({
-        where: { perangkatDaerahId: dinas.id }, orderBy: { nama: "asc" }, select: { nip: true, nama: true, jabatan: true, pangkatGol: true, role: true },
+        where: { perangkatDaerahId: dinas.id }, orderBy: { nama: "asc" }, select: { nip: true, nama: true, jabatan: true, pangkatGol: true },
     });
     return { paket, persiapan: paket.persiapan as unknown as Persiapan | null, rekening, subKegiatan, bidang, dinas, pegawai };
 }

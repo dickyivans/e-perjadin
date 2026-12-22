@@ -10,7 +10,7 @@ function useIsClient() {
     return useSyncExternalStore(() => () => { }, () => true, () => false);
 }
 
-export default function KuitansiPreviewClient({ data, kopData }: { data: any[], kopData: any }) {
+export default function KuitansiPreviewClient({ data, kopData, tanggal }: { data: any[], kopData: any, /** Diisi bila tanggal kuitansi boleh diganti */ tanggal?: string }) {
     const isClient = useIsClient();
     const router = useRouter();
 
@@ -22,7 +22,7 @@ export default function KuitansiPreviewClient({ data, kopData }: { data: any[], 
 
     return (
         <div className="h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)] w-full flex flex-col bg-slate-900 overflow-hidden">
-            <div className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0">
+            <div className="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-4">
                     <button onClick={() => router.back()} aria-label="Kembali" className="inline-flex size-11 items-center justify-center hover:bg-slate-100 rounded-full text-slate-600">
                         <ArrowLeft size={20} />
@@ -35,7 +35,12 @@ export default function KuitansiPreviewClient({ data, kopData }: { data: any[], 
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                    {tanggal && (
+                        <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">Tanggal bayar
+                            <input type="date" defaultValue={tanggal} onChange={(e) => e.target.value >= "2000" && router.replace(`?tanggal=${e.target.value}`)} className="min-h-11 border border-slate-300 px-4 font-normal text-slate-900" />
+                        </label>
+                    )}
                     <PDFDownloadLink
                         document={<KuitansiDocument items={data} kopData={kopData} />}
                         fileName={fileName}

@@ -2,6 +2,7 @@ import { tolakAkses } from "@/lib/auth";
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma'; //
 import bcrypt from 'bcryptjs';
+import { catatAwalJabatan } from '@/lib/pejabatDinas';
 
 export async function GET() {
     const ditolak = await tolakAkses(["SUPERADMIN"]);
@@ -79,6 +80,8 @@ export async function POST(req: Request) {
                 bidangId: bidangId ? parseInt(bidangId) : null,
             }
         });
+
+        await catatAwalJabatan(newPegawai.perangkatDaerahId, newPegawai.role, nip);
 
         return NextResponse.json(newPegawai);
     } catch (error) {

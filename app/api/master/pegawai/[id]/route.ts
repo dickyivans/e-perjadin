@@ -2,6 +2,7 @@ import { tolakAkses } from "@/lib/auth";
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
+import { catatAwalJabatan } from '@/lib/pejabatDinas';
 
 export async function PATCH(
     req: Request,
@@ -66,10 +67,13 @@ export async function PATCH(
             updateData.password = await bcrypt.hash(password, 10);
         }
 
+        const lama = await prisma.pegawai.findUnique({ where: { nip }, select: { role: true, perangkatDaerahId: true } });
         const updatedPegawai = await prisma.pegawai.update({
             where: { nip: nip }, // Sekarang nip tidak akan undefined
             data: updateData
         });
+
+        if (lama?.role !== role || lama?.perangkatDaerahId !== updatedPegawai.perangkatDaerahId) await catatAwalJabatan(updatedPegawai.perangkatDaerahId, role, nip);
 
         return NextResponse.json(updatedPegawai);
     } catch (error: unknown) {
@@ -101,7 +105,7 @@ export async function DELETE(
     } catch (error: unknown) {
         console.error("Error deleting pegawai:", error);
         return NextResponse.json(
-            { error: 'Data tidak bisa dihapus karena memiliki riwayat pengajuan' },
+            { error: 'Data tidak bisa dihapus karena memiliki riwayat pengajuan atau masa jabatan' },
             { status: 400 }
         );
     }

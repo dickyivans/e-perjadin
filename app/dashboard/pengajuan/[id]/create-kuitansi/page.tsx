@@ -1,15 +1,18 @@
 import { prisma } from "@/lib/prisma";
 import { kodeRekeningLengkap } from "@/lib/anggaran";
 import { notFound } from "next/navigation";
+import { isoValid, isoWib } from "@/lib/pejabat";
+import { pejabatDinas } from "@/lib/pejabatDinas";
 import KuitansiPreviewClient from "@/components/KuitansiPreviewClient";
 import { KuitansiData } from "@/components/KuitansiPDFTemplate";
 import { TARIF_PENGINAPAN_PER_MALAM, PERSEN_TANPA_HOTEL } from "@/lib/penginapan";
 
 interface PageProps {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ tanggal?: string }>;
 }
 
-export default async function CreateKuitansiPage({ params }: PageProps) {
+export default async function CreateKuitansiPage({ params, searchParams }: PageProps) {
     const { id } = await params;
 
     const rawData = await prisma.pengajuan.findUnique({
@@ -39,20 +42,14 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
     if (!rawData) notFound();
     rawData.pegawai.sort((a, b) => a.urutan - b.urutan); // urutan sesuai pilihan di form
 
-    // Signatories
-    const bendahara = await prisma.pegawai.findFirst({
-        where: {
-            perangkatDaerahId: rawData.perangkatDaerahId,
-            role: "BENDAHARA_DINAS"
-        }
-    });
-
-    const kepala = await prisma.pegawai.findFirst({
-        where: {
-            perangkatDaerahId: rawData.perangkatDaerahId,
-            role: "ADMIN_DINAS"
-        }
-    });
+    // Bulan kuitansi dan pejabatnya mengikuti tanggal laporan biaya dikirim, kecuali tanggal lain dipilih
+    const { tanggal: dipilih } = await searchParams;
+    const dikirim = await prisma.logAnggaran.findFirst({ where: { pengajuanId: id }, orderBy: { createdAt: "asc" } });
+    const tanggal = isoValid(dipilih) ? dipilih : isoWib(dikirim?.createdAt);
+    const [bendahara, kepala] = await Promise.all([
+        pejabatDinas(rawData.perangkatDaerahId, "BENDAHARA_DINAS", tanggal),
+        pejabatDinas(rawData.perangkatDaerahId, "ADMIN_DINAS", tanggal),
+    ]);
 
     // Use stored PPTK from submission, fallback to ADMIN_BIDANG if not set (legacy data)
     const pptkData = rawData.pptk ?? await prisma.pegawai.findFirst({
@@ -73,7 +70,8 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
     const tglMulai = rawData.tglMulai.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
     const tglSelesai = rawData.tglSelesai.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
     const tanggalPerjadin = tglMulai === tglSelesai ? tglMulai : `${tglMulai} s.d. ${tglSelesai}`;
-    const bulanTahun = new Date().toLocaleDateString('id-ID', {
+    const bulanTahun = new Date(tanggal).toLocaleDateString('id-ID', {
+        timeZone: 'UTC',
         month: 'long',
         year: 'numeric'
     });
@@ -292,5 +290,5 @@ export default async function CreateKuitansiPage({ params }: PageProps) {
     // Combine: Aggregate First, then Details
     const finalData = [aggregateData, ...kuitansiList];
 
-    return <KuitansiPreviewClient data={finalData} kopData={kopData} />;
+    return <KuitansiPreviewClient data={finalData} kopData={kopData} tanggal={tanggal} />;
 }

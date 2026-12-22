@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { kodeRekeningLengkap } from "@/lib/anggaran";
+import { pejabatDinas } from "@/lib/pejabatDinas";
 import KuitansiPreviewClient from "@/components/KuitansiPreviewClient";
 import type { KuitansiData } from "@/components/KuitansiPDFTemplate";
 import { sesiBelanja } from "../../data";
@@ -19,9 +20,9 @@ export default async function KuitansiBelanjaPage({ params }: { params: Promise<
     const { subKegiatan } = belanja.rekening;
     const { bidang } = subKegiatan;
     const dinas = bidang.perangkatDaerah;
-    const [bendahara, kepala] = await Promise.all(["BENDAHARA_DINAS", "ADMIN_DINAS"].map((role) =>
-        prisma.pegawai.findFirst({ where: { perangkatDaerahId: dinas.id, role } })));
-    const pejabat = (p: typeof kepala) => ({ nama: p?.nama ?? TITIK, nip: p?.nip ?? TITIK, pangkatGol: p?.pangkatGol ?? TITIK });
+    const [bendahara, kepala] = await Promise.all((["BENDAHARA_DINAS", "ADMIN_DINAS"] as const).map((jabatan) =>
+        pejabatDinas(dinas.id, jabatan, belanja.tanggal.toISOString().slice(0, 10))));
+    const pejabat = (p: typeof kepala | undefined) => ({ nama: p?.nama ?? TITIK, nip: p?.nip ?? TITIK, pangkatGol: p?.pangkatGol ?? TITIK });
 
     const data: KuitansiData = {
         nomor: belanja.noBukti ?? `/${bidang.kodeSurat ?? ""}`,

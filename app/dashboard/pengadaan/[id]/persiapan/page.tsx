@@ -2,6 +2,8 @@ import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { isoWib } from "@/lib/pejabat";
+import { pejabatDinas } from "@/lib/pejabatDinas";
 import { JUMLAH_PENYEDIA, SURAT, VERIFIKASI, type Persiapan } from "@/lib/persiapan";
 import { dataPersiapan } from "../data";
 import FormPersiapan from "./FormPersiapan";
@@ -14,9 +16,10 @@ export default async function PersiapanPage({ params }: { params: Promise<{ id: 
     const contoh = persiapan ? null : (await prisma.pengadaan.findFirst({
         where: { rekening: { subKegiatanId: subKegiatan.id }, persiapan: { not: Prisma.AnyNull } }, orderBy: { id: "desc" }, select: { persiapan: true },
     }))?.persiapan as unknown as Persiapan | undefined;
+    const kepala = persiapan ? null : await pejabatDinas(dinas.id, "ADMIN_DINAS", isoWib());
     const awal: Persiapan = persiapan ?? {
         program: contoh?.program ?? "", kegiatan: contoh?.kegiatan ?? "", nomorDpa: contoh?.nomorDpa ?? "", sumberDana: contoh?.sumberDana ?? "",
-        pptkNip: contoh?.pptkNip ?? "", paNip: contoh?.paNip || (pegawai.find((p) => p.role === "ADMIN_DINAS")?.nip ?? ""),
+        pptkNip: contoh?.pptkNip ?? "", paNip: kepala?.nip ?? "",
         paguPaket: Number(paket.hps ?? 0), batasWaktu: `${subKegiatan.tahun}-12-31`,
         lokasi: contoh?.lokasi || `Kantor ${dinas.nama} Kabupaten Sanggau`,
         pengiriman: contoh?.pengiriman || "Dikirim ke lokasi kedatangan dengan biaya pengiriman sudah termasuk dalam harga barang",

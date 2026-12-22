@@ -7,17 +7,18 @@ datasource db {
 }
 
 model PerangkatDaerah {
-  id        Int         @id @default(autoincrement())
-  nama      String      @unique
-  alamat    String?
-  email     String?     @db.VarChar(255)
-  faks      String?     @db.VarChar(20)
-  kodepos   String?     @db.VarChar(10)
-  telp      String?     @db.VarChar(20)
-  website   String?     @db.VarChar(255)
-  bidang    Bidang[]
-  pegawai   Pegawai[]
-  pengajuan Pengajuan[]
+  id          Int           @id @default(autoincrement())
+  nama        String        @unique
+  alamat      String?
+  email       String?       @db.VarChar(255)
+  faks        String?       @db.VarChar(20)
+  kodepos     String?       @db.VarChar(10)
+  telp        String?       @db.VarChar(20)
+  website     String?       @db.VarChar(255)
+  bidang      Bidang[]
+  pegawai     Pegawai[]
+  pengajuan   Pengajuan[]
+  masaJabatan MasaJabatan[]
 }
 
 model Bidang {
@@ -203,6 +204,7 @@ model Pegawai {
   pptkPengajuan     Pengajuan[]            @relation("PengajuanPPTK")
   penerimaPengajuan Pengajuan[]            @relation("PengajuanPenerima")
   pptkBelanja       Belanja[]              @relation("BelanjaPPTK")
+  masaJabatan       MasaJabatan[]
 
   @@index([nip])
 }
@@ -324,4 +326,17 @@ enum StatusPengajuan {
   PENCAIRAN
   DITOLAK
   DIBATALKAN
+}
+
+/// Sejak kapan seorang pegawai menjabat; berakhir saat pejabat berikutnya mulai (lihat lib/pejabat.ts)
+model MasaJabatan {
+  id                Int             @id @default(autoincrement())
+  perangkatDaerahId Int
+  jabatan           String
+  nip               String
+  mulai             DateTime        @db.Date
+  perangkatDaerah   PerangkatDaerah @relation(fields: [perangkatDaerahId], references: [id], onDelete: Cascade)
+  pegawai           Pegawai         @relation(fields: [nip], references: [nip], onDelete: Restrict)
+
+  @@unique([perangkatDaerahId, jabatan, mulai])
 }

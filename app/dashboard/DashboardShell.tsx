@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-    LayoutDashboard, FileText, Users, LogOut, Menu, X, Loader2,
+    LayoutDashboard, FileText, Users, UserCheck, LogOut, Menu, X, Loader2,
     Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange, FolderCheck, Target, FileSpreadsheet, Handshake,
 } from "lucide-react";
 import { showToast } from "@/lib/swal";
@@ -47,6 +47,7 @@ const MENU = [
             { name: "Bidang", icon: Map, path: "/dashboard/master/bidang", roles: ["SUPERADMIN"] },
             { name: "Sub Kegiatan", icon: Layers, path: "/dashboard/master/sub-kegiatan", roles: ["SUPERADMIN"] },
             { name: "Pegawai", icon: Users, path: "/dashboard/master/pegawai", roles: ["SUPERADMIN"] },
+            { name: "Masa Jabatan", icon: UserCheck, path: "/dashboard/master/pejabat", roles: ["SUPERADMIN"] },
         ],
     },
 ];

@@ -1,5 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { isoWib } from "@/lib/pejabat";
+import { pejabatDinas } from "@/lib/pejabatDinas";
 import { laporanKeuangan, PERIODE, terakhir } from "@/lib/laporan";
 import { BULAN, jumlahkan } from "@/lib/rencanaKas";
 import { kasPerBulan, pilihSub, sesiBelanja } from "../belanja/data";
@@ -30,9 +32,10 @@ export async function dataLaporan(params: ParamLaporan) {
         prisma.subKegiatan.findUniqueOrThrow({ where: { id: sub.id }, select: SUB }) as unknown as Promise<Prisma.SubKegiatanGetPayload<{ select: typeof SUB }>>,
     ]);
     const dinas = detail.bidang.perangkatDaerah;
-    const kepala = await prisma.pegawai.findFirst({ where: { perangkatDaerahId: dinas.id, role: "ADMIN_DINAS" }, select: { nama: true, nip: true } });
-
     const { awal, akhir } = periode;
+    const hariIni = isoWib(), akhirPeriode = new Date(Date.UTC(tahun, akhir, 0)).toISOString().slice(0, 10);
+    const kepala = await pejabatDinas(dinas.id, "ADMIN_DINAS", hariIni < akhirPeriode ? hariIni : akhirPeriode);
+
     const pagu = Number(sub.paguAnggaran);
     const semuaRealisasi = [...kas.rekening.map((r) => r.realisasi), kas.tanpaRekening];
     const target = detail.kinerja.map((k) => ({ bulan: k.bulan, nilai: angka(k.targetFisik) }));

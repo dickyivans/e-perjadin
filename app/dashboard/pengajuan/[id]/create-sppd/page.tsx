@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { kodeRekeningLengkap } from "@/lib/anggaran";
 import { notFound } from "next/navigation";
+import { isoWib } from "@/lib/pejabat";
+import { pejabatDinas } from "@/lib/pejabatDinas";
 import SPDPreviewClient from "@/components/SPDPreviewClient";
 
 interface PageProps {
@@ -33,13 +35,10 @@ export default async function CreateSPPDPage({ params }: PageProps) {
     if (!rawData) notFound();
     rawData.pegawai.sort((a, b) => a.urutan - b.urutan); // urutan sesuai pilihan di form
 
-    // 1. Ambil data Pejabat Penandatangan (ADMIN_DINAS)
-    const penandatangan = await prisma.pegawai.findFirst({
-        where: {
-            perangkatDaerahId: rawData.perangkatDaerahId,
-            role: "ADMIN_DINAS"
-        }
-    });
+    // 1. Pejabat penandatangan. SPPD terbit paling lambat di hari berangkat, jadi cetak ulang tidak memakai pejabat baru
+    const hariIni = isoWib(), berangkat = isoWib(rawData.tglMulai);
+    const tanggal = hariIni < berangkat ? hariIni : berangkat;
+    const penandatangan = await pejabatDinas(rawData.perangkatDaerahId, "ADMIN_DINAS", tanggal);
 
     // 2. Logika Format Tujuan (Mempertahankan nama asli dan Aturan "dan")
     const formatTujuan = (tujuanList: { namaKota: string }[]) => {
@@ -57,7 +56,8 @@ export default async function CreateSPPDPage({ params }: PageProps) {
     };
 
     // 3. Logika Tanggal (7 Spasi Kosong + Bulan + Tahun)
-    const bulanTahun = new Date().toLocaleDateString('id-ID', {
+    const bulanTahun = new Date(tanggal).toLocaleDateString('id-ID', {
+        timeZone: 'UTC',
         month: 'long',
         year: 'numeric'
     });
