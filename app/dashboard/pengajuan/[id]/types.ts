@@ -63,6 +63,7 @@ export interface PengajuanDetailData {
     biayaPegawai: BiayaTambahanPegawaiItem[];
     perangkatDaerah: { nama: string };
     rekening?: { kode: string; uraian: string } | null;
+    perkiraanBiaya?: string | number | null;
     totalBiayaRiil?: string | number | null;
     subKegiatan?: {
         nama: string;

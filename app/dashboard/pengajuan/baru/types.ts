@@ -24,7 +24,7 @@ export interface SubKegiatan {
     paguAnggaran: number;
     paguTerpakai: number;
     tahun: number;
-    rekening: { id: number; kode: string; uraian: string; pagu: number; realisasi: number }[];
+    rekening: { id: number; kode: string; uraian: string; pagu: number; realisasi: number; dipesan: number }[]; // dipesan = perkiraan pengajuan lain yang belum dilaporkan
 }
 
 export interface ActionResponse {

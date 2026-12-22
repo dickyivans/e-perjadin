@@ -39,6 +39,25 @@ export async function pastikanCukup(tx: Tx, rekeningId: number | null, pengajuan
     if (pesan) throw new Error(pesan);
 }
 
+/** Perkiraan biaya per id rekening dari pengajuan yang masih berjalan, yaitu belum dilaporkan dan tidak ditolak. */
+export async function perkiraanPerRekening(db: Tx, rekening: Prisma.RekeningBelanjaWhereInput, kecuali?: string) {
+    const daftar = await (db.pengajuan.groupBy({
+        by: ["rekeningId"], where: { status: { notIn: ["PENCAIRAN", "DITOLAK"] }, rekening, id: { not: kecuali } }, _sum: { perkiraanBiaya: true },
+    }) as unknown as Promise<{ rekeningId: number; _sum: { perkiraanBiaya: unknown } }[]>);
+    return new Map(daftar.map((p) => [p.rekeningId, Number(p._sum.perkiraanBiaya ?? 0)]));
+}
+
+/** Pesan penolakan bila perkiraan biaya tidak muat di sisa rekening setelah dikurangi perkiraan pengajuan lain; null bila muat. */
+export async function cekPerkiraan(db: Tx, rekeningId: number | null, perkiraan: number, pengajuanId?: string) {
+    if (!rekeningId) return null;
+    await db.$queryRaw`SELECT id FROM "RekeningBelanja" WHERE id = ${rekeningId} FOR UPDATE`;
+    const [{ kode, sisa }, dipesan] = await Promise.all([
+        sisaRekening(db, rekeningId, pengajuanId),
+        perkiraanPerRekening(db, { id: rekeningId }, pengajuanId),
+    ]);
+    return tolakLebih(kode, sisa, perkiraan, dipesan.get(rekeningId) ?? 0);
+}
+
 /** Ubah pagu terpakai sebesar selisih (+ = terpakai bertambah) dan catat di log anggaran. */
 export async function koreksiAnggaran(tx: Tx, subKegiatanId: number, pengajuanId: string | null, selisih: number, keterangan: string) {
     if (selisih === 0) return;

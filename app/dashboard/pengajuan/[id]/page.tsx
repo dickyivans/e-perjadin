@@ -143,6 +143,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
                                 ["Bidang", data.subKegiatan?.bidang?.nama],
                                 ["Sub kegiatan", data.subKegiatan?.nama],
                                 ["Rekening belanja", data.rekening && `${data.rekening.kode} ${data.rekening.uraian}`],
+                                ["Perkiraan biaya", data.perkiraanBiaya && `Rp ${Number(data.perkiraanBiaya).toLocaleString("id-ID")}`],
                                 ["Tahun anggaran", data.subKegiatan?.tahun],
                                 ["Tujuan", data.tujuan.map((t) => t.namaKota).join(", ")],
                                 ["Lama perjalanan", `${data.jumlahHari} hari`],

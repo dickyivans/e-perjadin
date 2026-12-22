@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { realisasiPerRekening } from "@/lib/realisasi";
+import { perkiraanPerRekening, realisasiPerRekening } from "@/lib/realisasi";
 import { Pegawai, PerangkatDaerah, Bidang, SubKegiatan } from "./types";
 
 // Data master untuk FormPengajuan (dipakai halaman baru & edit)
-export async function loadFormData(perangkatDaerahId: number | null | undefined) {
-    const [pegawai, perangkatDaerah, bidang, rawSubKegiatan, rawRekening, realisasi] = await Promise.all([
+export async function loadFormData(perangkatDaerahId: number | null | undefined, pengajuanId?: string) {
+    const [pegawai, perangkatDaerah, bidang, rawSubKegiatan, rawRekening, realisasi, perkiraan] = await Promise.all([
         prisma.pegawai.findMany({
             where: { perangkatDaerahId: perangkatDaerahId ?? undefined },
             orderBy: { nama: 'asc' }
@@ -13,7 +13,8 @@ export async function loadFormData(perangkatDaerahId: number | null | undefined)
         prisma.bidang.findMany({ orderBy: { nama: 'asc' } }),
         prisma.subKegiatan.findMany({ orderBy: { nama: 'asc' } }),
         prisma.rekeningBelanja.findMany({ orderBy: { kode: 'asc' } }),
-        realisasiPerRekening(prisma, {})
+        realisasiPerRekening(prisma, {}),
+        perkiraanPerRekening(prisma, {}, pengajuanId),
     ]);
 
     const subKegiatan = rawSubKegiatan.map(sk => ({
@@ -26,6 +27,7 @@ export async function loadFormData(perangkatDaerahId: number | null | undefined)
             uraian: r.uraian,
             pagu: Number(r.pagu),
             realisasi: realisasi.get(r.id) ?? 0,
+            dipesan: perkiraan.get(r.id) ?? 0,
         })),
     }));
 

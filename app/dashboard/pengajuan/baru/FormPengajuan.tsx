@@ -1,5 +1,6 @@
 "use client";
 
+import { tolakLebih } from "@/lib/anggaran";
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createPengajuan, updatePengajuan } from './actions';
@@ -26,6 +27,8 @@ export interface PengajuanAwal {
     subKegiatanId: string;
     tahun: number;
     rekeningId: string;
+    perkiraanBiaya: string; // kosong = pengajuan lama
+    sudahLapor: boolean;
     uraian: string;
     tglMulai: string; // yyyy-mm-dd
     tglSelesai: string;
@@ -218,6 +221,7 @@ export default function FormPengajuan({
     const [selectedBidang, setSelectedBidang] = useState(initial?.bidangId ?? "");
     const [selectedSubKeg, setSelectedSubKeg] = useState(initial?.subKegiatanId ?? "");
     const [selectedRekening, setSelectedRekening] = useState(initial?.rekeningId ?? "");
+    const [perkiraan, setPerkiraan] = useState(initial?.perkiraanBiaya ?? "");
     const [tahun, setTahun] = useState(initial?.tahun ?? new Date().getFullYear());
     const daftarTahun = [...new Set([tahun, new Date().getFullYear(), ...daftarSubKegiatan.map(s => s.tahun)])].sort();
     const [selectedPPTK, setSelectedPPTK] = useState(initial?.pptkNip ?? "");
@@ -325,8 +329,11 @@ export default function FormPengajuan({
     // Sisa mengikuti rekening yang dipilih; tanpa rincian DPA memakai pagu sub kegiatan
     const pagu = activeRekening?.pagu ?? activeSubKeg?.paguAnggaran ?? 0;
     const terpakai = activeRekening?.realisasi ?? activeSubKeg?.paguTerpakai ?? 0;
-    // Rekening yang sudah tersimpan tetap boleh dipakai saat edit
-    const rekeningHabis = !!activeRekening && pagu - terpakai <= 0 && selectedRekening !== initial?.rekeningId;
+    const dipesan = activeRekening?.dipesan ?? 0;
+    // Sama dengan server: rekening dan perkiraan yang sudah tersimpan tetap boleh dipakai saat edit
+    const tetap = !!initial && (initial.sudahLapor || (selectedRekening === initial.rekeningId && Number(perkiraan) <= Number(initial.perkiraanBiaya)));
+    const melebihi = activeRekening && !tetap ? tolakLebih(activeRekening.kode, pagu - terpakai, Number(perkiraan) || 0.01, dipesan) : null;
+    const pesanAnggaran = melebihi && !Number(perkiraan) ? `Sisa rekening ${activeRekening?.kode} sudah habis. Pilih rekening lain atau minta pagunya ditambah di Rincian DPA.` : melebihi;
 
     const pdLabel = daftarPD.find(p => p.id.toString() === selectedPD)?.nama || "Pilih Perangkat Daerah";
     const bidangLabel = daftarBidang.find(b => b.id.toString() === selectedBidang)?.nama || "Pilih Bidang / Bagian";
@@ -362,6 +369,7 @@ export default function FormPengajuan({
             pdId: selectedPD,
             subKegiatanId: selectedSubKeg,
             rekeningId: activeRekening?.id.toString(),
+            perkiraanBiaya: perkiraan,
             tglMulai,
             tglSelesai,
             tujuan: validTujuan,
@@ -481,6 +489,7 @@ export default function FormPengajuan({
                                 <p className="text-xl font-bold text-brand-700">
                                     Rp {new Intl.NumberFormat('id-ID').format(pagu - terpakai)}
                                 </p>
+                                {dipesan > 0 && <p className="mt-1 text-xs text-slate-700">Rp {new Intl.NumberFormat('id-ID').format(dipesan)} di antaranya untuk pengajuan lain yang belum dilaporkan</p>}
                             </div>
                             <div className="text-right">
                                 <p className="text-xs font-bold text-slate-600 ">Total Pagu</p>
@@ -523,6 +532,12 @@ export default function FormPengajuan({
                                 <input id="form-pengajuan-3" name="tglSelesai" type="date" defaultValue={initial?.tglSelesai} required className="w-full pl-11 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500" />
                             </div>
                         </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <label htmlFor="form-pengajuan-biaya" className="text-sm font-semibold text-slate-700 ml-1">Perkiraan Biaya (Rp)</label>
+                        <input id="form-pengajuan-biaya" type="number" inputMode="decimal" min={1} step="0.01" value={perkiraan} onChange={(e) => setPerkiraan(e.target.value)} required={!initial || !!initial.perkiraanBiaya} aria-describedby="form-pengajuan-biaya-ket" className="w-full px-4 p-3 rounded-md border border-slate-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm transition-colors focus:border-brand-500" />
+                        <p id="form-pengajuan-biaya-ket" className="ml-1 text-xs text-slate-600">Total untuk semua pelaksana: transportasi, penginapan, dan uang harian.</p>
                     </div>
 
                     {/* SEKSI MULTI-TUJUAN (MAKSIMAL 2) */}
@@ -699,10 +714,10 @@ export default function FormPengajuan({
                     onSelect={setSelectedPenerima}
                 />
 
-                {rekeningHabis && <p role="alert" className="rounded-lg bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">Sisa rekening {activeRekening.kode} sudah habis. Pilih rekening lain atau minta pagunya ditambah di Rincian DPA.</p>}
+                {pesanAnggaran && <p role="alert" className="rounded-lg bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">{pesanAnggaran}</p>}
                 <button
                     type="submit"
-                    disabled={loading || rekeningHabis}
+                    disabled={loading || !!pesanAnggaran}
                     className="w-full py-4 bg-brand-600 text-white rounded-lg font-bold hover:bg-brand-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                     {loading ? "Memproses..." : initial ? "Simpan Perubahan" : "Buat Pengajuan"}

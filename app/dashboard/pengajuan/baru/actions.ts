@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getSession, ROLE_PENYETUJU } from "@/lib/auth";
-import { koreksiAnggaran, pastikanCukup, sisaRekening, type Tx } from "@/lib/realisasi";
+import { cekPerkiraan, koreksiAnggaran, pastikanCukup, sisaRekening, type Tx } from "@/lib/realisasi";
 import { STATUS_BISA_EDIT } from "@/lib/utils";
 import { hitungOpsi30, TARIF_PENGINAPAN_PER_MALAM } from "@/lib/penginapan";
 
@@ -14,6 +14,7 @@ export type PengajuanInput = {
     pdId: string;
     subKegiatanId: string;
     rekeningId?: string; // wajib bila sub kegiatan punya rincian DPA
+    perkiraanBiaya: string; // hanya boleh kosong saat mengedit pengajuan lama yang belum punya perkiraan
     tglMulai: string;
     tglSelesai: string;
     tujuan: string[];
@@ -69,10 +70,13 @@ async function validatePengajuan(data: PengajuanInput) {
         return { error: "Beberapa pegawai tidak ditemukan di database." } as const;
     }
 
-    return { mulai, selesai, jumlahHari, rekeningId: rekening?.id ?? null } as const;
+    const perkiraan = data.perkiraanBiaya ? Number(data.perkiraanBiaya) : null;
+    if (perkiraan !== null && !(perkiraan > 0 && perkiraan < 1e13)) return { error: "Perkiraan biaya harus lebih dari nol." } as const;
+
+    return { mulai, selesai, jumlahHari, rekeningId: rekening?.id ?? null, perkiraan } as const;
 }
 
-/** Pengajuan belum punya angka biaya, jadi di tahap ini yang ditolak hanya rekening yang sudah habis. */
+/** Untuk pengajuan lama tanpa perkiraan biaya: yang bisa ditolak hanya rekening yang sudah habis. */
 async function rekeningHabis(rekeningId: number | null) {
     if (!rekeningId) return null;
     const { kode, sisa } = await sisaRekening(prisma, rekeningId);
@@ -96,44 +100,48 @@ export async function createPengajuan(data: PengajuanInput): Promise<ActionResul
 
         const v = await validatePengajuan(data);
         if ("error" in v) return { error: v.error as string };
-        const { mulai, selesai, jumlahHari, rekeningId } = v;
-        const habis = await rekeningHabis(rekeningId);
-        if (habis) return { error: habis };
+        const { mulai, selesai, jumlahHari, rekeningId, perkiraan } = v;
+        if (!perkiraan) return { error: "Perkiraan biaya wajib diisi." };
 
         // Create pengajuan dengan transaksi
-        const result = await prisma.pengajuan.create({
-            data: {
-                uraianKegiatan: uraian,
-                perangkatDaerahId: parseInt(pdId),
-                subKegiatanId: parseInt(subKegiatanId),
-                rekeningId,
-                tglMulai: mulai,
-                tglSelesai: selesai,
-                jumlahHari: jumlahHari,
-                jenisPerjadin: jenisPerjadin,
-                noSuratTugas: "-",
-                noSPPD: "-",
-                asal: "Sanggau",
-                status: "PENGAJUAN",
-                pptkNip: pptkNip || null,
-                penerimaNip: penerimaNip || null,
-                tujuan: {
-                    create: tujuan.map((lokasi) => ({
-                        namaKota: lokasi,
-                    })),
+        const result = await prisma.$transaction(async (tx) => {
+            const pesan = await cekPerkiraan(tx, rekeningId, perkiraan);
+            if (pesan) throw new Error(pesan);
+            return tx.pengajuan.create({
+                data: {
+                    uraianKegiatan: uraian,
+                    perangkatDaerahId: parseInt(pdId),
+                    subKegiatanId: parseInt(subKegiatanId),
+                    rekeningId,
+                    perkiraanBiaya: perkiraan,
+                    tglMulai: mulai,
+                    tglSelesai: selesai,
+                    jumlahHari: jumlahHari,
+                    jenisPerjadin: jenisPerjadin,
+                    noSuratTugas: "-",
+                    noSPPD: "-",
+                    asal: "Sanggau",
+                    status: "PENGAJUAN",
+                    pptkNip: pptkNip || null,
+                    penerimaNip: penerimaNip || null,
+                    tujuan: {
+                        create: tujuan.map((lokasi) => ({
+                            namaKota: lokasi,
+                        })),
+                    },
+                    pegawai: {
+                        create: pegawai.map((nip, i) => ({
+                            urutan: i,
+                            pegawai: { connect: { nip: nip } },
+                        })),
+                    },
                 },
-                pegawai: {
-                    create: pegawai.map((nip, i) => ({
-                        urutan: i,
-                        pegawai: { connect: { nip: nip } },
-                    })),
-                },
-            },
-            include: {
-                tujuan: true,
-                pegawai: true
-            }
-        });
+                include: {
+                    tujuan: true,
+                    pegawai: true
+                }
+            });
+        }, { timeout: 15000, maxWait: 10000 });
 
         revalidatePath("/dashboard/pengajuan");
 
@@ -153,7 +161,7 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
 
         const existing = await prisma.pengajuan.findUnique({
             where: { id },
-            select: { status: true, subKegiatanId: true, rekeningId: true, totalBiayaRiil: true, noSPPD: true },
+            select: { status: true, subKegiatanId: true, rekeningId: true, perkiraanBiaya: true, totalBiayaRiil: true, noSPPD: true },
         });
         if (!existing) return { error: "Pengajuan tidak ditemukan." };
         if (!STATUS_BISA_EDIT.includes(existing.status)) {
@@ -162,14 +170,20 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
 
         const v = await validatePengajuan(data);
         if ("error" in v) return { error: v.error as string };
-        const { mulai, selesai, jumlahHari, rekeningId } = v;
+        const { mulai, selesai, jumlahHari, rekeningId, perkiraan } = v;
         const subBaru = parseInt(subKegiatanId);
         const pindahRekening = rekeningId !== existing.rekeningId;
         // Yang laporannya sudah dikirim diperiksa dengan biaya riilnya di bawah
-        const habis = pindahRekening && existing.status !== "PENCAIRAN" ? await rekeningHabis(rekeningId) : null;
+        const belumLapor = existing.status !== "PENCAIRAN";
+        if (!perkiraan && existing.perkiraanBiaya) return { error: "Perkiraan biaya wajib diisi." };
+        const habis = pindahRekening && belumLapor && !perkiraan ? await rekeningHabis(rekeningId) : null;
         if (habis) return { error: habis };
 
         await prisma.$transaction(async (tx) => {
+            if (belumLapor && perkiraan && (pindahRekening || perkiraan > Number(existing.perkiraanBiaya ?? 0))) {
+                const pesan = await cekPerkiraan(tx, rekeningId, perkiraan, id);
+                if (pesan) throw new Error(pesan);
+            }
             await tx.tujuanPerjadin.deleteMany({ where: { pengajuanId: id } });
             await tx.pegawaiOnPengajuan.deleteMany({ where: { pengajuanId: id } });
             await tx.pengajuan.update({
@@ -179,6 +193,7 @@ export async function updatePengajuan(id: string, data: PengajuanInput): Promise
                     perangkatDaerahId: parseInt(pdId),
                     subKegiatanId: subBaru,
                     rekeningId,
+                    perkiraanBiaya: perkiraan,
                     tglMulai: mulai,
                     tglSelesai: selesai,
                     jumlahHari,
@@ -263,6 +278,11 @@ export async function approvePengajuan(
         if (!formData.noSuratTugas?.trim() || !formData.noSPPD?.trim()) {
             return { error: "Nomor Surat Tugas dan Nomor SPPD wajib diisi." };
         }
+
+        // Sisa rekening bisa sudah berkurang sejak pengajuan dibuat
+        const pengajuan = await prisma.pengajuan.findUnique({ where: { id }, select: { rekeningId: true, perkiraanBiaya: true } });
+        const pesan = pengajuan?.perkiraanBiaya ? await cekPerkiraan(prisma, pengajuan.rekeningId, Number(pengajuan.perkiraanBiaya), id) : null;
+        if (pesan) return { error: pesan };
 
         await prisma.pengajuan.update({
             where: { id },

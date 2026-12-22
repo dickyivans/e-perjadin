@@ -12,12 +12,13 @@ export function kodeRekeningLengkap(kodeKegiatan: string, kodeRekening?: string 
     return kodeRekening ? `${kodeKegiatan.split("-")[0]}-${kodeRekening}` : kodeKegiatan;
 }
 
-/** Pesan penolakan bila biaya melebihi sisa rekening; null bila cukup. */
-export function tolakLebih(kode: string, sisa: number, biaya: number) {
+/** Pesan penolakan bila biaya melebihi sisa rekening; null bila cukup. dipesan = perkiraan pengajuan lain yang belum dilaporkan. */
+export function tolakLebih(kode: string, sisa: number, biaya: number, dipesan = 0) {
+    const rp = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
     // Dibulatkan ke sen supaya selisih desimal komputer tidak dianggap kelebihan
-    const lebih = Math.round((biaya - sisa) * 100) / 100;
+    const lebih = Math.round((biaya + dipesan - sisa) * 100) / 100;
     if (lebih <= 0) return null;
-    return `Total biaya Rp ${biaya.toLocaleString("id-ID")} melebihi sisa rekening ${kode} (Rp ${sisa.toLocaleString("id-ID")}). Kurangi biayanya atau minta pagunya ditambah di Rincian DPA.`;
+    return `Total biaya ${rp(biaya)} melebihi sisa rekening ${kode} (${rp(sisa)}${dipesan > 0 ? `, ${rp(dipesan)} di antaranya untuk pengajuan lain` : ""}). Kurangi biayanya atau minta pagunya ditambah di Rincian DPA.`;
 }
 
 /** Periksa rincian DPA kiriman klien; mengembalikan pesan error atau baris yang sudah dirapikan. */

@@ -21,7 +21,7 @@ export default async function EditPengajuanPage({ params }: { params: Promise<{ 
             where: { id },
             include: { tujuan: true, pegawai: true, subKegiatan: { select: { bidangId: true, tahun: true } } },
         }),
-        loadFormData(session.perangkatDaerahId),
+        loadFormData(session.perangkatDaerahId, id),
     ]);
     if (!pengajuan) notFound();
     // Pengajuan ditolak tidak bisa diedit (server action juga menolak)
@@ -54,6 +54,8 @@ export default async function EditPengajuanPage({ params }: { params: Promise<{ 
                     subKegiatanId: pengajuan.subKegiatanId.toString(),
                     tahun: pengajuan.subKegiatan.tahun,
                     rekeningId: pengajuan.rekeningId?.toString() ?? "",
+                    perkiraanBiaya: pengajuan.perkiraanBiaya?.toString() ?? "",
+                    sudahLapor: pengajuan.status === "PENCAIRAN",
                     uraian: pengajuan.uraianKegiatan,
                     tglMulai: toDateInput(pengajuan.tglMulai),
                     tglSelesai: toDateInput(pengajuan.tglSelesai),

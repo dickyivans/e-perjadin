@@ -221,6 +221,8 @@ model Pengajuan {
   status              StatusPengajuan        @default(PENGAJUAN)
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt
+  /// Kosong pada pengajuan yang dibuat sebelum kolom ini ada
+  perkiraanBiaya      Decimal?               @db.Decimal(15, 2)
   totalBiayaRiil      Decimal?               @db.Decimal(15, 2)
   urlBuktiKuitansi    String?
   urlLaporan          String?
