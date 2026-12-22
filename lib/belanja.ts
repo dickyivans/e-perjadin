@@ -13,6 +13,8 @@ export interface BelanjaInput {
     pph: string;
     pptkNip: string;
     urlBukti: string;
+    /** Kontrak yang dibayar; kosong bila bukan pembayaran kontrak */
+    pengadaanId: string;
 }
 
 const uang = (v: unknown) => (v === "" || v == null ? 0 : Number(v));
@@ -47,6 +49,7 @@ export function periksaBelanja(input: BelanjaInput) {
             noBukti: teks(input.noBukti) || null,
             pptkNip: teks(input.pptkNip) || null,
             urlBukti: urlBukti || null,
+            pengadaanId: teks(input.pengadaanId) || null,
         },
     };
 }

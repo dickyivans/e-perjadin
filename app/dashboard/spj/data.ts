@@ -6,6 +6,7 @@ const BERKAS = { select: { nama: true, url: true, tidakPerlu: true } } as const;
 
 const BELANJA = {
     id: true, tanggal: true, uraian: true, penerima: true, metode: true, jumlah: true, ppn: true, pph: true, urlBukti: true, berkas: BERKAS,
+    pengadaan: { select: { urlKontrak: true, urlBast: true } },
 } satisfies Prisma.BelanjaSelect;
 
 const PERJADIN = {

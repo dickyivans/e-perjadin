@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession, lingkupSubKegiatan, ROLE_PENYETUJU } from "@/lib/auth";
 import { periksaBelanja, type BelanjaInput } from "@/lib/belanja";
+import { jumlahkan } from "@/lib/rencanaKas";
 import { koreksiAnggaran, realisasiPerRekening } from "@/lib/realisasi";
 
 type Hasil = { error?: string; tahun?: number };
@@ -41,6 +42,16 @@ export async function simpanBelanja(id: string | null, input: BelanjaInput): Pro
             if (data.tanggal.getUTCFullYear() !== tahun) return { error: `Tanggal harus di tahun anggaran ${tahun}.` };
             const sisa = Number(rekening.pagu) - (realisasi.get(rekening.id) ?? 0);
             if (data.jumlah > sisa) return { error: `Melebihi sisa rekening ${rekening.kode} (Rp ${sisa.toLocaleString("id-ID")}).` };
+
+            if (data.pengadaanId) {
+                const kontrak = await tx.pengadaan.findFirst({
+                    where: { id: data.pengadaanId, rekeningId: rekening.id, nilai: { not: null } },
+                    select: { nilai: true, belanja: { where: { id: { not: id ?? undefined } }, select: { jumlah: true } } },
+                });
+                if (!kontrak) return { error: "Kontrak tidak ditemukan di rekening ini." };
+                const sisaKontrak = jumlahkan([Number(kontrak.nilai), ...kontrak.belanja.map((b) => -Number(b.jumlah))]);
+                if (data.jumlah > sisaKontrak) return { error: `Melebihi sisa kontrak (Rp ${sisaKontrak.toLocaleString("id-ID")}).` };
+            }
 
             if (id) await tx.belanja.update({ where: { id }, data });
             else await tx.belanja.create({ data });

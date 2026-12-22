@@ -68,7 +68,7 @@ export default function DaftarBerkas({ jenis, id, item }: { jenis: JenisSpj; id:
                             <div className="min-w-0">
                                 <p className="break-words text-sm font-semibold text-slate-900">{i.nama}</p>
                                 <p className="text-xs text-slate-600">
-                                    {i.url ? (i.dariHalamanLain ? `Ada, diunggah lewat ${jenis === "belanja" ? "form belanja" : "pengajuan"}` : "Ada") : i.tidakPerlu ? "Tidak diperlukan" : "Belum ada"}
+                                    {i.url ? (i.dariHalamanLain ? `Ada, diunggah lewat ${jenis === "belanja" ? "form belanja atau kontrak" : "pengajuan"}` : "Ada") : i.tidakPerlu ? "Tidak diperlukan" : "Belum ada"}
                                 </p>
                             </div>
                         </div>

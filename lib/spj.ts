@@ -17,12 +17,12 @@ export interface ItemSpj extends BarisBerkas {
     dariHalamanLain: boolean;
 }
 
-/** Syarat bawaan belanja; pajak dan LS menambah berkasnya sendiri. */
-export function syaratBelanja(b: { metode: string; ppn: unknown; pph: unknown; urlBukti: string | null }): Syarat[] {
+/** Syarat bawaan belanja; pajak, LS, dan kontrak menambah berkasnya sendiri. */
+export function syaratBelanja(b: { metode: string; ppn: unknown; pph: unknown; urlBukti: string | null; pengadaan?: { urlKontrak: string | null; urlBast: string | null } | null }): Syarat[] {
     return [
         { nama: "Nota atau bukti belanja", url: b.urlBukti },
         { nama: "Kuitansi bertanda tangan" },
-        ...(b.metode === "LS" ? [{ nama: "Surat pesanan atau kontrak" }, { nama: "Berita acara serah terima" }] : []),
+        ...(b.metode === "LS" || b.pengadaan ? [{ nama: "Surat pesanan atau kontrak", url: b.pengadaan?.urlKontrak }, { nama: "Berita acara serah terima", url: b.pengadaan?.urlBast }] : []),
         ...(Number(b.ppn) > 0 ? [{ nama: "Faktur pajak dan bukti setor PPN" }] : []),
         ...(Number(b.pph) > 0 ? [{ nama: "Bukti potong atau setor PPh" }] : []),
     ];

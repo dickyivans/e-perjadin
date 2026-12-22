@@ -45,6 +45,7 @@ export default async function BelanjaPage({ params }: { params: Promise<{ id: st
                     pph: belanja.pph.toString(),
                     pptkNip: belanja.pptkNip ?? "",
                     urlBukti: belanja.urlBukti ?? "",
+                    pengadaanId: belanja.pengadaanId ?? "",
                 }}
             />
         </div>

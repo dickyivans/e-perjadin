@@ -50,7 +50,7 @@ export async function PUT(req: Request, { params }: Params) {
             await tx.$queryRaw`SELECT id FROM "RekeningBelanja" WHERE "subKegiatanId" = ${subKegiatanId} FOR UPDATE`;
             const [sub, lama, realisasi] = await Promise.all([
                 tx.subKegiatan.findUnique({ where: { id: subKegiatanId }, select: { paguAnggaran: true } }),
-                tx.rekeningBelanja.findMany({ where: { subKegiatanId }, include: { _count: { select: { pengajuan: true, belanja: true } } } }),
+                tx.rekeningBelanja.findMany({ where: { subKegiatanId }, include: { _count: { select: { pengajuan: true, belanja: true, pengadaan: true } } } }),
                 realisasiPerRekening(tx, { subKegiatanId }),
             ]);
             if (!sub) return "Sub kegiatan tidak ditemukan";
@@ -62,7 +62,7 @@ export async function PUT(req: Request, { params }: Params) {
 
             const dihapus = lama.filter((l) => !baris.some((b) => b.id === l.id));
             for (const l of dihapus) {
-                if (l._count.pengajuan + l._count.belanja > 0) return `Rekening ${l.kode} sudah dipakai, tidak bisa dihapus`;
+                if (l._count.pengajuan + l._count.belanja + l._count.pengadaan > 0) return `Rekening ${l.kode} sudah dipakai, tidak bisa dihapus`;
                 catat(l.kode, Number(l.pagu), 0);
             }
             for (const b of baris) {

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession, lingkupSubKegiatan, ROLE_PENYETUJU } from "@/lib/auth";
 import { tahunValid } from "@/lib/anggaran";
-import { BULAN } from "@/lib/rencanaKas";
+import { BULAN, jumlahkan } from "@/lib/rencanaKas";
 import { realisasiPerRekening } from "@/lib/realisasi";
 
 /** Sesi yang boleh membuka halaman belanja; selain itu dialihkan. */
@@ -62,7 +62,13 @@ export async function kasPerBulan(subKegiatanId: number) {
 
 const SUB = {
     id: true, nama: true, kodeKegiatan: true, tahun: true,
-    rekening: { orderBy: { kode: "asc" }, select: { id: true, kode: true, uraian: true, pagu: true } },
+    rekening: {
+        orderBy: { kode: "asc" },
+        select: {
+            id: true, kode: true, uraian: true, pagu: true,
+            pengadaan: { where: { nilai: { not: null } }, select: { id: true, nama: true, noKontrak: true, penyedia: true, nilai: true, belanja: { select: { id: true, jumlah: true } } } },
+        },
+    },
 } satisfies Prisma.SubKegiatanSelect;
 
 /** Sub kegiatan yang sudah punya rincian DPA, dengan sisa tiap rekening. */
@@ -79,7 +85,13 @@ export async function dataForm(boleh: Prisma.SubKegiatanWhereInput, perangkatDae
     return {
         daftarSub: sub.map((s) => ({
             ...s,
-            rekening: s.rekening.map((r) => ({ id: r.id, kode: r.kode, uraian: r.uraian, sisa: Number(r.pagu) - (realisasi.get(r.id) ?? 0) })),
+            rekening: s.rekening.map((r) => ({
+                id: r.id, kode: r.kode, uraian: r.uraian, sisa: Number(r.pagu) - (realisasi.get(r.id) ?? 0),
+                kontrak: r.pengadaan.map((k) => ({
+                    id: k.id, nama: k.nama, noKontrak: k.noKontrak ?? "", penyedia: k.penyedia ?? "",
+                    sisa: jumlahkan([Number(k.nilai), ...k.belanja.filter((b) => b.id !== kecualiBelanja).map((b) => -Number(b.jumlah))]),
+                })),
+            })),
         })),
         daftarPegawai: pegawai.map((p) => ({ nip: p.nip, nama: p.nama })),
     };

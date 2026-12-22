@@ -95,6 +95,7 @@ model RekeningBelanja {
   pengajuan     Pengajuan[]
   belanja       Belanja[]
   rencanaKas    RencanaKas[]
+  pengadaan     Pengadaan[]
 
   @@unique([subKegiatanId, kode])
 }
@@ -111,24 +112,51 @@ model RencanaKas {
 
 /// Belanja selain perjalanan dinas; langsung terhitung sebagai realisasi rekeningnya
 model Belanja {
-  id         String          @id @default(cuid())
-  rekeningId Int
-  tanggal    DateTime        @db.Date
-  uraian     String
-  penerima   String
-  noBukti    String?
-  metode     MetodeBayar
-  jumlah     Decimal         @db.Decimal(15, 2)
-  ppn        Decimal         @default(0) @db.Decimal(15, 2)
-  pph        Decimal         @default(0) @db.Decimal(15, 2)
-  urlBukti   String?
-  pptkNip    String?
-  createdAt  DateTime        @default(now())
-  rekening   RekeningBelanja @relation(fields: [rekeningId], references: [id], onDelete: Restrict)
-  pptk       Pegawai?        @relation("BelanjaPPTK", fields: [pptkNip], references: [nip])
-  berkas     BerkasSpj[]
+  id          String          @id @default(cuid())
+  rekeningId  Int
+  tanggal     DateTime        @db.Date
+  uraian      String
+  penerima    String
+  noBukti     String?
+  metode      MetodeBayar
+  jumlah      Decimal         @db.Decimal(15, 2)
+  ppn         Decimal         @default(0) @db.Decimal(15, 2)
+  pph         Decimal         @default(0) @db.Decimal(15, 2)
+  urlBukti    String?
+  pptkNip     String?
+  createdAt   DateTime        @default(now())
+  rekening    RekeningBelanja @relation(fields: [rekeningId], references: [id], onDelete: Restrict)
+  pptk        Pegawai?        @relation("BelanjaPPTK", fields: [pptkNip], references: [nip])
+  /// Diisi bila belanja ini pembayaran sebuah kontrak
+  pengadaanId String?
+  pengadaan   Pengadaan?      @relation(fields: [pengadaanId], references: [id], onDelete: Restrict)
+  berkas      BerkasSpj[]
 
   @@index([rekeningId, tanggal])
+  @@index([pengadaanId])
+}
+
+/// Paket pengadaan; kolom kontrak kosong selama masih rencana, kolom BAST kosong selama belum serah terima (lihat lib/pengadaan.ts)
+model Pengadaan {
+  id         String          @id @default(cuid())
+  rekeningId Int
+  nama       String
+  metode     String
+  kodeRup    String?
+  hps        Decimal?        @db.Decimal(15, 2)
+  penyedia   String?
+  noKontrak  String?
+  tglKontrak DateTime?       @db.Date
+  tglSelesai DateTime?       @db.Date
+  nilai      Decimal?        @db.Decimal(15, 2)
+  urlKontrak String?
+  noBast     String?
+  tglBast    DateTime?       @db.Date
+  urlBast    String?
+  rekening   RekeningBelanja @relation(fields: [rekeningId], references: [id], onDelete: Restrict)
+  belanja    Belanja[]
+
+  @@index([rekeningId])
 }
 
 /// Berkas SPJ milik satu belanja atau satu perjalanan dinas. Syarat yang belum disentuh tidak punya baris (lihat lib/spj.ts)

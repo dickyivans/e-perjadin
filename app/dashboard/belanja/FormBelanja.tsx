@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
 import { METODE, type BelanjaInput } from "@/lib/belanja";
+import { unggahBerkas } from "@/lib/unggah";
 import { confirmDestructive, showToast } from "@/lib/swal";
 import { hapusBelanja, simpanBelanja } from "./actions";
 
 interface Props {
     id?: string;
     awal: BelanjaInput;
-    daftarSub: { id: number; nama: string; kodeKegiatan: string; tahun: number; rekening: { id: number; kode: string; uraian: string; sisa: number }[] }[];
+    daftarSub: { id: number; nama: string; kodeKegiatan: string; tahun: number; rekening: { id: number; kode: string; uraian: string; sisa: number; kontrak: { id: string; nama: string; noKontrak: string; penyedia: string; sisa: number }[] }[] }[];
     daftarPegawai: { nip: string; nama: string }[];
 }
 
@@ -31,6 +32,8 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
     const rekening = sub?.rekening.find((r) => r.id.toString() === isi.rekeningId);
     const jumlah = Number(isi.jumlah) || 0;
     const lebih = rekening ? jumlah - rekening.sisa : 0;
+    const kontrak = rekening?.kontrak.find((k) => k.id === isi.pengadaanId);
+    const lebihKontrak = kontrak ? jumlah - kontrak.sisa : 0;
 
     const kolom = (nama: keyof BelanjaInput) => ({
         name: nama,
@@ -51,12 +54,7 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
         try {
             let urlBukti = isi.urlBukti;
             if (berkas) {
-                const form = new FormData();
-                form.append("file", berkas);
-                const res = await fetch("/api/upload", { method: "POST", body: form });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error);
-                urlBukti = data.url;
+                urlBukti = await unggahBerkas(berkas);
                 // Bila penyimpanan gagal, percobaan berikutnya tidak mengunggah ulang
                 setIsi((x) => ({ ...x, urlBukti }));
                 setBerkas(null);
@@ -86,13 +84,13 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
             <section className="space-y-4 rounded-lg bg-white p-5">
                 <h2 className="text-base font-semibold text-slate-900">Beban anggaran</h2>
                 <label className={LABEL}>Sub kegiatan
-                    <select required value={subId} onChange={(e) => { setSubId(e.target.value); setIsi((x) => ({ ...x, rekeningId: "" })); }} className={INPUT}>
+                    <select required value={subId} onChange={(e) => { setSubId(e.target.value); setIsi((x) => ({ ...x, rekeningId: "", pengadaanId: "" })); }} className={INPUT}>
                         <option value="">Pilih sub kegiatan</option>
                         {daftarSub.map((s) => <option key={s.id} value={s.id}>{s.tahun}: {s.kodeKegiatan} {s.nama}</option>)}
                     </select>
                 </label>
                 <label className={LABEL}>Rekening belanja
-                    <select required disabled={!sub} {...kolom("rekeningId")} className={INPUT}>
+                    <select required disabled={!sub} {...kolom("rekeningId")} onChange={(e) => setIsi((x) => ({ ...x, rekeningId: e.target.value, pengadaanId: "" }))} className={INPUT}>
                         <option value="">Pilih rekening</option>
                         {sub?.rekening.map((r) => <option key={r.id} value={r.id}>{r.kode} {r.uraian}</option>)}
                     </select>
@@ -100,7 +98,19 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
                 {rekening && (
                     <p className="rounded-lg bg-brand-50 px-5 py-3 text-sm text-brand-800">
                         Sisa rekening <span className="text-lg font-bold">{rupiah(rekening.sisa)}</span>
+                        {kontrak && <>, sisa kontrak <span className="text-lg font-bold">{rupiah(kontrak.sisa)}</span></>}
                     </p>
+                )}
+                {rekening && rekening.kontrak.length > 0 && (
+                    <label className={LABEL}>Pembayaran kontrak (opsional)
+                        <select {...kolom("pengadaanId")} onChange={(e) => {
+                            const dipilih = rekening.kontrak.find((k) => k.id === e.target.value);
+                            setIsi((x) => ({ ...x, pengadaanId: e.target.value, penerima: x.penerima || (dipilih?.penyedia ?? "") }));
+                        }} className={INPUT}>
+                            <option value="">Bukan pembayaran kontrak</option>
+                            {rekening.kontrak.map((k) => <option key={k.id} value={k.id}>{k.noKontrak} {k.nama}</option>)}
+                        </select>
+                    </label>
                 )}
             </section>
 
@@ -143,7 +153,9 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
                 <div id="cek-sisa" aria-live="polite" className="text-sm text-slate-700">
                     {lebih > 0
                         ? <p className="font-semibold text-red-700">Melebihi sisa rekening sebesar {rupiah(lebih)}.</p>
-                        : <p>Diterima penyedia <span className="font-bold text-slate-900">{rupiah(jumlah - (Number(isi.ppn) || 0) - (Number(isi.pph) || 0))}</span></p>}
+                        : lebihKontrak > 0
+                            ? <p className="font-semibold text-red-700">Melebihi sisa kontrak sebesar {rupiah(lebihKontrak)}.</p>
+                            : <p>Diterima penyedia <span className="font-bold text-slate-900">{rupiah(jumlah - (Number(isi.ppn) || 0) - (Number(isi.pph) || 0))}</span></p>}
                 </div>
             </section>
 
@@ -173,7 +185,7 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
                         <Trash2 className="size-4" aria-hidden="true" /> Hapus belanja
                     </button>
                 )}
-                <button type="submit" disabled={proses || lebih > 0} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand-600 px-8 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                <button type="submit" disabled={proses || lebih > 0 || lebihKontrak > 0} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand-600 px-8 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
                     {proses && <Loader2 className="size-4 animate-spin" aria-hidden="true" />} {id ? "Simpan perubahan" : "Simpan belanja"}
                 </button>
             </div>

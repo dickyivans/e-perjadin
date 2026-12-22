@@ -3,9 +3,13 @@ import { ArrowLeft } from "lucide-react";
 import FormBelanja from "../FormBelanja";
 import { dataForm, sesiBelanja } from "../data";
 
-export default async function BelanjaBaruPage() {
-    const { session, boleh } = await sesiBelanja();
+export default async function BelanjaBaruPage({ searchParams }: { searchParams: Promise<{ kontrak?: string }> }) {
+    const [{ session, boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
     const data = await dataForm(boleh, session.perangkatDaerahId);
+
+    // ?kontrak= dari halaman pengadaan: isi awal pembayaran kontrak itu
+    const rekening = data.daftarSub.flatMap((s) => s.rekening).find((r) => r.kontrak.some((k) => k.id === params.kontrak));
+    const kontrak = rekening?.kontrak.find((k) => k.id === params.kontrak);
 
     return (
         <div className="mx-auto max-w-4xl space-y-4">
@@ -24,7 +28,10 @@ export default async function BelanjaBaruPage() {
             ) : (
                 <FormBelanja
                     {...data}
-                    awal={{ rekeningId: "", tanggal: "", uraian: "", penerima: "", noBukti: "", metode: "GU", jumlah: "", ppn: "", pph: "", pptkNip: "", urlBukti: "" }}
+                    awal={{
+                        rekeningId: rekening?.id.toString() ?? "", tanggal: "", uraian: kontrak ? `Pembayaran ${kontrak.nama}` : "", penerima: kontrak?.penyedia ?? "", noBukti: "",
+                        metode: kontrak ? "LS" : "GU", jumlah: "", ppn: "", pph: "", pptkNip: "", urlBukti: "", pengadaanId: kontrak?.id ?? "",
+                    }}
                 />
             )}
         </div>
