@@ -24,7 +24,7 @@ const TINDAKAN = {
 
 const pilihBidang = (tahun: number) => ({
     nama: true,
-    subKegiatan: { where: { tahun }, select: { nama: true, kodeKegiatan: true, paguAnggaran: true, paguTerpakai: true } },
+    subKegiatan: { where: { tahun }, orderBy: { nama: "asc" }, select: { nama: true, kodeKegiatan: true, paguAnggaran: true, paguTerpakai: true } },
 }) satisfies Prisma.BidangSelect;
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ tahun?: string }> }) {
@@ -66,7 +66,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         }) as unknown as Promise<Prisma.BidangGetPayload<{ select: ReturnType<typeof pilihBidang> }>[]>;
     const [pengajuan, tindakan, bidang] = await Promise.all([qPengajuan, qTindakan, qBidang]);
 
-    // Admin dinas melihat per bidang, admin bidang melihat per sub kegiatan
+    const perSub = bidang.flatMap((b) => b.subKegiatan.map((s) => ({
+        nama: s.nama,
+        kode: isUpperAdmin ? `${s.kodeKegiatan}, ${b.nama}` : s.kodeKegiatan,
+        pagu: Number(s.paguAnggaran),
+        pakai: Number(s.paguTerpakai),
+    })));
+    // Admin dinas melihat per bidang dan per sub kegiatan, admin bidang hanya per sub kegiatan
     const baris = isUpperAdmin
         ? bidang.map((b) => ({
             nama: b.nama,
@@ -74,12 +80,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             pagu: b.subKegiatan.reduce((t, s) => t + Number(s.paguAnggaran), 0),
             pakai: b.subKegiatan.reduce((t, s) => t + Number(s.paguTerpakai), 0),
         }))
-        : bidang.flatMap((b) => b.subKegiatan).map((s) => ({
-            nama: s.nama,
-            kode: s.kodeKegiatan,
-            pagu: Number(s.paguAnggaran),
-            pakai: Number(s.paguTerpakai),
-        }));
+        : perSub;
 
     const totalPagu = baris.reduce((t, b) => t + b.pagu, 0);
     const totalPakai = baris.reduce((t, b) => t + b.pakai, 0);
@@ -204,54 +205,69 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                         {baris.length === 0 ? (
                             <p className="py-10 text-center text-sm text-slate-600">Belum ada pagu tahun {tahun}. Pagu diisi oleh Superadmin di Master Data, Sub Kegiatan.</p>
                         ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full min-w-[640px] text-left text-sm">
-                                    <thead className="bg-slate-100 text-xs text-slate-700">
-                                        <tr>
-                                            <th scope="col" className="rounded-l-sm px-3 py-2.5 font-semibold">{isUpperAdmin ? "Bidang" : "Sub kegiatan"}</th>
-                                            <th scope="col" className="px-3 py-2.5 font-semibold">Serapan</th>
-                                            <th scope="col" className="px-3 py-2.5 text-right font-semibold">Pagu</th>
-                                            <th scope="col" className="px-3 py-2.5 text-right font-semibold">Realisasi</th>
-                                            <th scope="col" className="rounded-r-sm px-3 py-2.5 text-right font-semibold">Sisa</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {baris.map((b) => {
-                                            const pct = persen(b.pakai, b.pagu);
-                                            return (
-                                                <tr key={b.nama + b.kode}>
-                                                    <td className="px-3 py-3">
-                                                        <p className="font-semibold text-slate-900">{b.nama}</p>
-                                                        <p className="text-xs text-slate-600">{b.kode}</p>
-                                                    </td>
-                                                    <td className="px-3 py-3">
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="h-2 w-20 overflow-hidden rounded-sm bg-slate-200" aria-hidden="true">
-                                                                <span className="block h-full bg-brand-600" style={{ width: `${Math.min(pct, 100)}%` }} />
-                                                            </span>
-                                                            <span className="text-xs font-semibold text-slate-900">{pct.toFixed(1)}%</span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="whitespace-nowrap px-3 py-3 text-right text-slate-700">{rupiah(b.pagu)}</td>
-                                                    <td className="whitespace-nowrap px-3 py-3 text-right text-slate-700">{rupiah(b.pakai)}</td>
-                                                    <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-900">{rupiah(b.pagu - b.pakai)}</td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <TabelRealisasi kolom={isUpperAdmin ? "Bidang" : "Sub kegiatan"} baris={baris} />
                         )}
                     </div>
                 </div>
             </section>
             </div>
 
+            {isUpperAdmin && perSub.length > 0 && (
+                <section aria-labelledby="judul-per-sub" className="rounded-lg bg-white p-5">
+                    <h2 id="judul-per-sub" className="mb-3 text-sm font-semibold text-slate-900">Realisasi per sub kegiatan</h2>
+                    <TabelRealisasi kolom="Sub kegiatan" baris={perSub} />
+                </section>
+            )}
+
             {ROLE_PENYETUJU.includes(session.role) && (
                 <Suspense key={tahun} fallback={<KerangkaKeuangan />}>
                     <RingkasanKeuangan tahun={tahun} lingkup={isUpperAdmin ? { bidang: { perangkatDaerahId: session.perangkatDaerahId } } : lingkupSubKegiatan(session)} />
                 </Suspense>
             )}
+        </div>
+    );
+}
+
+interface Baris { nama: string; kode: string; pagu: number; pakai: number }
+
+function TabelRealisasi({ kolom, baris }: { kolom: string; baris: Baris[] }) {
+    return (
+        <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+                <thead className="bg-slate-100 text-xs text-slate-700">
+                    <tr>
+                        <th scope="col" className="rounded-l-sm px-3 py-2.5 font-semibold">{kolom}</th>
+                        <th scope="col" className="px-3 py-2.5 font-semibold">Serapan</th>
+                        <th scope="col" className="px-3 py-2.5 text-right font-semibold">Pagu</th>
+                        <th scope="col" className="px-3 py-2.5 text-right font-semibold">Realisasi</th>
+                        <th scope="col" className="rounded-r-sm px-3 py-2.5 text-right font-semibold">Sisa</th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                    {baris.map((b) => {
+                        const pct = persen(b.pakai, b.pagu);
+                        return (
+                            <tr key={b.nama + b.kode}>
+                                <td className="px-3 py-3">
+                                    <p className="font-semibold text-slate-900">{b.nama}</p>
+                                    <p className="text-xs text-slate-600">{b.kode}</p>
+                                </td>
+                                <td className="px-3 py-3">
+                                    <div className="flex items-center gap-2">
+                                        <span className="h-2 w-20 overflow-hidden rounded-sm bg-slate-200" aria-hidden="true">
+                                            <span className="block h-full bg-brand-600" style={{ width: `${Math.min(pct, 100)}%` }} />
+                                        </span>
+                                        <span className="text-xs font-semibold text-slate-900">{pct.toFixed(1)}%</span>
+                                    </div>
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-3 text-right text-slate-700">{rupiah(b.pagu)}</td>
+                                <td className="whitespace-nowrap px-3 py-3 text-right text-slate-700">{rupiah(b.pakai)}</td>
+                                <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-900">{rupiah(b.pagu - b.pakai)}</td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
         </div>
     );
 }

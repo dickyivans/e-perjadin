@@ -11,6 +11,8 @@ export interface Opsi {
 
 interface Props {
     label: string;
+    /** Label hanya untuk pembaca layar */
+    tanpaLabel?: boolean;
     opsi: Opsi[];
     nilai: string | string[];
     onPilih: (id: string) => void;
@@ -22,7 +24,7 @@ interface Props {
 }
 
 /** Pilihan dengan pencarian. Nilai berupa array berarti boleh lebih dari satu, dan panelnya tetap terbuka. */
-export default function Pilih({ label, opsi, nilai, onPilih, kosong, bantuan, salah, disabled }: Props) {
+export default function Pilih({ label, tanpaLabel, opsi, nilai, onPilih, kosong, bantuan, salah, disabled }: Props) {
     const id = useId();
     const [buka, setBuka] = useState(false);
     const [cari, setCari] = useState("");
@@ -65,7 +67,7 @@ export default function Pilih({ label, opsi, nilai, onPilih, kosong, bantuan, sa
 
     return (
         <div className="relative" onBlur={(e) => { if (buka && !e.currentTarget.contains(e.relatedTarget)) tutup(); }}>
-            <span id={`${id}-label`} className="mb-1.5 block text-sm font-semibold text-slate-700">{label}</span>
+            <span id={`${id}-label`} className={tanpaLabel ? "sr-only" : "mb-1.5 block text-sm font-semibold text-slate-700"}>{label}</span>
             <button
                 ref={tombol}
                 type="button"
@@ -84,7 +86,7 @@ export default function Pilih({ label, opsi, nilai, onPilih, kosong, bantuan, sa
             {(salah || bantuan) && <p id={`${id}-ket`} className={`mt-1 text-xs ${salah ? "font-semibold text-red-700" : "text-slate-600"}`}>{salah ?? bantuan}</p>}
 
             {buka && (
-                <div ref={panel} className="absolute inset-x-0 top-[4.75rem] z-30 scroll-mb-28 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+                <div ref={panel} className={`absolute inset-x-0 z-30 ${tanpaLabel ? "top-full mt-1" : "top-[4.75rem]"} scroll-mb-28 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg`}>
                     <div className="relative border-b border-slate-200 p-2">
                         <Search className="pointer-events-none absolute left-5 top-1/2 size-4 -translate-y-1/2 text-slate-600" aria-hidden="true" />
                         <input
