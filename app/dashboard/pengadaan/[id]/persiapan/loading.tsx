@@ -1,5 +1,5 @@
 import { KerangkaRincian } from "@/components/Kerangka";
 
 export default function Loading() {
-    return <KerangkaRincian judul="Persiapan e-purchasing" />;
+    return <KerangkaRincian judul="Persiapan e-purchasing" className="max-w-7xl" />;
 }

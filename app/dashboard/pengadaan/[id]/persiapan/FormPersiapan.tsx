@@ -84,9 +84,11 @@ export default function FormPersiapan({ id, barangDpa, awal, namaPaket, kodeSura
                     <h2 className={JUDUL}>Program dan pejabat</h2>
                     <p className="text-sm text-slate-600">Tulis namanya saja. Kode program dan kegiatan diambil dari kode sub kegiatan.</p>
                 </div>
+                <div className="grid gap-4 xl:grid-cols-2">
                 <label className={LABEL}>Program<input {...kolom("program")} placeholder="Program Penyelenggaraan Persandian untuk Pengamanan Informasi" className={INPUT} /></label>
                 <label className={LABEL}>Kegiatan<input {...kolom("kegiatan")} className={INPUT} /></label>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
                     <label className={LABEL}>Nomor DPA atau DPPA<input {...kolom("nomorDpa")} placeholder="DPPA/A.3/2.16.../001/2026" className={INPUT} /></label>
                     <label className={LABEL}>Sumber dana<input {...kolom("sumberDana")} placeholder="Contoh: APBDP" className={INPUT} /></label>
                     {pilihPegawai("pptkNip", "PPTK")}
@@ -208,6 +210,7 @@ export default function FormPersiapan({ id, barangDpa, awal, namaPaket, kodeSura
                 </div>
             </section>
 
+            <div className="grid items-start gap-4 xl:grid-cols-2">
             <section className={KARTU}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -251,6 +254,7 @@ export default function FormPersiapan({ id, barangDpa, awal, namaPaket, kodeSura
                     </fieldset>
                 ))}
             </section>
+            </div>
 
             {error && <p role="alert" className="rounded-lg bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">{error}</p>}
             <div className="flex sm:justify-end">

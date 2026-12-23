@@ -35,7 +35,7 @@ export default async function PaketPage({ params }: { params: Promise<{ id: stri
     const nilai = Number(p.nilai ?? 0), dibayar = jumlahkan(p.belanja.map((b) => Number(b.jumlah)));
 
     return (
-        <div className="mx-auto max-w-4xl space-y-4">
+        <div className="mx-auto max-w-7xl space-y-4">
             <Link href={`/dashboard/pengadaan?tahun=${subKegiatan.tahun}&sub=${subKegiatan.id}`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">
                 <ArrowLeft className="size-4" aria-hidden="true" /> Daftar pengadaan
             </Link>
@@ -44,6 +44,8 @@ export default async function PaketPage({ params }: { params: Promise<{ id: stri
                 <p className={`mt-1 text-sm font-semibold ${status.mendesak ? "text-red-700" : "text-slate-700"}`}>{status.label}</p>
             </div>
 
+            <div className="grid items-start gap-4 xl:grid-cols-2">
+            <div className="min-w-0 space-y-4">
             {(p.metode === "E-purchasing" || p.persiapan) && (
                 <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-5">
                     <div>
@@ -106,6 +108,8 @@ export default async function PaketPage({ params }: { params: Promise<{ id: stri
                 </section>
             )}
 
+            <DaftarBerkas jenis="pengadaan" id={id} item={susunBerkas(syaratPengadaan(p), p.berkas).item} />
+            </div>
             <FormPengadaan
                 id={id}
                 daftarSub={daftarSub}
@@ -115,7 +119,7 @@ export default async function PaketPage({ params }: { params: Promise<{ id: stri
                     noBast: p.noBast ?? "", tglBast: iso(p.tglBast), urlBast: p.urlBast ?? "",
                 }}
             />
-            <DaftarBerkas jenis="pengadaan" id={id} item={susunBerkas(syaratPengadaan(p), p.berkas).item} />
+            </div>
         </div>
     );
 }

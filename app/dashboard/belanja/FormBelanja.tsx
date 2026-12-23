@@ -83,9 +83,10 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
     };
 
     return (
-        <form onSubmit={simpan} className="space-y-4">
+        <form onSubmit={simpan} className="@container space-y-4">
             <section className="space-y-4 rounded-lg bg-white p-5">
                 <h2 className="text-base font-semibold text-slate-900">Beban anggaran</h2>
+                <div className="grid gap-4 @4xl:grid-cols-2">
                 <label className={LABEL}>Sub kegiatan
                     <select required value={subId} onChange={(e) => { setSubId(e.target.value); setIsi((x) => ({ ...x, rekeningId: "", pengadaanId: "" })); }} className={INPUT}>
                         <option value="">Pilih sub kegiatan</option>
@@ -98,6 +99,7 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
                         {sub?.rekening.map((r) => <option key={r.id} value={r.id}>{r.kode} {r.uraian}</option>)}
                     </select>
                 </label>
+                </div>
                 {rekening && (
                     <p className="rounded-lg bg-brand-50 px-5 py-3 text-sm text-brand-800">
                         Sisa rekening <span className="text-lg font-bold">{rupiah(rekening.sisa)}</span>
@@ -117,6 +119,7 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
                 )}
             </section>
 
+            <div className="grid items-start gap-4 @4xl:grid-cols-2">
             <section className="space-y-4 rounded-lg bg-white p-5">
                 <h2 className="text-base font-semibold text-slate-900">Rincian belanja</h2>
                 <label className={LABEL}>Uraian
@@ -140,10 +143,11 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
                 </div>
             </section>
 
+            <div className="space-y-4">
             <section className="space-y-4 rounded-lg bg-white p-5">
                 <h2 className="text-base font-semibold text-slate-900">Nilai dan pajak</h2>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <label className={LABEL}>Jumlah termasuk pajak
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <label className={`${LABEL} md:col-span-2`}>Jumlah termasuk pajak
                         <InputRupiah required min={1} {...kolom("jumlah")} onChange={nominal("jumlah")} aria-describedby="cek-sisa" className={INPUT} />
                     </label>
                     <label className={LABEL}>PPN dipungut
@@ -180,6 +184,8 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
                     </p>
                 )}
             </section>
+            </div>
+            </div>
 
             {error && <p role="alert" className="rounded-lg bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">{error}</p>}
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

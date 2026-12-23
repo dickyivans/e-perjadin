@@ -90,9 +90,10 @@ export default function FormPengadaan({ id, awal, daftarSub }: Props) {
     );
 
     return (
-        <form onSubmit={simpan} className="space-y-4">
+        <form onSubmit={simpan} className="@container space-y-4">
             <section className="space-y-4 rounded-lg bg-white p-5">
                 <h2 className="text-base font-semibold text-slate-900">Paket</h2>
+                <div className="grid gap-4 @4xl:grid-cols-2">
                 <label className={LABEL}>Nama paket
                     <input required {...kolom("nama")} placeholder="Contoh: Pengadaan printer kantor" className={INPUT} />
                 </label>
@@ -106,7 +107,8 @@ export default function FormPengadaan({ id, awal, daftarSub }: Props) {
                         ))}
                     </select>
                 </label>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 @4xl:grid-cols-3">
                     <label className={LABEL}>Metode
                         <select required {...kolom("metode")} className={INPUT}>
                             <option value="">Pilih metode</option>
@@ -122,6 +124,7 @@ export default function FormPengadaan({ id, awal, daftarSub }: Props) {
                 </div>
             </section>
 
+            <div className="grid items-start gap-4 @4xl:grid-cols-2">
             <section className="space-y-4 rounded-lg bg-white p-5">
                 <div>
                     <h2 className="text-base font-semibold text-slate-900">Kontrak atau surat pesanan</h2>
@@ -162,6 +165,7 @@ export default function FormPengadaan({ id, awal, daftarSub }: Props) {
                 </div>
                 {inputBerkas("urlBast", "Berkas BAST")}
             </section>
+            </div>
 
             {error && <p role="alert" className="rounded-lg bg-red-50 px-5 py-3 text-sm font-semibold text-red-700">{error}</p>}
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
