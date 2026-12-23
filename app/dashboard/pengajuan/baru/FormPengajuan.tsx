@@ -1,7 +1,7 @@
 "use client";
 
 import InputRupiah from "@/components/InputRupiah";
-import { tolakLebih } from "@/lib/anggaran";
+import { pilihTahun, tolakLebih } from "@/lib/anggaran";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, Loader2, Plus, Trash2, X } from "lucide-react";
@@ -54,7 +54,7 @@ export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, d
     const [galat, setGalat] = useState("");
     const [diperiksa, setDiperiksa] = useState(false);
 
-    const [tahun, setTahun] = useState(initial?.tahun ?? new Date().getFullYear());
+    const [tahun, setTahun] = useState(() => pilihTahun(initial?.tahun, daftarSubKegiatan.map((s) => s.tahun)).tahun);
     const [pd, setPd] = useState(initial?.pdId ?? userPdId?.toString() ?? "");
     const [bidang, setBidang] = useState(initial?.bidangId ?? "");
     const [subKeg, setSubKeg] = useState(initial?.subKegiatanId ?? "");
@@ -72,7 +72,7 @@ export default function FormPengajuan({ daftarPegawai, daftarPD, daftarBidang, d
     const [noSuratTugas, setNoSuratTugas] = useState(initial?.noSuratTugas ?? "");
     const [noSPPD, setNoSPPD] = useState(initial?.noSPPD ?? "");
 
-    const daftarTahun = [...new Set([tahun, new Date().getFullYear(), ...daftarSubKegiatan.map((s) => s.tahun)])].sort();
+    const daftarTahun = pilihTahun(tahun, daftarSubKegiatan.map((s) => s.tahun)).daftarTahun;
     const subBidang = (idBidang: string, thn: number) => daftarSubKegiatan.filter((s) => s.bidangId.toString() === idBidang && s.tahun === thn);
 
     // Pilihan yang hanya satu langsung diisi

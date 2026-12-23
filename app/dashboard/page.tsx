@@ -6,7 +6,7 @@ import { Plane, Wallet } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession, lingkupSubKegiatan, ROLE_PENYETUJU } from "@/lib/auth";
-import { tahunValid } from "@/lib/anggaran";
+import { pilihTahun } from "@/lib/anggaran";
 import { getDisplayStatus, STATUS_GUGUR, whereDisplayStatus } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import RingkasanKeuangan from "./RingkasanKeuangan";
@@ -31,9 +31,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const session = await getSession();
     if (!session) redirect("/login?expired=1");
 
-    const tahunIni = new Date().getFullYear();
-    const diminta = (await searchParams).tahun;
-    const tahun = tahunValid(diminta) ? Number(diminta) : tahunIni;
+    const [diminta, adaTahun] = await Promise.all([
+        searchParams,
+        prisma.subKegiatan.findMany({ distinct: ["tahun"], select: { tahun: true } }),
+    ]);
+    const { tahun, daftarTahun } = pilihTahun(diminta.tahun, adaTahun.map((s) => s.tahun));
     const isUpperAdmin = session.role === "ADMIN_DINAS" || session.role === "SUPERADMIN";
 
     const where: Prisma.PengajuanWhereInput = isUpperAdmin
@@ -62,11 +64,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             orderBy: { nama: "asc" },
             select: pilihBidang(tahun),
         }) as unknown as Promise<Prisma.BidangGetPayload<{ select: ReturnType<typeof pilihBidang> }>[]>;
-    const [pengajuan, tindakan, bidang, adaTahun] = await Promise.all([
-        qPengajuan, qTindakan, qBidang,
-        prisma.subKegiatan.findMany({ distinct: ["tahun"], select: { tahun: true } }),
-    ]);
-    const daftarTahun = [...new Set([tahunIni, tahun, ...adaTahun.map((s) => s.tahun)])].sort();
+    const [pengajuan, tindakan, bidang] = await Promise.all([qPengajuan, qTindakan, qBidang]);
 
     // Admin dinas melihat per bidang, admin bidang melihat per sub kegiatan
     const baris = isUpperAdmin

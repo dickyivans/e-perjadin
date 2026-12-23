@@ -6,6 +6,7 @@ import ModalSubKegiatan from '@/components/ModalSubKegiatan';
 import ModalRekening from '@/components/ModalRekening';
 import Swal from 'sweetalert2';
 import { useRouter } from 'next/navigation';
+import { pilihTahun } from '@/lib/anggaran';
 import { ambil, kosongkanCache } from '@/lib/ambil';
 
 interface Bidang { id: number; nama: string; perangkatDaerahId: number; perangkatDaerah: { id: number; nama: string } }
@@ -27,7 +28,8 @@ export default function SubKegiatanPage() {
     const [bidangList, setBidangList] = useState<Bidang[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
-    const [tahun, setTahun] = useState(new Date().getFullYear());
+    const [tahunDipilih, setTahun] = useState<number>();
+    const tahun = tahunDipilih ?? pilihTahun(undefined, data.map((d) => d.tahun)).tahun;
     const [rincian, setRincian] = useState<SubKegiatan | null>(null);
 
     const [filterBidang, setFilterBidang] = useState("");

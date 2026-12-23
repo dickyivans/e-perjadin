@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { kodeRekeningLengkap, tahunValid } from "@/lib/anggaran";
+import { kodeRekeningLengkap, pilihTahun } from "@/lib/anggaran";
 import { isoWib } from "@/lib/pejabat";
 import { pejabatDinas } from "@/lib/pejabatDinas";
 import { biayaPelaksana, gabungTujuan, JENIS_PENCAIRAN, type KelompokBayar } from "@/lib/pencairan";
@@ -27,14 +27,14 @@ const kodeTitik = (sub: string, rekening?: string | null) => kodeRekeningLengkap
 export default async function PencairanPage({ searchParams }: { searchParams: Promise<{ bulan?: string; tahun?: string; bidang?: string; jenis?: string }> }) {
     const [{ session, boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
     const hariIni = isoWib();
-    const tahun = tahunValid(params.tahun) ? Number(params.tahun) : Number(hariIni.slice(0, 4));
-    const bulan = BULAN[Number(params.bulan) - 1] ? Number(params.bulan) : Number(hariIni.slice(5, 7));
     const jenis = (Object.hasOwn(JENIS_PENCAIRAN, params.jenis ?? "") ? params.jenis : "perjadin") as keyof typeof JENIS_PENCAIRAN;
     const [daftarBidang, semuaSub] = await Promise.all([
         prisma.bidang.findMany({ where: { subKegiatan: { some: boleh } }, include: { perangkatDaerah: { select: { id: true, nama: true } } } }),
         prisma.subKegiatan.findMany({ where: boleh, select: { tahun: true } }),
     ]);
-    const daftarTahun = [...new Set([tahun, Number(hariIni.slice(0, 4)), ...semuaSub.map((s) => s.tahun)])].sort();
+    const tahunIni = Number(hariIni.slice(0, 4));
+    const { tahun, daftarTahun } = pilihTahun(params.tahun, semuaSub.map((s) => s.tahun), tahunIni);
+    const bulan = BULAN[Number(params.bulan) - 1] ? Number(params.bulan) : tahun > tahunIni ? 1 : Number(hariIni.slice(5, 7));
     const bidang = daftarBidang.find((b) => b.id === Number(params.bidang)) ?? daftarBidang.find((b) => b.id === session.bidangId) ?? daftarBidang[0];
 
     return (

@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getSession, lingkupSubKegiatan, ROLE_PENYETUJU } from "@/lib/auth";
-import { tahunValid } from "@/lib/anggaran";
+import { pilihTahun } from "@/lib/anggaran";
 import { BULAN, jumlahkan } from "@/lib/rencanaKas";
 import { realisasiPerRekening } from "@/lib/realisasi";
 
@@ -16,15 +16,14 @@ export async function sesiBelanja() {
 
 /** Tahun dan sub kegiatan yang dipilih lewat ?tahun=&sub=, beserta pilihan lain dalam lingkup sesi. */
 export async function pilihSub(boleh: Prisma.SubKegiatanWhereInput, params: { tahun?: string; sub?: string }) {
-    const tahunIni = new Date().getFullYear();
-    const tahun = tahunValid(params.tahun) ? Number(params.tahun) : tahunIni;
     const semua = await prisma.subKegiatan.findMany({ where: boleh, orderBy: { nama: "asc" }, select: { id: true, nama: true, tahun: true, paguAnggaran: true } });
+    const { tahun, daftarTahun } = pilihTahun(params.tahun, semua.map((s) => s.tahun));
     const daftarSub = semua.filter((s) => s.tahun === tahun);
     return {
         tahun,
         daftarSub,
         sub: daftarSub.find((s) => s.id === Number(params.sub)) ?? daftarSub[0],
-        daftarTahun: [...new Set([tahunIni, tahun, ...semua.map((s) => s.tahun)])].sort(),
+        daftarTahun,
     };
 }
 

@@ -41,6 +41,13 @@ export interface BarisRekening {
 
 export const tahunValid = (t: unknown) => Number.isInteger(Number(t)) && Number(t) >= 2020 && Number(t) <= 2100;
 
+/** Pilihan tahun hanya yang punya sub kegiatan. Tanpa permintaan yang cocok: tahun berjalan, lalu tahun berikutnya, lalu yang terakhir. */
+export function pilihTahun(diminta: unknown, ada: number[], tahunIni = new Date().getFullYear()) {
+    const daftarTahun = [...new Set(ada)].sort((a, b) => a - b);
+    const tahun = daftarTahun.find((t) => t === Number(diminta)) ?? daftarTahun.find((t) => t >= tahunIni) ?? daftarTahun.at(-1) ?? tahunIni;
+    return { tahun, daftarTahun: daftarTahun.length ? daftarTahun : [tahun] };
+}
+
 /** Kode untuk kuitansi/SPPD. Sub kegiatan lama menyimpan "kodeSub-kodeRekening" dalam satu kolom. */
 export function kodeRekeningLengkap(kodeKegiatan: string, kodeRekening?: string | null) {
     return kodeRekening ? `${kodeKegiatan.split("-")[0]}-${kodeRekening}` : kodeKegiatan;

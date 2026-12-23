@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Paperclip, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { tahunValid } from "@/lib/anggaran";
+import { pilihTahun } from "@/lib/anggaran";
 import { sesiBelanja } from "./data";
 
 const PER_HALAMAN = 20;
@@ -16,8 +16,8 @@ const KOLOM = {
 
 export default async function DaftarBelanjaPage({ searchParams }: { searchParams: Promise<{ tahun?: string; sub?: string; q?: string; page?: string }> }) {
     const [{ boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
-    const tahunIni = new Date().getFullYear();
-    const tahun = tahunValid(params.tahun) ? Number(params.tahun) : tahunIni;
+    const daftarSub = await prisma.subKegiatan.findMany({ where: boleh, orderBy: { nama: "asc" }, select: { id: true, nama: true, tahun: true } });
+    const { tahun, daftarTahun } = pilihTahun(params.tahun, daftarSub.map((s) => s.tahun));
     const subId = Number(params.sub) || undefined;
     const q = params.q?.trim();
     const halaman = Math.max(1, Math.floor(Number(params.page)) || 1);
@@ -33,15 +33,13 @@ export default async function DaftarBelanjaPage({ searchParams }: { searchParams
             ],
         }),
     };
-    const [belanja, total, daftarSub] = await Promise.all([
+    const [belanja, total] = await Promise.all([
         prisma.belanja.findMany({ where, orderBy: [{ tanggal: "desc" }, { createdAt: "desc" }], take: PER_HALAMAN, skip: (halaman - 1) * PER_HALAMAN, select: KOLOM }) as unknown as
             Promise<Prisma.BelanjaGetPayload<{ select: typeof KOLOM }>[]>,
         prisma.belanja.aggregate({ where, _count: true, _sum: { jumlah: true, ppn: true, pph: true } }),
-        prisma.subKegiatan.findMany({ where: boleh, orderBy: { nama: "asc" }, select: { id: true, nama: true, tahun: true } }),
     ]);
 
     const jumlahHalaman = Math.ceil(total._count / PER_HALAMAN);
-    const daftarTahun = [...new Set([tahunIni, tahun, ...daftarSub.map((s) => s.tahun)])].sort();
     const url = (page: number) => `?${new URLSearchParams({ tahun: tahun.toString(), ...(subId && { sub: subId.toString() }), ...(q && { q }), page: page.toString() })}`;
     const kontrol = "min-h-11 w-full rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-900";
     const tombol = "inline-flex size-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100";

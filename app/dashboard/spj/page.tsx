@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { tahunValid } from "@/lib/anggaran";
+import { pilihTahun } from "@/lib/anggaran";
 import { sesiBelanja } from "../belanja/data";
 import { daftarSpj } from "./data";
 
@@ -9,16 +9,12 @@ const tanggal = (d: Date) => d.toLocaleDateString("id-ID", { day: "numeric", mon
 
 export default async function SpjPage({ searchParams }: { searchParams: Promise<{ tahun?: string; sub?: string; status?: string }> }) {
     const [{ boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
-    const tahunIni = new Date().getFullYear();
-    const tahun = tahunValid(params.tahun) ? Number(params.tahun) : tahunIni;
+    const daftarSub = await prisma.subKegiatan.findMany({ where: boleh, orderBy: { nama: "asc" }, select: { id: true, nama: true, tahun: true } });
+    const { tahun, daftarTahun } = pilihTahun(params.tahun, daftarSub.map((s) => s.tahun));
     const subId = Number(params.sub) || undefined;
     const status = params.status === "lengkap" || params.status === "kurang" ? params.status : "";
 
-    const [spj, daftarSub] = await Promise.all([
-        daftarSpj({ AND: [boleh, { tahun, id: subId }] }),
-        prisma.subKegiatan.findMany({ where: boleh, orderBy: { nama: "asc" }, select: { id: true, nama: true, tahun: true } }),
-    ]);
-    const daftarTahun = [...new Set([tahunIni, tahun, ...daftarSub.map((s) => s.tahun)])].sort();
+    const spj = await daftarSpj({ AND: [boleh, { tahun, id: subId }] });
     const kurang = spj.filter((s) => !s.lengkap);
     const tampil = status ? spj.filter((s) => s.lengkap === (status === "lengkap")) : spj;
     const kontrol = "min-h-11 w-full rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-900";
