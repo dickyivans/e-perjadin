@@ -19,12 +19,13 @@ export default async function PejabatPage({ searchParams }: { searchParams: Prom
     masa.sort((a, b) => b.mulai.getTime() - a.mulai.getTime());
 
     return (
-        <div className="mx-auto max-w-4xl space-y-4">
+        <div className="mx-auto max-w-7xl space-y-4">
             <div>
                 <h1 className="text-xl font-bold text-slate-900">Masa jabatan</h1>
                 <p className="text-sm text-slate-600">Nama di kuitansi, SPPD, dan laporan mengikuti pejabat pada tanggal dokumennya.</p>
             </div>
             <FormPejabat key={dinasId} dinasId={dinasId} daftarDinas={daftarDinas} daftarPegawai={pegawai} />
+            <div className="grid gap-4 lg:grid-cols-2">
             {(Object.keys(JABATAN) as Jabatan[]).map((jabatan) => {
                 const daftar = masa.filter((m) => m.jabatan === jabatan);
                 const kini = pejabatPada(daftar, isoWib());
@@ -50,6 +51,7 @@ export default async function PejabatPage({ searchParams }: { searchParams: Prom
                     </section>
                 );
             })}
+            </div>
         </div>
     );
 }

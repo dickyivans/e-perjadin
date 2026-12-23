@@ -21,8 +21,8 @@ export default function Lembar({ judul, bulan, kepala, kelompok }: { judul: stri
     );
 
     return (
-        <>
-            <fieldset className="rounded-lg bg-white p-5 print:hidden">
+        <div className="grid items-start gap-4 xl:grid-cols-[20rem_minmax(0,1fr)] print:block">
+            <fieldset className="min-w-0 rounded-lg bg-white p-5 print:hidden">
                 <legend className="float-left w-full text-base font-semibold text-slate-900">Yang diajukan sekarang</legend>
                 <p className="clear-both text-sm text-slate-600">Lepas centang yang sudah pernah dicairkan.</p>
                 <ul className="mt-2 divide-y divide-slate-100">
@@ -39,7 +39,7 @@ export default function Lembar({ judul, bulan, kepala, kelompok }: { judul: stri
                 <div className="mt-3 flex justify-end">{tampil.length > 0 && <TombolCetak />}</div>
             </fieldset>
             {tampil.length > 0 && (
-                <article aria-label="Lembar rekap" className="overflow-x-auto rounded-lg bg-white p-5 font-[Calibri,Carlito,Arial,sans-serif] text-[10pt] leading-snug text-black lg:p-12 print:overflow-visible print:rounded-none print:p-0">
+                <article aria-label="Lembar rekap" className="min-w-0 overflow-x-auto rounded-lg bg-white p-5 font-[Calibri,Carlito,Arial,sans-serif] text-[10pt] leading-snug text-black lg:p-12 print:overflow-visible print:rounded-none print:p-0">
                     <div className="min-w-[40rem] px-px print:min-w-0">
                         <h2 className="text-center font-bold">{judul}</h2>
                         <p className="mb-5 text-center font-bold">Bulan : {bulan}</p>
@@ -65,6 +65,6 @@ export default function Lembar({ judul, bulan, kepala, kelompok }: { judul: stri
                     </div>
                 </article>
             )}
-        </>
+        </div>
     );
 }
