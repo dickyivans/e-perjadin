@@ -126,14 +126,13 @@ function Grafik({ className = "" }: { className?: string }) {
     );
 }
 
-/** Bagian bawah Ringkasan: rencana kas, pengadaan, SPJ, kinerja. */
+/** Bagian bawah Ringkasan: rencana kas, pengadaan, SPJ. */
 export function KerangkaKeuangan() {
     return (
         <div role="status" className="space-y-4">
-            <span className="sr-only">Memuat rencana kas, pengadaan, SPJ, dan kinerja</span>
+            <span className="sr-only">Memuat rencana kas, pengadaan, dan SPJ</span>
             <Grafik />
             <div className="grid gap-4 lg:grid-cols-2"><KepalaBagian /><KepalaBagian /></div>
-            <Tabel kolom={4} />
         </div>
     );
 }
