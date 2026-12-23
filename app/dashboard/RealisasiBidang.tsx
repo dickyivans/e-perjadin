@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
-import { Check } from "lucide-react";
 
 interface Baris { nama: string; kode: string; pagu: number; pakai: number }
 interface Bidang extends Baris { id: number; sub: Baris[] }
@@ -41,22 +40,22 @@ export function TabelRealisasi({ kolom, baris, pilihan }: { kolom: string; baris
             <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-slate-100 text-xs text-slate-700">
                     <tr>
-                        <th scope="col" className="rounded-l-sm px-3 py-2.5 font-semibold">{kolom}</th>
+                        <th scope="col" className="rounded-l-sm py-2.5 pl-5 pr-3 font-semibold">{kolom}</th>
                         <th scope="col" className="px-3 py-2.5 font-semibold">Serapan</th>
                         <th scope="col" className="px-3 py-2.5 text-right font-semibold">Pagu</th>
                         <th scope="col" className="px-3 py-2.5 text-right font-semibold">Realisasi</th>
-                        <th scope="col" className="rounded-r-sm px-3 py-2.5 text-right font-semibold">Sisa</th>
+                        <th scope="col" className="rounded-r-sm py-2.5 pl-3 pr-5 text-right font-semibold">Sisa</th>
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className={pilihan ? "" : "divide-y divide-slate-100"}>
                     {baris.map((b, i) => {
                         const pct = persen(b.pakai, b.pagu);
                         const aktif = pilihan?.aktif === i;
                         return (
-                            <tr key={b.nama + b.kode} onClick={pilihan && (() => pilihan.pilih(i))} className={pilihan && `cursor-pointer ${aktif ? "bg-brand-50" : "hover:bg-slate-50"}`}>
-                                <td className="px-3 py-3">
+                            <tr key={b.nama + b.kode} onClick={pilihan && (() => pilihan.pilih(i))} className={pilihan && `cursor-pointer [&>td]:transition-colors [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md ${aktif ? "[&>td]:bg-brand-50" : "hover:[&>td]:bg-slate-50"}`}>
+                                <td className="py-3 pl-5 pr-3">
                                     {pilihan
-                                        ? <button type="button" aria-pressed={aktif} className={`rounded-sm text-left font-semibold ${aktif ? "text-brand-800" : "text-slate-900"}`}>{b.nama}{aktif && <Check className="ml-2 inline size-4 text-brand-600" aria-hidden="true" />}</button>
+                                        ? <button type="button" aria-pressed={aktif} className={`rounded-sm text-left font-semibold ${aktif ? "text-brand-800" : "text-slate-900"}`}>{b.nama}</button>
                                         : <p className="font-semibold text-slate-900">{b.nama}</p>}
                                     <p className="text-xs text-slate-600">{b.kode}</p>
                                 </td>
@@ -70,7 +69,7 @@ export function TabelRealisasi({ kolom, baris, pilihan }: { kolom: string; baris
                                 </td>
                                 <td className="whitespace-nowrap px-3 py-3 text-right text-slate-700">{rupiah(b.pagu)}</td>
                                 <td className="whitespace-nowrap px-3 py-3 text-right text-slate-700">{rupiah(b.pakai)}</td>
-                                <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-slate-900">{rupiah(b.pagu - b.pakai)}</td>
+                                <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right font-semibold text-slate-900">{rupiah(b.pagu - b.pakai)}</td>
                             </tr>
                         );
                     })}
