@@ -19,7 +19,7 @@ export default async function PejabatPage({ searchParams }: { searchParams: Prom
     masa.sort((a, b) => b.mulai.getTime() - a.mulai.getTime());
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div>
                 <h1 className="text-xl font-bold text-slate-900">Masa jabatan</h1>
                 <p className="text-sm text-slate-600">Nama di kuitansi, SPPD, dan laporan mengikuti pejabat pada tanggal dokumennya.</p>

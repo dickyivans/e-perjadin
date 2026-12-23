@@ -7,6 +7,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-jakarta);
+  /* Lebar isi halaman dashboard: memenuhi layar sampai 27 inci (2560px) */
+  --container-layar: 160rem;
   --color-brand-50: #fdf2f3;
   --color-brand-100: #fbe3e5;
   --color-brand-200: #f6c5ca;

@@ -97,7 +97,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     const puncak = Math.max(1, ...perBulan.map((b) => b.selesai + b.lainnya));
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-xl font-bold text-slate-900">
                     {isUpperAdmin ? "Ringkasan Dinas" : `Ringkasan ${bidang[0]?.nama ?? ""}`}
@@ -117,7 +117,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 </nav>
             </div>
 
-            <section aria-labelledby="judul-perjalanan" className="space-y-4">
+            <div className="grid gap-4 min-[2200px]:grid-cols-2">
+            <section aria-labelledby="judul-perjalanan" className="flex min-w-0 flex-col gap-4">
                 <Strip id="judul-perjalanan" icon={Plane} judul="Perjalanan Dinas" metrik={[
                     ...(jumlah.PENGAJUAN ? [["Pengajuan", jumlah.PENGAJUAN] as [string, number]] : []), // data lama
                     ["Aktif", jumlah.PERJALANAN_DINAS ?? 0],
@@ -126,7 +127,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     ["Ditolak atau batal", (jumlah.DITOLAK ?? 0) + (jumlah.DIBATALKAN ?? 0)],
                 ]} />
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+                <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-5">
                     <div className="rounded-lg bg-white p-5 lg:col-span-3">
                         <div className="mb-3 flex items-center justify-between gap-4">
                             <h3 className="text-sm font-semibold text-slate-900">Menunggu tindakan</h3>
@@ -181,14 +182,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 </div>
             </section>
 
-            <section aria-labelledby="judul-anggaran" className="space-y-4">
+            <section aria-labelledby="judul-anggaran" className="flex min-w-0 flex-col gap-4">
                 <Strip id="judul-anggaran" icon={Wallet} judul="Anggaran" metrik={[
                     ["Pagu", rupiah(totalPagu)],
                     ["Realisasi", rupiah(totalPakai)],
                     ["Sisa", rupiah(totalPagu - totalPakai)],
                 ]} />
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+                <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-4">
                     <div className="rounded-lg bg-white p-5">
                         <h3 className="text-sm font-semibold text-slate-900">Serapan anggaran</h3>
                         <svg viewBox="0 0 200 112" className="mx-auto mt-6 w-full max-w-60" role="img" aria-label={`Serapan ${serapan.toFixed(1)} persen dari pagu`}>
@@ -244,6 +245,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     </div>
                 </div>
             </section>
+            </div>
 
             {ROLE_PENYETUJU.includes(session.role) && (
                 <Suspense key={tahun} fallback={<KerangkaKeuangan />}>

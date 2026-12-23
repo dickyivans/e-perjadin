@@ -36,7 +36,7 @@ export default async function PersiapanPage({ params }: { params: Promise<{ id: 
     };
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <Link href={`/dashboard/pengadaan/${id}`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">
                 <ArrowLeft className="size-4" aria-hidden="true" /> Kembali ke paket
             </Link>

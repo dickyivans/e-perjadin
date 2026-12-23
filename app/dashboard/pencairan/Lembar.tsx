@@ -21,7 +21,7 @@ export default function Lembar({ judul, bulan, kepala, kelompok }: { judul: stri
     );
 
     return (
-        <div className="grid items-start gap-4 xl:grid-cols-[20rem_minmax(0,1fr)] print:block">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(20rem,1fr)_minmax(0,60rem)] print:block">
             <fieldset className="min-w-0 rounded-lg bg-white p-5 print:hidden">
                 <legend className="float-left w-full text-base font-semibold text-slate-900">Yang diajukan sekarang</legend>
                 <p className="clear-both text-sm text-slate-600">Lepas centang yang sudah pernah dicairkan.</p>

@@ -20,7 +20,7 @@ export default async function SpjPage({ searchParams }: { searchParams: Promise<
     const kontrol = "min-h-11 w-full rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-900";
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div>
                 <h1 className="text-xl font-bold text-slate-900">Kelengkapan SPJ</h1>
                 <p className="text-sm text-slate-600">Berkas pertanggungjawaban tiap belanja dan perjalanan dinas yang laporan biayanya sudah dikirim.</p>

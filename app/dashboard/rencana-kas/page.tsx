@@ -12,7 +12,7 @@ export default async function RencanaKasPage({ searchParams }: { searchParams: P
     const belumBerekening = jumlahkan(kas?.tanpaRekening ?? []);
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div>
                 <h1 className="text-xl font-bold text-slate-900">Rencana Kas</h1>
                 <p className="text-sm text-slate-600">Rencana penarikan per bulan untuk tiap rekening, dibandingkan dengan realisasinya.</p>

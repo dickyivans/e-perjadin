@@ -35,7 +35,7 @@ export default async function PaketPage({ params }: { params: Promise<{ id: stri
     const nilai = Number(p.nilai ?? 0), dibayar = jumlahkan(p.belanja.map((b) => Number(b.jumlah)));
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <Link href={`/dashboard/pengadaan?tahun=${subKegiatan.tahun}&sub=${subKegiatan.id}`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">
                 <ArrowLeft className="size-4" aria-hidden="true" /> Daftar pengadaan
             </Link>

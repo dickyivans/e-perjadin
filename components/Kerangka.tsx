@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 // Tampilan selama halaman dimuat. Bentuknya mengikuti halaman aslinya supaya isi tidak melompat saat datang.
 
-function Bungkus({ children, className = "max-w-7xl" }: { children: React.ReactNode; className?: string }) {
+function Bungkus({ children, className = "max-w-layar" }: { children: React.ReactNode; className?: string }) {
     return (
         <div role="status" className={`mx-auto space-y-4 ${className}`}>
             <span className="sr-only">Memuat halaman</span>
@@ -83,7 +83,7 @@ export function KerangkaRincian({ judul, ket, className = "max-w-4xl" }: { judul
 /** Formulir perjalanan dinas: tiga kolom dan bilah simpan. */
 export function KerangkaPengajuan({ judul }: { judul: string }) {
     return (
-        <Bungkus className="max-w-[100rem]">
+        <Bungkus className="max-w-layar">
             <div className="flex h-12 items-center gap-4"><Skeleton className="size-11" /><h1 className="text-xl font-bold text-slate-900">{judul}</h1></div>
             <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {["Anggaran", "Perjalanan", "Pelaksana dan pejabat"].map((nama, i) => (

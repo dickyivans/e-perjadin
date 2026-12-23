@@ -89,7 +89,7 @@ export default async function DetailPengajuanPage({ params }: PageProps) {
     ];
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <Link href="/dashboard/pengajuan" prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">
                 <ArrowLeft className="size-4" aria-hidden="true" /> Daftar perjalanan dinas
             </Link>

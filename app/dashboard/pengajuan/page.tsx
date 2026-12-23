@@ -130,7 +130,7 @@ export default async function DaftarPengajuanPage({ searchParams }: PageProps) {
     const tombolHalaman = "flex size-11 items-center justify-center rounded-md text-sm font-semibold";
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-xl font-bold text-slate-900">Perjalanan Dinas</h1>

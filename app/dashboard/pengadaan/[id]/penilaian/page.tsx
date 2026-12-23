@@ -24,7 +24,7 @@ export default async function PenilaianPage({ params }: { params: Promise<{ id: 
     const instansi = `${dinas.nama} Kabupaten Sanggau`;
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className={`mx-auto max-w-layar space-y-4 ${penilaian ? "min-[1920px]:grid min-[1920px]:grid-cols-2 min-[1920px]:items-start min-[1920px]:gap-4 print:block" : ""}`}>
             <style>{"@page { size: A4; margin: 12mm 15mm; }"}</style>
             <div className="space-y-4 print:hidden">
                 <Link href={`/dashboard/pengadaan/${id}`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">

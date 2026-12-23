@@ -63,7 +63,8 @@ export default async function RingkasanKeuangan({ tahun, lingkup }: { tahun: num
 
     return (
         <>
-            <div className={KARTU}>
+            <div className="grid gap-4 min-[2200px]:grid-cols-2">
+            <div className={`${KARTU} flex flex-col`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                     <h3 className={JUDUL}>Rencana kas dan realisasi per bulan, {tahun}</h3>
                     <Link href={`/dashboard/rencana-kas?tahun=${tahun}`} prefetch={false} className="text-sm font-semibold text-brand-700 hover:underline">Buka Rencana Kas</Link>
@@ -74,9 +75,9 @@ export default async function RingkasanKeuangan({ tahun, lingkup }: { tahun: num
                         {adaRencana ? <> dari rencana <strong className="text-slate-900">{rupiah(rencanaKini)}</strong></> : ". Rencana kas belum diisi"}.
                     </p>
                 )}
-                <ol className="mt-5 flex h-48 items-end gap-1 border-b border-slate-200 sm:gap-3">
+                <ol className="mt-5 flex min-h-48 flex-1 items-end gap-1 border-b border-slate-200 sm:gap-3">
                     {kas.map((k) => (
-                        <li key={k.nama} title={`${k.nama}\nRencana ${rupiah(k.rencana)}\nRealisasi ${rupiah(k.realisasi)}`} className="flex h-full min-w-0 flex-1 items-end justify-center gap-0.5 hover:bg-slate-50">
+                        <li key={k.nama} title={`${k.nama}\nRencana ${rupiah(k.rencana)}\nRealisasi ${rupiah(k.realisasi)}`} className="flex min-w-0 flex-1 items-end justify-center gap-0.5 self-stretch hover:bg-slate-50">
                             <span className="sr-only">{k.nama}: rencana {rupiah(k.rencana)}, realisasi {rupiah(k.realisasi)}</span>
                             <span aria-hidden="true" className="w-full max-w-5 rounded-t-[4px] bg-slate-500" style={{ height: `${(k.rencana / puncak) * 100}%` }} />
                             <span aria-hidden="true" className="w-full max-w-5 rounded-t-[4px] bg-brand-600" style={{ height: `${(k.realisasi / puncak) * 100}%` }} />
@@ -93,12 +94,12 @@ export default async function RingkasanKeuangan({ tahun, lingkup }: { tahun: num
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <section aria-labelledby="judul-pengadaan" className="space-y-4">
+                <section aria-labelledby="judul-pengadaan" className="flex flex-col gap-4">
                     <Strip id="judul-pengadaan" icon={Handshake} judul="Pengadaan" metrik={[
                         ["Belum selesai", `${belumSelesai.length} dari ${kontrak.length}`],
                         ["Belum dibayar", rupiah(jumlahkan(kontrak.map((p) => p.sisa)))],
                     ]} />
-                    <div className={KARTU}>
+                    <div className={`${KARTU} flex-1`}>
                         <Atas judul="Paket yang belum selesai" href={`/dashboard/pengadaan?tahun=${tahun}`} />
                         {belumSelesai.length === 0 ? <Kosong>{kontrak.length ? "Semua paket sudah selesai." : "Belum ada paket pengadaan tahun ini."}</Kosong> : (
                             <ul className="divide-y divide-slate-100">
@@ -115,12 +116,12 @@ export default async function RingkasanKeuangan({ tahun, lingkup }: { tahun: num
                     </div>
                 </section>
 
-                <section aria-labelledby="judul-spj" className="space-y-4">
+                <section aria-labelledby="judul-spj" className="flex flex-col gap-4">
                     <Strip id="judul-spj" icon={FolderCheck} judul="SPJ" metrik={[
                         ["Lengkap", `${spj.length - kurang.length} dari ${spj.length}`],
                         ["Belum lengkap", rupiah(jumlahkan(kurang.map((s) => s.jumlah)))],
                     ]} />
-                    <div className={KARTU}>
+                    <div className={`${KARTU} flex-1`}>
                         <Atas judul="SPJ yang belum lengkap" href={`/dashboard/spj?tahun=${tahun}&status=kurang`} />
                         {kurang.length === 0 ? <Kosong>{spj.length ? "Semua SPJ sudah lengkap." : "Belum ada belanja atau perjalanan dinas yang perlu dipertanggungjawabkan."}</Kosong> : (
                             <ul className="divide-y divide-slate-100">
@@ -137,6 +138,7 @@ export default async function RingkasanKeuangan({ tahun, lingkup }: { tahun: num
                         )}
                     </div>
                 </section>
+            </div>
             </div>
 
             <section aria-labelledby="judul-kinerja" className="space-y-4">

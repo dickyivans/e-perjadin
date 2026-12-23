@@ -38,7 +38,7 @@ export default async function PencairanPage({ searchParams }: { searchParams: Pr
     const bidang = daftarBidang.find((b) => b.id === Number(params.bidang)) ?? daftarBidang.find((b) => b.id === session.bidangId) ?? daftarBidang[0];
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <style>{"@page { size: A4; margin: 15mm; }"}</style>
             <div className="print:hidden">
                 <h1 className="text-xl font-bold text-slate-900">Rekap Pencairan</h1>

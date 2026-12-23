@@ -29,7 +29,7 @@ export default async function PengadaanPage({ searchParams }: { searchParams: Pr
     const totalNilai = jumlahkan(baris.map((b) => b.nilaiKontrak)), totalBayar = jumlahkan(baris.map((b) => b.dibayar));
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-xl font-bold text-slate-900">Pengadaan dan Kontrak</h1>

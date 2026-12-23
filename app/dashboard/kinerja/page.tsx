@@ -17,7 +17,7 @@ export default async function KinerjaPage({ searchParams }: { searchParams: Prom
     const [{ boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
     const { tahun, sub, daftarSub, daftarTahun } = await pilihSub(boleh, params);
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div>
                 <h1 className="text-xl font-bold text-slate-900">Kinerja</h1>
                 <p className="text-sm text-slate-600">Target dan realisasi fisik, capaian indikator, serta kendala tiap bulan.</p>

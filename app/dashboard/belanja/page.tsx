@@ -45,7 +45,7 @@ export default async function DaftarBelanjaPage({ searchParams }: { searchParams
     const tombol = "inline-flex size-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100";
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-xl font-bold text-slate-900">Belanja</h1>

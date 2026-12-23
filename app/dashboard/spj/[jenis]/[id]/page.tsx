@@ -13,11 +13,11 @@ export default async function SpjDetailPage({ params }: { params: Promise<{ jeni
     const asal = jenis === "belanja" ? `/dashboard/belanja/${id}` : `/dashboard/pengajuan/${id}`;
 
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <Link href={`/dashboard/spj?tahun=${spj.tanggal.getUTCFullYear()}`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">
                 <ArrowLeft className="size-4" aria-hidden="true" /> Kelengkapan SPJ
             </Link>
-            <div className="grid items-start gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,80rem)]">
             <div className="rounded-lg bg-white p-5">
                 <h1 className="text-xl font-bold text-slate-900">{spj.uraian}</h1>
                 <p className="mt-1 text-sm text-slate-600">

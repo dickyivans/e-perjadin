@@ -16,7 +16,7 @@ export default async function TambahPengajuanPage() {
     const formData = await loadFormData(session.perangkatDaerahId);
 
     return (
-        <div className="mx-auto max-w-[100rem] space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div className="flex items-center gap-4">
                 <Link
                     href="/dashboard/pengajuan"

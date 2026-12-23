@@ -119,7 +119,7 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
                 )}
             </section>
 
-            <div className="grid items-start gap-4 @4xl:grid-cols-2">
+            <div className="grid items-start gap-4 @4xl:grid-cols-2 @[110rem]:grid-cols-3">
             <section className="space-y-4 rounded-lg bg-white p-5">
                 <h2 className="text-base font-semibold text-slate-900">Rincian belanja</h2>
                 <label className={LABEL}>Uraian
@@ -143,7 +143,7 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
                 </div>
             </section>
 
-            <div className="space-y-4">
+            <div className="grid gap-4 @[110rem]:contents">
             <section className="space-y-4 rounded-lg bg-white p-5">
                 <h2 className="text-base font-semibold text-slate-900">Nilai dan pajak</h2>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

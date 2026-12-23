@@ -16,7 +16,7 @@ const JUDUL = "mb-2 break-after-avoid text-sm font-bold text-slate-900";
 export default async function LaporanPage({ searchParams }: { searchParams: Promise<ParamLaporan> }) {
     const { tahun, sub, daftarSub, daftarTahun, periode, laporan } = await dataLaporan(await searchParams);
     return (
-        <div className="mx-auto max-w-7xl space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <style>{"@page { size: A4 landscape; margin: 12mm; }"}</style>
             <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
                 <div>

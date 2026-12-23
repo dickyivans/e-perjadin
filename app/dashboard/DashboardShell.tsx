@@ -7,7 +7,7 @@ import { sesuaikanVersi } from "@/lib/ambil";
 import { usePathname } from "next/navigation";
 import {
     LayoutDashboard, FileText, Users, UserCheck, HandCoins, LogOut, Menu, X, Loader2,
-    Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange, FolderCheck, Target, FileSpreadsheet, Handshake, PanelLeftClose, PanelLeftOpen,
+    Lock, ChevronDown, Building2, Map, Layers, History, ReceiptText, CalendarRange, FolderCheck, Target, FileSpreadsheet, Handshake, ListTree, PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { showToast } from "@/lib/swal";
 
@@ -34,6 +34,7 @@ const MENU = [
     {
         label: "Keuangan",
         items: [
+            { name: "Rincian DPA", icon: ListTree, path: "/dashboard/dpa", roles: ADMIN },
             { name: "Pengadaan dan Kontrak", icon: Handshake, path: "/dashboard/pengadaan", roles: ADMIN },
             { name: "Belanja", icon: ReceiptText, path: "/dashboard/belanja", roles: ADMIN },
             { name: "Rekap Pencairan", icon: HandCoins, path: "/dashboard/pencairan", roles: ADMIN },

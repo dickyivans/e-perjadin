@@ -30,7 +30,7 @@ export default async function EditPengajuanPage({ params }: { params: Promise<{ 
     const pegawai = [...pengajuan.pegawai].sort((a, b) => a.urutan - b.urutan).map(p => p.pegawaiNip);
 
     return (
-        <div className="mx-auto max-w-[100rem] space-y-4">
+        <div className="mx-auto max-w-layar space-y-4">
             <div className="flex items-center gap-4">
                 <Link
                     href={`/dashboard/pengajuan/${id}`}
