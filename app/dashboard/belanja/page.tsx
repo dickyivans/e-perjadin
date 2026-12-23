@@ -2,8 +2,8 @@ import type { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Paperclip, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { pilihTahun } from "@/lib/anggaran";
-import { sesiBelanja } from "./data";
+import PilihSub, { kontrol } from "../PilihSub";
+import { pilihSub, sesiBelanja, type ParamSub } from "./data";
 
 const PER_HALAMAN = 20;
 const rupiah = (n: unknown) => `Rp ${Number(n ?? 0).toLocaleString("id-ID")}`;
@@ -14,16 +14,15 @@ const KOLOM = {
     rekening: { select: { kode: true, uraian: true } },
 } satisfies Prisma.BelanjaSelect;
 
-export default async function DaftarBelanjaPage({ searchParams }: { searchParams: Promise<{ tahun?: string; sub?: string; q?: string; page?: string }> }) {
-    const [{ boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
-    const daftarSub = await prisma.subKegiatan.findMany({ where: boleh, orderBy: { nama: "asc" }, select: { id: true, nama: true, tahun: true } });
-    const { tahun, daftarTahun } = pilihTahun(params.tahun, daftarSub.map((s) => s.tahun));
-    const subId = Number(params.sub) || undefined;
+export default async function DaftarBelanjaPage({ searchParams }: { searchParams: Promise<ParamSub & { q?: string; page?: string }> }) {
+    const [{ session, boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
+    const pilihan = await pilihSub(boleh, params, session, true);
+    const { tahun, bidangId } = pilihan, subId = pilihan.sub?.id;
     const q = params.q?.trim();
     const halaman = Math.max(1, Math.floor(Number(params.page)) || 1);
 
     const where: Prisma.BelanjaWhereInput = {
-        rekening: { subKegiatan: { AND: [boleh, { tahun, id: subId }] } },
+        rekening: { subKegiatan: { AND: [boleh, { tahun, bidangId, id: subId }] } },
         ...(q && {
             OR: [
                 { uraian: { contains: q, mode: "insensitive" } },
@@ -40,8 +39,7 @@ export default async function DaftarBelanjaPage({ searchParams }: { searchParams
     ]);
 
     const jumlahHalaman = Math.ceil(total._count / PER_HALAMAN);
-    const url = (page: number) => `?${new URLSearchParams({ tahun: tahun.toString(), ...(subId && { sub: subId.toString() }), ...(q && { q }), page: page.toString() })}`;
-    const kontrol = "min-h-11 w-full rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-900";
+    const url = (page: number) => `?${new URLSearchParams({ bidang: bidangId?.toString() ?? "semua", tahun: tahun.toString(), ...(subId && { sub: subId.toString() }), ...(q && { q }), page: page.toString() })}`;
     const tombol = "inline-flex size-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100";
 
     return (
@@ -56,17 +54,9 @@ export default async function DaftarBelanjaPage({ searchParams }: { searchParams
                 </Link>
             </div>
 
-            <form key={`${tahun}|${subId}|${q}`} className="grid grid-cols-1 gap-3 rounded-lg bg-white p-4 md:grid-cols-[8rem_1fr_1fr_auto]">
-                <select name="tahun" aria-label="Tahun anggaran" defaultValue={tahun} className={kontrol}>
-                    {daftarTahun.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-                <select name="sub" aria-label="Sub kegiatan" defaultValue={subId ?? ""} className={kontrol}>
-                    <option value="">Semua sub kegiatan</option>
-                    {daftarSub.filter((s) => s.tahun === tahun).map((s) => <option key={s.id} value={s.id}>{s.nama}</option>)}
-                </select>
-                <input name="q" type="search" aria-label="Cari belanja" placeholder="Cari uraian, penerima, nomor bukti, kode" defaultValue={q} className={kontrol} />
-                <button type="submit" className="min-h-11 rounded-md bg-slate-900 px-6 text-sm font-semibold text-white hover:bg-slate-700">Terapkan</button>
-            </form>
+            <PilihSub pilihan={pilihan}>
+                <input key={q} name="q" type="search" aria-label="Cari belanja" placeholder="Cari uraian, penerima, nomor bukti, kode" defaultValue={q} className={kontrol} />
+            </PilihSub>
 
             <dl className="grid grid-cols-1 gap-x-8 gap-y-2 rounded-lg bg-white px-5 py-4 sm:grid-cols-3">
                 {[["Total belanja", total._sum.jumlah], ["PPN dipungut", total._sum.ppn], ["PPh dipotong", total._sum.pph]].map(([label, nilai]) => (
@@ -80,7 +70,7 @@ export default async function DaftarBelanjaPage({ searchParams }: { searchParams
             <div className="overflow-hidden rounded-lg bg-white">
                 {belanja.length === 0 ? (
                     <div className="px-6 py-16 text-center text-sm text-slate-600">
-                        <p className="font-semibold text-slate-900">{q || subId ? "Tidak ada yang cocok dengan filter" : `Belum ada belanja tahun ${tahun}`}</p>
+                        <p className="font-semibold text-slate-900">{q || subId ? "Tidak ada yang cocok dengan filter" : `Belum ada belanja tahun ${tahun}${bidangId ? " di bidang ini" : ""}`}</p>
                         <p className="mt-1">{q || subId ? "Ubah kata kunci atau sub kegiatan." : "Belanja yang dicatat langsung mengurangi sisa rekeningnya."}</p>
                     </div>
                 ) : (

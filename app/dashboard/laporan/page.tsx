@@ -14,7 +14,7 @@ const TABEL = "w-full text-right text-xs tabular-nums [&_td]:border-b [&_td]:bor
 const JUDUL = "mb-2 break-after-avoid text-sm font-bold text-slate-900";
 
 export default async function LaporanPage({ searchParams }: { searchParams: Promise<ParamLaporan> }) {
-    const { tahun, sub, daftarSub, daftarTahun, periode, laporan } = await dataLaporan(await searchParams);
+    const { pilihan, tahun, sub, periode, laporan } = await dataLaporan(await searchParams);
     return (
         <div className="mx-auto max-w-layar space-y-4">
             <style>{"@page { size: A4 landscape; margin: 12mm; }"}</style>
@@ -32,14 +32,14 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
                     </div>
                 )}
             </div>
-            <PilihSub tahun={tahun} sub={sub} daftarTahun={daftarTahun} daftarSub={daftarSub}>
+            <PilihSub pilihan={pilihan}>
                 <select key={periode.kode} name="periode" aria-label="Periode laporan" defaultValue={periode.kode} className={kontrol}>
                     {PERIODE.map((p) => <option key={p.kode} value={p.kode}>{p.label}</option>)}
                 </select>
             </PilihSub>
             {laporan ? <IsiLaporan laporan={laporan} tahun={tahun} periode={periode} /> : (
                 <div className="rounded-lg bg-white px-6 py-16 text-center text-sm text-slate-600">
-                    <p className="font-semibold text-slate-900">Belum ada sub kegiatan tahun {tahun}</p>
+                    <p className="font-semibold text-slate-900">Belum ada sub kegiatan tahun {tahun} di bidang ini</p>
                     <p className="mt-1">Superadmin menambahkannya di Master Data, Sub Kegiatan.</p>
                 </div>
             )}

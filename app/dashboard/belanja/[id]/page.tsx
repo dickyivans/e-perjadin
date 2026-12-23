@@ -16,7 +16,7 @@ export default async function BelanjaPage({ params }: { params: Promise<{ id: st
 
     return (
         <div className="mx-auto max-w-layar space-y-4">
-            <Link href={`/dashboard/belanja?tahun=${belanja.tanggal.getUTCFullYear()}`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">
+            <Link href={`/dashboard/belanja?bidang=${data.daftarSub.find((s) => s.rekening.some((r) => r.id === belanja.rekeningId))?.bidangId}&tahun=${belanja.tanggal.getUTCFullYear()}`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-brand-700">
                 <ArrowLeft className="size-4" aria-hidden="true" /> Daftar belanja
             </Link>
             <div className="flex flex-wrap items-center justify-between gap-3">

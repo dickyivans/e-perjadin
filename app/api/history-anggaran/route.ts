@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, lingkupSubKegiatan } from "@/lib/auth";
 import { Prisma } from "@prisma/client";
+import { bidangSesi } from "@/app/dashboard/belanja/data";
 
 
 export async function GET(request: Request) {
@@ -14,12 +15,16 @@ export async function GET(request: Request) {
         const subKegiatanWhere = lingkupSubKegiatan(session);
 
         const { searchParams } = new URL(request.url);
+        const daftarBidang = await bidangSesi(session);
+        // Tanpa ?bidang= berarti bidang pegawai yang masuk, bila punya
+        const diminta = searchParams.get("bidang") ?? session.bidangId?.toString();
+        const bidangId = daftarBidang.find((b) => b.id.toString() === diminta)?.id;
         const subKegiatanId = searchParams.get("subKegiatanId");
         const startDate = searchParams.get("startDate");
         const endDate = searchParams.get("endDate");
 
         // 1. Definisikan whereClause untuk LogAnggaran menggunakan tipe Prisma.LogAnggaranWhereInput
-        const whereClause: Prisma.LogAnggaranWhereInput = { subKegiatan: subKegiatanWhere };
+        const whereClause: Prisma.LogAnggaranWhereInput = { subKegiatan: { AND: [subKegiatanWhere, { bidangId }] } };
 
         // Filter Sub Kegiatan
         if (subKegiatanId) {
@@ -55,13 +60,13 @@ export async function GET(request: Request) {
                 take: 500 // shortcut: 500 log terbaru, ganti ke pagination bila riwayat lebih panjang
             }),
             prisma.subKegiatan.findMany({
-                where: subKegiatanWhere,
+                where: { AND: [subKegiatanWhere, { bidangId }] },
                 select: { id: true, nama: true, kodeKegiatan: true, tahun: true },
                 orderBy: [{ tahun: 'desc' }, { nama: 'asc' }]
             })
         ]);
 
-        return NextResponse.json({ logs, listSubKegiatan });
+        return NextResponse.json({ logs, listSubKegiatan, bidang: bidangId?.toString() ?? "semua", listBidang: daftarBidang.map((b) => ({ id: b.id.toString(), nama: b.nama, ket: b.perangkatDaerah.nama })) });
     } catch (error: unknown) {
         // Mengganti error: any menjadi unknown untuk best practice TS
         const message = error instanceof Error ? error.message : "Gagal mengambil data riwayat";

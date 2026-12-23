@@ -5,7 +5,7 @@ import { isoWib } from "@/lib/pejabat";
 import { pejabatDinas } from "@/lib/pejabatDinas";
 import { biayaPelaksana, gabungTujuan, JENIS_PENCAIRAN, type KelompokBayar } from "@/lib/pencairan";
 import { BULAN } from "@/lib/rencanaKas";
-import { sesiBelanja } from "../belanja/data";
+import { bidangSesi, sesiBelanja } from "../belanja/data";
 import { kontrol } from "../PilihSub";
 import Lembar from "./Lembar";
 
@@ -29,7 +29,7 @@ export default async function PencairanPage({ searchParams }: { searchParams: Pr
     const hariIni = isoWib();
     const jenis = (Object.hasOwn(JENIS_PENCAIRAN, params.jenis ?? "") ? params.jenis : "perjadin") as keyof typeof JENIS_PENCAIRAN;
     const [daftarBidang, semuaSub] = await Promise.all([
-        prisma.bidang.findMany({ where: { subKegiatan: { some: boleh } }, include: { perangkatDaerah: { select: { id: true, nama: true } } } }),
+        bidangSesi(session),
         prisma.subKegiatan.findMany({ where: boleh, select: { tahun: true } }),
     ]);
     const tahunIni = Number(hariIni.slice(0, 4));
@@ -44,10 +44,10 @@ export default async function PencairanPage({ searchParams }: { searchParams: Pr
                 <h1 className="text-xl font-bold text-slate-900">Rekap Pencairan</h1>
                 <p className="text-sm text-slate-600">Daftar pengeluaran per bulan untuk dilampirkan saat meminta pencairan ke bendahara.</p>
             </div>
-            <form className="grid grid-cols-2 gap-3 rounded-lg bg-white p-4 md:grid-cols-[1fr_7rem_1.5fr_1fr_auto] print:hidden">
+            <form className="grid grid-cols-2 gap-3 rounded-lg bg-white p-4 md:grid-cols-[1.5fr_1fr_7rem_1fr_auto] print:hidden">
+                <select name="bidang" aria-label="Bidang" defaultValue={bidang?.id} className={`${kontrol} col-span-2 md:col-span-1`}>{daftarBidang.map((b) => <option key={b.id} value={b.id}>{b.nama}</option>)}</select>
                 <select name="bulan" aria-label="Bulan" defaultValue={bulan} className={kontrol}>{BULAN.map((b, i) => <option key={b} value={i + 1}>{b}</option>)}</select>
                 <select name="tahun" aria-label="Tahun" defaultValue={tahun} className={kontrol}>{daftarTahun.map((t) => <option key={t}>{t}</option>)}</select>
-                <select name="bidang" aria-label="Bidang" defaultValue={bidang?.id} className={`${kontrol} col-span-2 md:col-span-1`}>{daftarBidang.map((b) => <option key={b.id} value={b.id}>{b.nama}</option>)}</select>
                 <select name="jenis" aria-label="Jenis pengeluaran" defaultValue={jenis} className={kontrol}>
                     <option value="perjadin">Perjalanan dinas</option><option value="belanja">Belanja lain</option><option value="semua">Semua</option>
                 </select>

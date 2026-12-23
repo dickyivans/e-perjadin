@@ -12,7 +12,7 @@ import { hapusBelanja, simpanBelanja } from "./actions";
 interface Props {
     id?: string;
     awal: BelanjaInput;
-    daftarSub: { id: number; nama: string; kodeKegiatan: string; tahun: number; rekening: { id: number; kode: string; uraian: string; sisa: number; kontrak: { id: string; nama: string; noKontrak: string; penyedia: string; sisa: number }[] }[] }[];
+    daftarSub: { id: number; nama: string; kodeKegiatan: string; tahun: number; bidangId: number; rekening: { id: number; kode: string; uraian: string; sisa: number; kontrak: { id: string; nama: string; noKontrak: string; penyedia: string; sisa: number }[] }[] }[];
     daftarPegawai: { nip: string; nama: string }[];
 }
 
@@ -46,7 +46,7 @@ export default function FormBelanja({ id, awal, daftarSub, daftarPegawai }: Prop
 
     const selesai = (pesan: string, tahun?: number) => {
         showToast("success", pesan);
-        router.push(`/dashboard/belanja?tahun=${tahun}`);
+        router.push(`/dashboard/belanja?bidang=${sub?.bidangId}&tahun=${tahun}`);
         router.refresh();
     };
 

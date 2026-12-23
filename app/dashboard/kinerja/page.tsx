@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { BULAN } from "@/lib/rencanaKas";
-import { pilihSub, sesiBelanja } from "../belanja/data";
+import { pilihSub, sesiBelanja, type ParamSub } from "../belanja/data";
 import PilihSub from "../PilihSub";
 import FormLaporan from "./FormLaporan";
 import FormTarget from "./FormTarget";
@@ -13,19 +13,20 @@ const INDIKATOR = {
 const desimal = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
 const persen = (n: number | null) => (n === null ? "-" : `${desimal(n)}%`);
 
-export default async function KinerjaPage({ searchParams }: { searchParams: Promise<{ tahun?: string; sub?: string }> }) {
-    const [{ boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
-    const { tahun, sub, daftarSub, daftarTahun } = await pilihSub(boleh, params);
+export default async function KinerjaPage({ searchParams }: { searchParams: Promise<ParamSub> }) {
+    const [{ session, boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
+    const pilihan = await pilihSub(boleh, params, session);
+    const { tahun, sub } = pilihan;
     return (
         <div className="mx-auto max-w-layar space-y-4">
             <div>
                 <h1 className="text-xl font-bold text-slate-900">Kinerja</h1>
                 <p className="text-sm text-slate-600">Target dan realisasi fisik, capaian indikator, serta kendala tiap bulan.</p>
             </div>
-            <PilihSub tahun={tahun} sub={sub} daftarTahun={daftarTahun} daftarSub={daftarSub} />
+            <PilihSub pilihan={pilihan} />
             {sub ? <IsiKinerja key={sub.id} id={sub.id} tahun={tahun} pagu={sub.pagu} /> : (
                 <div className="rounded-lg bg-white px-6 py-16 text-center text-sm text-slate-600">
-                    <p className="font-semibold text-slate-900">Belum ada sub kegiatan tahun {tahun}</p>
+                    <p className="font-semibold text-slate-900">Belum ada sub kegiatan tahun {tahun} di bidang ini</p>
                     <p className="mt-1">Superadmin menambahkannya di Master Data, Sub Kegiatan.</p>
                 </div>
             )}

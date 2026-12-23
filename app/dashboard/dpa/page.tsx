@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { hargaBaris, type BarangDpa } from "@/lib/anggaran";
 import { realisasiPerRekening } from "@/lib/realisasi";
 import { jumlahkan } from "@/lib/rencanaKas";
-import { pilihSub, sesiBelanja } from "../belanja/data";
+import { pilihSub, sesiBelanja, type ParamSub } from "../belanja/data";
 import PilihSub from "../PilihSub";
 import LayarPenuh from "./LayarPenuh";
 
@@ -12,9 +12,10 @@ const jumlahAwal = (b: BarangDpa) => (b.awal ? hargaBaris(b.awal).jumlah : 0);
 const TH = "px-3 py-2.5 font-semibold";
 const TD = "whitespace-nowrap px-3 py-2.5";
 
-export default async function DpaPage({ searchParams }: { searchParams: Promise<{ tahun?: string; sub?: string }> }) {
+export default async function DpaPage({ searchParams }: { searchParams: Promise<ParamSub> }) {
     const [{ session, boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
-    const { tahun, sub, daftarSub, daftarTahun } = await pilihSub(boleh, params);
+    const pilihan = await pilihSub(boleh, params, session);
+    const { tahun, sub } = pilihan;
 
     return (
         <div className="mx-auto max-w-layar space-y-4">
@@ -27,9 +28,9 @@ export default async function DpaPage({ searchParams }: { searchParams: Promise<
                     <Link href="/dashboard/master/sub-kegiatan" prefetch={false} className="inline-flex min-h-11 items-center rounded-md bg-white px-5 text-sm font-semibold text-slate-900 hover:bg-slate-50">Ubah di Sub Kegiatan</Link>
                 )}
             </div>
-            <PilihSub tahun={tahun} sub={sub} daftarTahun={daftarTahun} daftarSub={daftarSub} />
+            <PilihSub pilihan={pilihan} />
             {sub ? <IsiDpa key={sub.id} id={sub.id} /> : (
-                <p className="rounded-lg bg-white px-6 py-16 text-center text-sm text-slate-600">Belum ada sub kegiatan tahun {tahun}.</p>
+                <p className="rounded-lg bg-white px-6 py-16 text-center text-sm text-slate-600">Belum ada sub kegiatan tahun {tahun} di bidang ini.</p>
             )}
         </div>
     );

@@ -105,7 +105,7 @@ export default async function RingkasanKeuangan({ tahun, lingkup }: { tahun: num
                         ["Belum lengkap", rupiah(jumlahkan(kurang.map((s) => s.jumlah)))],
                     ]} />
                     <div className={`${KARTU} flex-1`}>
-                        <Atas judul="SPJ yang belum lengkap" href={`/dashboard/spj?tahun=${tahun}&status=kurang`} />
+                        <Atas judul="SPJ yang belum lengkap" href={`/dashboard/spj?bidang=semua&tahun=${tahun}&status=kurang`} />
                         {kurang.length === 0 ? <Kosong>{spj.length ? "Semua SPJ sudah lengkap." : "Belum ada belanja atau perjalanan dinas yang perlu dipertanggungjawabkan."}</Kosong> : (
                             <ul className="divide-y divide-slate-100">
                                 {/* Terlama dulu, karena paling mendesak dilengkapi */}

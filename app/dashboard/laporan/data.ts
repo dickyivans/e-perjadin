@@ -4,9 +4,9 @@ import { isoWib } from "@/lib/pejabat";
 import { pejabatDinas } from "@/lib/pejabatDinas";
 import { laporanKeuangan, PERIODE, terakhir } from "@/lib/laporan";
 import { BULAN, jumlahkan } from "@/lib/rencanaKas";
-import { kasPerBulan, pilihSub, sesiBelanja } from "../belanja/data";
+import { kasPerBulan, pilihSub, sesiBelanja, type ParamSub } from "../belanja/data";
 
-export type ParamLaporan = { tahun?: string; sub?: string; periode?: string };
+export type ParamLaporan = ParamSub & { periode?: string };
 
 const SUB = {
     kodeKegiatan: true,
@@ -20,12 +20,12 @@ const angka = (d: unknown) => (d == null ? null : Number(d));
 /** Pilihan halaman dan isi laporan satu sub kegiatan; dipakai bersama oleh tampilan, cetak, dan Excel. */
 export async function dataLaporan(params: ParamLaporan) {
     const { boleh, session } = await sesiBelanja();
-    const pilihan = await pilihSub(boleh, params);
+    const pilihan = await pilihSub(boleh, params, session);
     const { tahun, sub } = pilihan;
     const kini = new Date();
     const bulanIni = tahun < kini.getFullYear() ? 12 : tahun > kini.getFullYear() ? 1 : kini.getMonth() + 1;
     const periode = PERIODE.find((p) => p.kode === params.periode) ?? PERIODE.find((p) => p.kode === `${bulanIni}`)!;
-    if (!sub) return { ...pilihan, periode, laporan: null };
+    if (!sub) return { pilihan, tahun, sub, periode, laporan: null };
 
     const [kas, detail] = await Promise.all([
         kasPerBulan(sub.id),
@@ -42,7 +42,7 @@ export async function dataLaporan(params: ParamLaporan) {
     const realisasi = detail.kinerja.map((k) => ({ bulan: k.bulan, nilai: angka(k.realisasiFisik) }));
 
     return {
-        ...pilihan,
+        pilihan, tahun, sub,
         periode,
         laporan: {
             nama: sub.nama,

@@ -2,10 +2,11 @@
 
 import { BarisKerangka } from "@/components/Kerangka";
 import { ambil, kosongkanCache } from "@/lib/ambil";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
+import Pilih, { type Opsi } from "../pengajuan/baru/Pilih";
 import {
     History, ArrowUpCircle, ArrowDownCircle, Search, Calendar,
-    FileText, Layers, RefreshCcw, X, ChevronDown, Filter
+    FileText, RefreshCcw, X
 } from "lucide-react";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
@@ -37,37 +38,27 @@ export default function HistoryAnggaranPage() {
     const [filterType, setFilterType] = useState("ALL");
 
     // Category & Date Filter (Server Side)
+    const [bidang, setBidang] = useState(""); // kosong: server memilih bidang pegawai yang masuk
+    const [bidangAwal, setBidangAwal] = useState("");
+    const [listBidang, setListBidang] = useState<Opsi[]>([]);
     const [selectedSub, setSelectedSub] = useState("");
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
-
-    // State untuk Searchable Dropdown Sub Kegiatan
-    const [subSearchTerm, setSubSearchTerm] = useState("");
-    const [isSubDropdownOpen, setIsSubDropdownOpen] = useState(false);
-    const subDropdownRef = useRef<HTMLDivElement>(null);
-
-    // Close dropdown saat klik di luar
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (subDropdownRef.current && !subDropdownRef.current.contains(event.target as Node)) {
-                setIsSubDropdownOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
 
     const fetchLogs = async () => {
         try {
             setLoading(true);
             const params = new URLSearchParams();
+            if (bidang) params.append("bidang", bidang);
             if (selectedSub) params.append("subKegiatanId", selectedSub);
             if (startDate) params.append("startDate", startDate);
             if (endDate) params.append("endDate", endDate);
 
-            const data = await ambil<{ logs?: LogAnggaran[]; listSubKegiatan?: SubKegiatanList[] }>(`/api/history-anggaran?${params.toString()}`);
+            const data = await ambil<{ logs?: LogAnggaran[]; listSubKegiatan?: SubKegiatanList[]; bidang?: string; listBidang?: Opsi[] }>(`/api/history-anggaran?${params.toString()}`);
             setLogs(data.logs || []);
             setListSub(data.listSubKegiatan || []);
+            setListBidang(data.listBidang || []);
+            if (!bidang) setBidangAwal(data.bidang ?? "semua");
         } catch (error) {
             console.error("Fetch error:", error);
         } finally {
@@ -77,17 +68,7 @@ export default function HistoryAnggaranPage() {
 
     useEffect(() => {
         fetchLogs();
-    }, [selectedSub, startDate, endDate]);
-
-    // Logic Filter Sub Kegiatan Search
-    const filteredSubOptions = listSub.filter(sub =>
-        sub.nama.toLowerCase().includes(subSearchTerm.toLowerCase()) ||
-        sub.kodeKegiatan.toLowerCase().includes(subSearchTerm.toLowerCase())
-    );
-
-    const selectedSubLabel = listSub.find(s => s.id.toString() === selectedSub)
-        ? `${listSub.find(s => s.id.toString() === selectedSub)?.kodeKegiatan} - ${listSub.find(s => s.id.toString() === selectedSub)?.nama}`
-        : "Semua Sub Kegiatan";
+    }, [bidang, selectedSub, startDate, endDate]);
 
     const filteredLogs = logs.filter((log) => {
         const matchesSearch =
@@ -121,7 +102,15 @@ export default function HistoryAnggaranPage() {
 
             {/* Filter Panel */}
             <div className="bg-white p-5 rounded-lg  space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className={`grid grid-cols-1 gap-4 ${listBidang.length > 1 ? "md:grid-cols-2" : ""}`}>
+                    {listBidang.length > 1 && (
+                        <Pilih label="Bidang" tanpaLabel kosong="Memuat bidang" nilai={bidang || bidangAwal} onPilih={(id) => { setBidang(id); setSelectedSub(""); }}
+                            opsi={[{ id: "semua", nama: "Semua bidang" }, ...listBidang]} />
+                    )}
+                    <Pilih label="Sub kegiatan" tanpaLabel kosong="Semua sub kegiatan" nilai={selectedSub} onPilih={setSelectedSub}
+                        opsi={[{ id: "", nama: "Semua sub kegiatan" }, ...listSub.map((s) => ({ id: s.id.toString(), nama: s.nama, ket: `${s.kodeKegiatan} (${s.tahun})` }))]} />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* Search Input */}
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
@@ -132,69 +121,6 @@ export default function HistoryAnggaranPage() {
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
-                    </div>
-
-                    {/* Searchable Dropdown Sub Kegiatan */}
-                    <div className="relative" ref={subDropdownRef}>
-                        <button
-                            type="button"
-                            onClick={() => setIsSubDropdownOpen(!isSubDropdownOpen)}
-                            className="w-full px-4 py-2 bg-slate-50 border border-transparent rounded-md text-sm flex items-center justify-between cursor-pointer hover:bg-slate-100 transition-colors"
-                        >
-                            <div className="flex items-center gap-2 overflow-hidden">
-                                <Filter className="w-4 h-4 text-slate-600 flex-shrink-0" />
-                                <span className="truncate text-slate-700 font-medium">
-                                    {selectedSubLabel}
-                                </span>
-                            </div>
-                            <ChevronDown className={`w-4 h-4 text-slate-600 transition-transform ${isSubDropdownOpen ? 'rotate-180' : ''}`} />
-                        </button>
-
-                        {isSubDropdownOpen && (
-                            <div className="absolute z-50 w-full mt-2 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-                                <div className="p-2 border-b bg-slate-50">
-                                    <div className="relative">
-                                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-600" />
-                                        <input
-                                            type="text"
-                                            className="w-full pl-8 pr-4 py-1.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-brand-500"
-                                            placeholder="Cari sub kegiatan..." aria-label="Cari sub kegiatan"
-                                            value={subSearchTerm}
-                                            onChange={(e) => setSubSearchTerm(e.target.value)}
-                                            autoFocus
-                                        />
-                                    </div>
-                                </div>
-                                <div className="max-h-60 overflow-y-auto">
-                                    <button
-                                        type="button"
-                                        onClick={() => { setSelectedSub(""); setIsSubDropdownOpen(false); setSubSearchTerm(""); }}
-                                        className={`w-full text-left px-4 py-2 text-xs cursor-pointer hover:bg-slate-50 border-b border-slate-50 font-bold ${selectedSub === "" ? 'text-brand-600 bg-brand-50' : 'text-slate-600'}`}
-                                    >
-                                        Semua Sub Kegiatan
-                                    </button>
-                                    {filteredSubOptions.length > 0 ? (
-                                        filteredSubOptions.map((sub) => (
-                                            <button
-                                                type="button"
-                                                key={sub.id}
-                                                onClick={() => {
-                                                    setSelectedSub(sub.id.toString());
-                                                    setIsSubDropdownOpen(false);
-                                                    setSubSearchTerm("");
-                                                }}
-                                                className={`w-full text-left px-4 py-2 text-xs cursor-pointer transition-colors hover:bg-slate-50 ${selectedSub === sub.id.toString() ? 'bg-brand-50 text-brand-600 font-bold' : 'text-slate-600'}`}
-                                            >
-                                                <div className="font-bold text-xs text-brand-700 ">{sub.kodeKegiatan} ({sub.tahun})</div>
-                                                <div className="truncate">{sub.nama}</div>
-                                            </button>
-                                        ))
-                                    ) : (
-                                        <div className="px-4 py-3 text-xs text-slate-600 text-center">Data tidak ditemukan</div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
                     </div>
 
                     {/* Start Date */}
@@ -239,9 +165,9 @@ export default function HistoryAnggaranPage() {
                             </button>
                         ))}
                     </div>
-                    {(startDate || endDate || selectedSub) && (
+                    {(startDate || endDate || selectedSub || bidang) && (
                         <button
-                            onClick={() => { setStartDate(""); setEndDate(""); setSelectedSub(""); }}
+                            onClick={() => { setStartDate(""); setEndDate(""); setSelectedSub(""); setBidang(""); }}
                             className="text-xs font-bold text-red-700 flex items-center gap-1 hover:underline"
                         >
                             <X className="w-3 h-3" /> Reset Filter

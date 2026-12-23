@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { statusPengadaan } from "@/lib/pengadaan";
 import { jumlahkan } from "@/lib/rencanaKas";
-import { pilihSub, sesiBelanja } from "../belanja/data";
+import { pilihSub, sesiBelanja, type ParamSub } from "../belanja/data";
 import PilihSub from "../PilihSub";
 
 const rupiah = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
@@ -15,9 +15,10 @@ const KOLOM = {
     belanja: { select: { jumlah: true } },
 } satisfies Prisma.PengadaanSelect;
 
-export default async function PengadaanPage({ searchParams }: { searchParams: Promise<{ tahun?: string; sub?: string }> }) {
-    const [{ boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
-    const { tahun, sub, daftarSub, daftarTahun } = await pilihSub(boleh, params);
+export default async function PengadaanPage({ searchParams }: { searchParams: Promise<ParamSub> }) {
+    const [{ session, boleh }, params] = await Promise.all([sesiBelanja(), searchParams]);
+    const pilihan = await pilihSub(boleh, params, session);
+    const { tahun, sub } = pilihan;
     const paket = sub
         ? await (prisma.pengadaan.findMany({ where: { rekening: { subKegiatanId: sub.id } }, orderBy: [{ tglSelesai: "asc" }, { nama: "asc" }], select: KOLOM }) as unknown as
             Promise<Prisma.PengadaanGetPayload<{ select: typeof KOLOM }>[]>)
@@ -40,7 +41,7 @@ export default async function PengadaanPage({ searchParams }: { searchParams: Pr
                 </Link>
             </div>
 
-            <PilihSub tahun={tahun} sub={sub} daftarTahun={daftarTahun} daftarSub={daftarSub} />
+            <PilihSub pilihan={pilihan} />
 
             <dl className="grid grid-cols-1 gap-x-8 gap-y-2 rounded-lg bg-white px-5 py-4 sm:grid-cols-3">
                 {[
@@ -58,7 +59,7 @@ export default async function PengadaanPage({ searchParams }: { searchParams: Pr
             <div className="overflow-hidden rounded-lg bg-white">
                 {baris.length === 0 ? (
                     <div className="px-6 py-16 text-center text-sm text-slate-600">
-                        <p className="font-semibold text-slate-900">{sub ? "Belum ada paket pengadaan" : `Belum ada sub kegiatan tahun ${tahun}`}</p>
+                        <p className="font-semibold text-slate-900">{sub ? "Belum ada paket pengadaan" : `Belum ada sub kegiatan tahun ${tahun} di bidang ini`}</p>
                         <p className="mt-1">{sub ? "Tambahkan paket dari RUP, lalu lengkapi kontraknya setelah ditandatangani." : "Superadmin menambahkannya di Master Data, Sub Kegiatan."}</p>
                     </div>
                 ) : (
