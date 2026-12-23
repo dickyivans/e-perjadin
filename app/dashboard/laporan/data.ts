@@ -36,7 +36,7 @@ export async function dataLaporan(params: ParamLaporan) {
     const hariIni = isoWib(), akhirPeriode = new Date(Date.UTC(tahun, akhir, 0)).toISOString().slice(0, 10);
     const kepala = await pejabatDinas(dinas.id, "ADMIN_DINAS", hariIni < akhirPeriode ? hariIni : akhirPeriode);
 
-    const pagu = Number(sub.paguAnggaran);
+    const { pagu } = sub;
     const semuaRealisasi = [...kas.rekening.map((r) => r.realisasi), kas.tanpaRekening];
     const target = detail.kinerja.map((k) => ({ bulan: k.bulan, nilai: angka(k.targetFisik) }));
     const realisasi = detail.kinerja.map((k) => ({ bulan: k.bulan, nilai: angka(k.realisasiFisik) }));

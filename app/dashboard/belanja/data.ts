@@ -16,9 +16,10 @@ export async function sesiBelanja() {
 
 /** Tahun dan sub kegiatan yang dipilih lewat ?tahun=&sub=, beserta pilihan lain dalam lingkup sesi. */
 export async function pilihSub(boleh: Prisma.SubKegiatanWhereInput, params: { tahun?: string; sub?: string }) {
-    const semua = await prisma.subKegiatan.findMany({ where: boleh, orderBy: { nama: "asc" }, select: { id: true, nama: true, kodeKegiatan: true, tahun: true, paguAnggaran: true } });
+    const semua = await prisma.subKegiatan.findMany({ where: boleh, orderBy: { nama: "asc" }, select: { id: true, nama: true, kodeKegiatan: true, tahun: true, paguAnggaran: true, paguTerpakai: true } });
     const { tahun, daftarTahun } = pilihTahun(params.tahun, semua.map((s) => s.tahun));
-    const daftarSub = semua.filter((s) => s.tahun === tahun);
+    // Decimal tidak bisa dikirim ke komponen klien
+    const daftarSub = semua.filter((s) => s.tahun === tahun).map(({ paguAnggaran, paguTerpakai, ...s }) => ({ ...s, pagu: Number(paguAnggaran), sisa: jumlahkan([Number(paguAnggaran), -Number(paguTerpakai)]) }));
     return {
         tahun,
         daftarSub,

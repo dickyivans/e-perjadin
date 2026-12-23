@@ -1,4 +1,4 @@
-import CariSub from "./CariSub";
+import CariSub, { type PilihanSub } from "./CariSub";
 
 export const kontrol = "min-h-11 w-full rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-900";
 
@@ -6,7 +6,7 @@ interface Props {
     tahun: number;
     sub?: { id: number };
     daftarTahun: number[];
-    daftarSub: { id: number; nama: string; kodeKegiatan: string }[];
+    daftarSub: PilihanSub[];
     /** Pilihan tambahan milik halaman, sebelum tombol Terapkan */
     children?: React.ReactNode;
 }

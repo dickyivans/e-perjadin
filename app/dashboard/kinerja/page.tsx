@@ -23,7 +23,7 @@ export default async function KinerjaPage({ searchParams }: { searchParams: Prom
                 <p className="text-sm text-slate-600">Target dan realisasi fisik, capaian indikator, serta kendala tiap bulan.</p>
             </div>
             <PilihSub tahun={tahun} sub={sub} daftarTahun={daftarTahun} daftarSub={daftarSub} />
-            {sub ? <IsiKinerja key={sub.id} id={sub.id} tahun={tahun} pagu={Number(sub.paguAnggaran)} /> : (
+            {sub ? <IsiKinerja key={sub.id} id={sub.id} tahun={tahun} pagu={sub.pagu} /> : (
                 <div className="rounded-lg bg-white px-6 py-16 text-center text-sm text-slate-600">
                     <p className="font-semibold text-slate-900">Belum ada sub kegiatan tahun {tahun}</p>
                     <p className="mt-1">Superadmin menambahkannya di Master Data, Sub Kegiatan.</p>

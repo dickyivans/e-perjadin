@@ -7,6 +7,8 @@ export interface Opsi {
     id: string;
     nama: string;
     ket?: string;
+    /** Label dan nilainya, rata kanan di layar lebar */
+    angka?: [string, string][];
 }
 
 interface Props {
@@ -116,13 +118,18 @@ export default function Pilih({ label, tanpaLabel, opsi, nilai, onPilih, kosong,
                                     onMouseDown={(e) => e.preventDefault()} // fokus tetap di kotak cari
                                     onMouseMove={() => setAktif(i)}
                                     onClick={() => pilih(o)}
-                                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm ${i === aktif ? "bg-slate-100" : ""}`}
+                                    className={`flex cursor-pointer items-center justify-between gap-2 ${o.angka ? "max-sm:flex-wrap" : ""} rounded-lg px-3 py-2 text-sm ${i === aktif ? "bg-slate-100" : ""}`}
                                 >
                                     <span className="min-w-0">
                                         <span className="block text-slate-900">{o.nama}</span>
                                         {o.ket && <span className="block text-xs tabular-nums text-slate-600">{o.ket}</span>}
                                     </span>
-                                    {dipilih && <Check className="size-4 shrink-0 text-brand-600" aria-hidden="true" />}
+                                    {o.angka && (
+                                        <span className="flex shrink-0 flex-wrap gap-x-4 text-xs tabular-nums text-slate-600 sm:ml-auto sm:text-right">
+                                            {o.angka.map(([k, v]) => <span key={k} className="sm:w-36">{k} <span className="font-semibold text-slate-900">{v}</span></span>)}
+                                        </span>
+                                    )}
+                                    {(dipilih || o.angka) && <Check className={`size-4 shrink-0 text-brand-600 ${dipilih ? "" : "invisible max-sm:hidden"}`} aria-hidden="true" />}
                                 </li>
                             );
                         })}
